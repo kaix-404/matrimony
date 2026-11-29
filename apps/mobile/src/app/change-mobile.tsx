@@ -6,6 +6,7 @@ import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
 import { TextField } from '../components/TextField';
 import { apiClient } from '../lib/api-client';
+import { describeOtpSendFailure } from '../lib/api-errors';
 import { useAuth } from '../lib/auth-context';
 import { useRequireAuth } from '../lib/use-require-auth';
 import { colors, spacing, typography } from '../theme/tokens';
@@ -57,7 +58,10 @@ export default function ChangeMobileScreen() {
       setResendIn(result.resend_after_seconds);
       setStep('code');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not send the code.');
+      // This route shares `/auth/otp/request`'s ceiling, so its 429 carries the
+      // wait. Echoing `e.message` dropped it and left "try again later", which
+      // reads the same for a one-minute cooldown and an hour spent.
+      setError(describeOtpSendFailure(e));
     } finally {
       setBusy(false);
     }
