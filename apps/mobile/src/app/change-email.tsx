@@ -6,6 +6,7 @@ import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
 import { TextField } from '../components/TextField';
 import { apiClient } from '../lib/api-client';
+import { describeOtpSendFailure } from '../lib/api-errors';
 import { useAuth } from '../lib/auth-context';
 import { useRequireAuth } from '../lib/use-require-auth';
 import { colors, spacing, typography } from '../theme/tokens';
@@ -61,7 +62,11 @@ export default function ChangeEmailScreen() {
       setResendIn(result.resend_after_seconds);
       setStep('code');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not send the code.');
+      // `/auth/email/otp` is capped by the same per-number and per-source budget
+      // as the SMS route, so a 429 now says how long the wait is. Echoing
+      // `e.message` dropped that and left "try again later", which reads the same
+      // for a thirty-second cooldown and a thirty-minute ceiling.
+      setError(describeOtpSendFailure(e));
     } finally {
       setBusy(false);
     }

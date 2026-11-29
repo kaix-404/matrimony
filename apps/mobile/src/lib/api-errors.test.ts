@@ -141,6 +141,36 @@ describe('describeOtpSendFailure', () => {
     expect(message).toBe('Please wait before requesting another code. Try again in 60 seconds.');
   });
 
+  it('names the wait the email code route now asks for', () => {
+    // `/auth/email/otp` spends the same per-number and per-source budget, so its
+    // 429 carries the same hint — including the per-source sentence, which no
+    // SMS screen ever sees.
+    const message = describeOtpSendFailure(
+      apiError(
+        429,
+        null,
+        'Too many verification codes requested from this network; please try again later.',
+        1800,
+      ),
+    );
+
+    expect(message).toBe(
+      'Too many verification codes requested from this network; please try again later. ' +
+        'Try again in 30 minutes.',
+    );
+  });
+
+  it('leaves a coded email refusal to its own message', () => {
+    // The screen now pipes every email failure through this function, which was
+    // written for SMS: an `EMAIL_UNAVAILABLE` 503 must not be rewritten as a text
+    // message that was never sent.
+    const message = describeOtpSendFailure(
+      apiError(503, 'EMAIL_UNAVAILABLE', 'Email verification is temporarily unavailable.'),
+    );
+
+    expect(message).toBe('Email verification is temporarily unavailable.');
+  });
+
   it('falls back to the API message for a refusal that named no wait', () => {
     expect(describeOtpSendFailure(apiError(429, 'RATE_LIMITED', 'Too many requests'))).toBe(
       'Too many requests',

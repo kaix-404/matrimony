@@ -119,6 +119,10 @@ function textOf(value: unknown): string | null {
  * operator's to fix, not something to put on a stranger's phone. What the user
  * needs is that no SMS is coming and that waiting is pointless, so the copy
  * says exactly that and points at retrying.
+ *
+ * Shared by the SMS and email code routes, which spend the same budget: the
+ * wait branch keys on the status and the hint rather than on which channel
+ * asked, and an email-specific refusal is left to speak for itself.
  */
 const SMS_UNAVAILABLE_MESSAGE =
   'We could not text your code just now. Please try again in a few minutes, ' +
