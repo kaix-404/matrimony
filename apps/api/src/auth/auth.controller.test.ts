@@ -351,6 +351,9 @@ describe('AuthController.requestOtp after a failed send', () => {
     OTP_MAX_ATTEMPTS: 3,
     OTP_RESEND_COOLDOWN_SECONDS: 60,
     OTP_TTL_SECONDS: 300,
+    OTP_REQUEST_WINDOW_SECONDS: 3600,
+    OTP_MAX_REQUESTS_PER_NUMBER: 10,
+    OTP_MAX_REQUESTS_PER_SOURCE: 30,
     NODE_ENV: 'production',
   } as Env;
 

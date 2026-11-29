@@ -11,6 +11,9 @@ const env = {
   OTP_MAX_ATTEMPTS: 3,
   OTP_RESEND_COOLDOWN_SECONDS: 60,
   OTP_TTL_SECONDS: 300,
+  OTP_REQUEST_WINDOW_SECONDS: 3600,
+  OTP_MAX_REQUESTS_PER_NUMBER: 10,
+  OTP_MAX_REQUESTS_PER_SOURCE: 30,
   NODE_ENV: 'test',
 } as Env;
 
@@ -37,6 +40,41 @@ async function makeService(clock: ClockService, overrides: Partial<Env> = {}) {
 }
 
 const MOBILE = '9876543210';
+
+/**
+ * The budget keys are a boot requirement: a missing limit compares false against
+ * every count, so the caps would be off while the API answered normally.
+ */
+describe('OTP service construction', () => {
+  const build = (overrides: Partial<Env>): OtpService =>
+    new OtpService(
+      { otpRequest: createFakeOtpTable() } as never,
+      new FrozenClock(new Date('2026-03-01T10:00:00Z')),
+      { ...env, ...overrides } as Env,
+    );
+
+  it('refuses to build when a budget key is missing', () => {
+    expect(() => build({ OTP_MAX_REQUESTS_PER_NUMBER: undefined })).toThrow(
+      /OTP_MAX_REQUESTS_PER_NUMBER/,
+    );
+    expect(() => build({ OTP_REQUEST_WINDOW_SECONDS: undefined })).toThrow(
+      /OTP_REQUEST_WINDOW_SECONDS/,
+    );
+    expect(() => build({ OTP_MAX_REQUESTS_PER_SOURCE: undefined })).toThrow(
+      /OTP_MAX_REQUESTS_PER_SOURCE/,
+    );
+  });
+
+  it('refuses a budget that would disable the ceiling', () => {
+    expect(() => build({ OTP_MAX_REQUESTS_PER_NUMBER: 0 })).toThrow(/positive integer/);
+    expect(() => build({ OTP_MAX_REQUESTS_PER_SOURCE: Number.NaN })).toThrow(/positive integer/);
+    expect(() => build({ OTP_REQUEST_WINDOW_SECONDS: -1 })).toThrow(/positive integer/);
+  });
+
+  it('builds when every limit is set', () => {
+    expect(() => build({})).not.toThrow();
+  });
+});
 
 describe('OTP issuance', () => {
   it('issues a six-digit code', async () => {

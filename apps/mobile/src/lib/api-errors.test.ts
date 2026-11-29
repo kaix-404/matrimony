@@ -1,4 +1,4 @@
-import { ApiError, describeOtpSendFailure, parseApiErrorBody } from './api-errors';
+import { ApiError, describeOtpSendFailure, describeWait, parseApiErrorBody } from './api-errors';
 
 /**
  * How an OTP that was not sent reaches the user.
@@ -6,12 +6,18 @@ import { ApiError, describeOtpSendFailure, parseApiErrorBody } from './api-error
  * The screen used to print whatever the client threw, so an undeliverable code
  * arrived as `API 503: {"statusCode":503,...}` — a wall of JSON that suggests
  * the user did something wrong when in fact nothing they can change will help.
- * These tests pin the two halves of the fix: the error body is parsed into a
- * typed error, and the one cause we can name gets copy written for a phone.
+ * These tests pin the three halves of the fix: the error body is parsed into a
+ * typed error, the one cause we can name gets copy written for a phone, and a
+ * refusal that says how long to wait reports that delay instead of "later".
  */
 
-function apiError(status: number, code: string | null, message = 'nope'): ApiError {
-  return new ApiError(status, message, code);
+function apiError(
+  status: number,
+  code: string | null,
+  message = 'nope',
+  retryAfterSeconds: number | null = null,
+): ApiError {
+  return new ApiError(status, message, code, retryAfterSeconds);
 }
 
 describe('parseApiErrorBody', () => {
@@ -20,7 +26,7 @@ describe('parseApiErrorBody', () => {
       parseApiErrorBody(
         JSON.stringify({ statusCode: 503, code: 'SMS_UNAVAILABLE', message: 'unavailable' }),
       ),
-    ).toEqual({ message: 'unavailable', code: 'SMS_UNAVAILABLE' });
+    ).toEqual({ message: 'unavailable', code: 'SMS_UNAVAILABLE', retryAfterSeconds: null });
   });
 
   it('joins the validation messages Nest returns as a list', () => {
@@ -34,15 +40,61 @@ describe('parseApiErrorBody', () => {
     expect(parseApiErrorBody(JSON.stringify({ statusCode: 400, message: 'bad' })).code).toBeNull();
   });
 
+  it('reads the retry hint the cooldown and the SMS budget both send', () => {
+    expect(
+      parseApiErrorBody(
+        JSON.stringify({ statusCode: 429, message: 'Too many codes', retry_after_seconds: 3417 }),
+      ).retryAfterSeconds,
+    ).toBe(3417);
+  });
+
+  it('ignores a retry hint that is not positive whole seconds', () => {
+    // A zero, a negative or a string would become a wait the user cannot act on,
+    // so each is dropped rather than shown.
+    for (const value of [0, -30, '60', null, undefined]) {
+      const parsed = parseApiErrorBody(
+        JSON.stringify({ statusCode: 429, message: 'Too many codes', retry_after_seconds: value }),
+      );
+      expect(parsed.retryAfterSeconds).toBeNull();
+    }
+  });
+
   it('keeps a non-JSON body, such as a proxy error page, as a short excerpt', () => {
-    const { message, code } = parseApiErrorBody('  <html>502 Bad Gateway</html>  ');
+    const { message, code, retryAfterSeconds } = parseApiErrorBody(
+      '  <html>502 Bad Gateway</html>  ',
+    );
 
     expect(message).toBe('<html>502 Bad Gateway</html>');
     expect(code).toBeNull();
+    expect(retryAfterSeconds).toBeNull();
   });
 
   it('returns nothing for a body that is not even text', () => {
-    expect(parseApiErrorBody('')).toEqual({ message: null, code: null });
+    expect(parseApiErrorBody('')).toEqual({
+      message: null,
+      code: null,
+      retryAfterSeconds: null,
+    });
+  });
+});
+
+describe('describeWait', () => {
+  it('speaks in seconds under two minutes', () => {
+    expect(describeWait(1)).toBe('1 second');
+    expect(describeWait(45)).toBe('45 seconds');
+    expect(describeWait(119)).toBe('119 seconds');
+  });
+
+  it('switches to minutes and then hours', () => {
+    expect(describeWait(120)).toBe('2 minutes');
+    expect(describeWait(3417)).toBe('57 minutes');
+    expect(describeWait(7200)).toBe('2 hours');
+  });
+
+  it('rounds up, because early is another refusal', () => {
+    // 56 minutes and change is 57: telling someone 56 sends them back into the
+    // ceiling for the last few seconds of it.
+    expect(describeWait(3416.2)).toBe('57 minutes');
   });
 });
 
@@ -63,7 +115,33 @@ describe('describeOtpSendFailure', () => {
     expect(message).not.toMatch(/MSG91|credit|wallet|recharge/i);
   });
 
-  it('falls back to the API message for any other coded failure', () => {
+  it('names the wait the SMS budget asked for', () => {
+    // The budget reports when its oldest request leaves the window; without it a
+    // fifty-seven minute wait read as "try later", the same as sixty seconds.
+    const message = describeOtpSendFailure(
+      apiError(
+        429,
+        null,
+        'Too many verification codes requested for this number; please try again later.',
+        3417,
+      ),
+    );
+
+    expect(message).toBe(
+      'Too many verification codes requested for this number; please try again later. ' +
+        'Try again in 57 minutes.',
+    );
+  });
+
+  it('names the shorter wait of the cooldown the same way', () => {
+    const message = describeOtpSendFailure(
+      apiError(429, null, 'Please wait before requesting another code', 60),
+    );
+
+    expect(message).toBe('Please wait before requesting another code. Try again in 60 seconds.');
+  });
+
+  it('falls back to the API message for a refusal that named no wait', () => {
     expect(describeOtpSendFailure(apiError(429, 'RATE_LIMITED', 'Too many requests'))).toBe(
       'Too many requests',
     );

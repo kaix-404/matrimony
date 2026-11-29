@@ -13,12 +13,26 @@ export class ApiError extends Error {
   readonly status: number;
   /** The API's error code, e.g. `SMS_UNAVAILABLE`. Null when it sent none. */
   readonly code: string | null;
+  /**
+   * Seconds the API asked the caller to wait, when it said so.
+   *
+   * Kept apart from the message so a screen can name the delay instead of echoing
+   * "try again later": the OTP budget reports this for an hour-long wait just as
+   * the cooldown does for sixty seconds.
+   */
+  readonly retryAfterSeconds: number | null;
 
-  constructor(status: number, message: string, code: string | null = null) {
+  constructor(
+    status: number,
+    message: string,
+    code: string | null = null,
+    retryAfterSeconds: number | null = null,
+  ) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
@@ -46,8 +60,12 @@ export function isColdStartFailure(status: number, code: string | null): boolean
   return status === 502 || status === 503 || status === 504;
 }
 
-/** Pulls the human message and machine code out of a NestJS error body. */
-export function parseApiErrorBody(raw: string): { message: string | null; code: string | null } {
+/** Pulls the human message, machine code and retry hint out of a Nest error body. */
+export function parseApiErrorBody(raw: string): {
+  message: string | null;
+  code: string | null;
+  retryAfterSeconds: number | null;
+} {
   let data: unknown;
   try {
     data = JSON.parse(raw);
@@ -55,16 +73,28 @@ export function parseApiErrorBody(raw: string): { message: string | null; code: 
     // Not JSON (a proxy's HTML error page, say): keep a short excerpt rather
     // than dumping the whole response into a label.
     const text = raw.trim();
-    return { message: text.length > 0 ? text.slice(0, 200) : null, code: null };
+    return {
+      message: text.length > 0 ? text.slice(0, 200) : null,
+      code: null,
+      retryAfterSeconds: null,
+    };
   }
 
   if (typeof data !== 'object' || data === null) {
-    return { message: null, code: null };
+    return { message: null, code: null, retryAfterSeconds: null };
   }
 
   const body = data as Record<string, unknown>;
   const code = typeof body.code === 'string' && body.code.trim() !== '' ? body.code : null;
-  return { message: textOf(body.message), code };
+  const seconds = body.retry_after_seconds;
+  // Positive whole seconds or nothing: a zero, a negative or a string would
+  // become a wait the user cannot act on.
+  const retryAfterSeconds =
+    typeof seconds === 'number' && Number.isFinite(seconds) && seconds > 0
+      ? Math.ceil(seconds)
+      : null;
+
+  return { message: textOf(body.message), code, retryAfterSeconds };
 }
 
 /** Nest puts either a string or a list of validation messages in `message`. */
@@ -94,9 +124,34 @@ const SMS_UNAVAILABLE_MESSAGE =
   'We could not text your code just now. Please try again in a few minutes, ' +
   'or contact support if it keeps happening.';
 
+/**
+ * A wait a person can read: seconds under two minutes, then minutes, then hours.
+ *
+ * Rounded up, because early is a refusal and late is honest: telling someone to
+ * retry in 56 minutes when the answer is 57 only earns a second refusal.
+ */
+export function describeWait(seconds: number): string {
+  const whole = Math.max(1, Math.ceil(seconds));
+  if (whole < 120) {
+    return `${whole} ${whole === 1 ? 'second' : 'seconds'}`;
+  }
+  const minutes = Math.ceil(whole / 60);
+  if (minutes < 120) {
+    return `${minutes} minutes`;
+  }
+  const hours = Math.ceil(minutes / 60);
+  return `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+}
+
 export function describeOtpSendFailure(error: unknown): string {
   if (error instanceof ApiError && error.code === SMS_UNAVAILABLE_CODE) {
     return SMS_UNAVAILABLE_MESSAGE;
+  }
+  if (error instanceof ApiError && error.status === 429 && error.retryAfterSeconds !== null) {
+    // The API reports the moment the oldest request leaves the window, so this is
+    // the only refusal that can tell a fifty-seven minute wait from sixty seconds.
+    const lead = error.message.replace(/[\s.]+$/, '');
+    return `${lead}. Try again in ${describeWait(error.retryAfterSeconds)}.`;
   }
   if (error instanceof Error && error.message) {
     return error.message;

@@ -227,7 +227,7 @@ class ApiClient {
         // The body is the API's own account of what went wrong; keeping its code
         // is what lets a screen special-case a refusal (an undeliverable OTP)
         // without matching on prose.
-        const { message, code } = parseApiErrorBody(await response.text());
+        const { message, code, retryAfterSeconds } = parseApiErrorBody(await response.text());
         if (COLD_START_STATUSES.has(response.status) && isColdStartFailure(response.status, code)) {
           const pause = COLD_START_DELAYS_MS[attempt];
           if (mayWaitForBoot && pause !== undefined) {
@@ -243,6 +243,7 @@ class ApiClient {
           response.status,
           message ?? 'Request failed (HTTP ' + response.status + ')',
           code,
+          retryAfterSeconds,
         );
       }
 
@@ -284,11 +285,12 @@ class ApiClient {
       // The server's own account of the refusal — "content type does not
       // match", "upload must be at most 5 MB" — is what the member can act on,
       // so it is shown instead of a bare status.
-      const { message, code } = parseApiErrorBody(await response.text());
+      const { message, code, retryAfterSeconds } = parseApiErrorBody(await response.text());
       throw new ApiError(
         response.status,
         message ?? 'Upload failed (HTTP ' + response.status + ')',
         code,
+        retryAfterSeconds,
       );
     }
   }

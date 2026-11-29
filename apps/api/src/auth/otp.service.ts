@@ -30,6 +30,21 @@ export class OtpService {
     if (this.env.OTP_MAX_ATTEMPTS < 1) {
       throw new Error('OTP_MAX_ATTEMPTS must be at least 1');
     }
+
+    // `count >= undefined` is false for every count, so a missing limit would
+    // leave the caps off while everything looked healthy. `loadEnv` supplies the
+    // defaults, so this only fires for a service built by hand — which is exactly
+    // when a loud error is cheap.
+    for (const key of [
+      'OTP_REQUEST_WINDOW_SECONDS',
+      'OTP_MAX_REQUESTS_PER_NUMBER',
+      'OTP_MAX_REQUESTS_PER_SOURCE',
+    ] as const) {
+      const value = this.env[key];
+      if (!Number.isInteger(value) || value < 1) {
+        throw new Error(`${key} must be a positive integer; the SMS budget cannot be off`);
+      }
+    }
   }
 
   /** Cooldown between codes for the same number and purpose. */

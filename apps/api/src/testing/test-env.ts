@@ -37,4 +37,8 @@ export const TEST_ENV = {
   API_CORS_ORIGINS: [],
   RATE_LIMIT_TTL: 60,
   RATE_LIMIT_MAX: 100,
+  // `OtpService` refuses to be built without the SMS budget keys.
+  OTP_REQUEST_WINDOW_SECONDS: 3600,
+  OTP_MAX_REQUESTS_PER_NUMBER: 10,
+  OTP_MAX_REQUESTS_PER_SOURCE: 30,
 } as const;
