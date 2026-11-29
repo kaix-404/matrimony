@@ -305,6 +305,22 @@ export class AuthController {
 
     await this.otp.assertWithinRequestBudget({ mobile: account.mobile, ip: ip ?? null });
     await this.otp.assertNotCoolingDown(account.mobile, 'CHANGE_EMAIL', body.email);
+
+    const isProduction = process.env.NODE_ENV === 'production';
+
+    // Checked before a code is minted, exactly as the SMS route is: a production
+    // deployment that cannot deliver must not write a row, because that row's
+    // cooldown would then refuse the retry the 503 below asks for. Failing
+    // closed here costs nothing and leaves nothing behind.
+    if (isProduction && !this.email.configured) {
+      this.logger.error('Email verification code not sent: MSG91 email is not configured');
+      throw new ServiceUnavailableException({
+        statusCode: 503,
+        code: EMAIL_UNAVAILABLE_CODE,
+        message: 'Email verification is temporarily unavailable; please try again shortly.',
+      });
+    }
+
     const issued = await this.otp.issue({
       mobile: account.mobile,
       purpose: 'CHANGE_EMAIL',
@@ -318,17 +334,7 @@ export class AuthController {
       expires_in_seconds: this.otp.ttlSeconds,
     };
 
-    const isProduction = process.env.NODE_ENV === 'production';
-
     if (!this.email.configured) {
-      if (isProduction) {
-        this.logger.error('Email verification code not sent: MSG91 email is not configured');
-        throw new ServiceUnavailableException({
-          statusCode: 503,
-          code: EMAIL_UNAVAILABLE_CODE,
-          message: 'Email verification is temporarily unavailable; please try again shortly.',
-        });
-      }
       response.dev_code = issued.code;
       return response;
     }
@@ -340,6 +346,11 @@ export class AuthController {
 
       if (isProduction) {
         this.logger.error(`Email verification code not sent: ${detail}`);
+        // Minted before the send could fail, so it is retired before the error is
+        // raised: an undelivered code must not stay answerable, nor hold the
+        // cooldown against the retry this 503 invites. Logged first, so a database
+        // failure while discarding cannot hide why the send failed.
+        await this.otp.discardUndelivered(issued.id);
         throw new ServiceUnavailableException({
           statusCode: 503,
           code: EMAIL_UNAVAILABLE_CODE,

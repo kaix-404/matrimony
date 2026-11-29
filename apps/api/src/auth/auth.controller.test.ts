@@ -471,10 +471,13 @@ describe('AuthController.requestEmailOtp', () => {
   const ACCOUNT = { id: 'user_1', mobile: '9876543210', email: 'old@example.com' };
   const claims = { sub: ACCOUNT.id } as never;
 
-  function makeEmailController(budget: Partial<Env> = {}) {
+  function makeEmailController(opts: { budget?: Partial<Env>; emailConfigured?: boolean } = {}) {
     const clock = new FrozenClock(new Date('2026-03-01T10:00:00Z'));
     const store = createFakeOtpTable({ now: () => clock.now() });
-    const otp = new OtpService({ otpRequest: store } as never, clock, { ...env, ...budget });
+    const otp = new OtpService({ otpRequest: store } as never, clock, {
+      ...env,
+      ...opts.budget,
+    });
     const findUnique = jest.fn().mockResolvedValue(ACCOUNT);
     const sendOtp = jest.fn().mockResolvedValue({ providerMessageId: 'mail_1' });
 
@@ -485,14 +488,16 @@ describe('AuthController.requestEmailOtp', () => {
       {} as never,
       { user: { findUnique } } as never,
       { configured: false, sendOtp: jest.fn() } as never,
-      { configured: false, sendOtp } as never,
+      { configured: opts.emailConfigured ?? false, sendOtp } as never,
     );
 
-    return { controller, store, findUnique, sendOtp };
+    return { controller, store, findUnique, sendOtp, otp };
   }
 
   it("spends the account number's allowance and records the caller as a hash", async () => {
-    const { controller, store } = makeEmailController({ OTP_MAX_REQUESTS_PER_NUMBER: 1 });
+    const { controller, store } = makeEmailController({
+      budget: { OTP_MAX_REQUESTS_PER_NUMBER: 1 },
+    });
     const source = '203.0.113.7';
 
     const first = await controller.requestEmailOtp(
@@ -520,7 +525,7 @@ describe('AuthController.requestEmailOtp', () => {
 
   it('counts the source across accounts, not only the number', async () => {
     const { controller, store, findUnique } = makeEmailController({
-      OTP_MAX_REQUESTS_PER_SOURCE: 1,
+      budget: { OTP_MAX_REQUESTS_PER_SOURCE: 1 },
     });
     const source = '198.51.100.9';
 
@@ -535,5 +540,64 @@ describe('AuthController.requestEmailOtp', () => {
     expect(refused.getStatus()).toBe(429);
     expect((refused.getResponse() as { message: string }).message).toMatch(/network/i);
     expect(store.rows).toHaveLength(1);
+  });
+
+  /**
+   * What a 503 leaves behind.
+   *
+   * The response tells the member to try again shortly, so the row minted before
+   * the send must not then refuse that retry — the same trap the SMS and admin
+   * routes were cured of. The store is real here because the cooldown is a
+   * property of the row, and a mocked `assertNotCoolingDown` would always let the
+   * second call through.
+   */
+  describe('after a failed send', () => {
+    const originalNodeEnv = process.env.NODE_ENV;
+
+    afterEach(() => {
+      process.env.NODE_ENV = originalNodeEnv;
+    });
+
+    it('accepts the immediate retry, with the undelivered code retired', async () => {
+      process.env.NODE_ENV = 'production';
+      const { controller, sendOtp, store, otp } = makeEmailController({ emailConfigured: true });
+      sendOtp.mockRejectedValueOnce(new Error('MSG91 email rejected the send (HTTP 400)'));
+
+      await expect(
+        controller.requestEmailOtp(claims, { email: 'new@example.com' } as never, '203.0.113.7'),
+      ).rejects.toBeInstanceOf(ServiceUnavailableException);
+
+      // The row survives as evidence, but nothing can answer to it and its
+      // cooldown no longer holds the retry.
+      expect(store.rows).toHaveLength(1);
+      expect(store.rows[0].status).toBe(OtpStatus.EXPIRED);
+      expect(
+        await otp.remainingResendSeconds(ACCOUNT.mobile, 'CHANGE_EMAIL', 'new@example.com'),
+      ).toBe(0);
+
+      const retry = await controller.requestEmailOtp(
+        claims,
+        { email: 'new@example.com' } as never,
+        '203.0.113.7',
+      );
+
+      expect(sendOtp).toHaveBeenCalledTimes(2);
+      expect(retry.dev_code).toBeUndefined();
+      expect(store.rows.filter((row) => row.status === OtpStatus.PENDING)).toHaveLength(1);
+    });
+
+    it('writes no code at all when email delivery is unconfigured in production', async () => {
+      process.env.NODE_ENV = 'production';
+      const { controller, sendOtp, store } = makeEmailController({ emailConfigured: false });
+
+      await expect(
+        controller.requestEmailOtp(claims, { email: 'new@example.com' } as never, '203.0.113.7'),
+      ).rejects.toBeInstanceOf(ServiceUnavailableException);
+
+      // Nothing was minted, so there is no undelivered code to leak and no
+      // cooldown for the retry the 503 asks for.
+      expect(sendOtp).not.toHaveBeenCalled();
+      expect(store.rows).toHaveLength(0);
+    });
   });
 });
