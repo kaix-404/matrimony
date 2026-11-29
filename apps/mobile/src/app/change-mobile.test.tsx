@@ -1,6 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import ChangeMobileScreen from './change-mobile';
 import { ApiError } from '../lib/api-errors';
+import { mockRequestOtp, resetScreenMocks } from '../testing/screen-mocks';
+// Imported after the mocks above: the helper registers them, and this pulls the
+// screen in behind it.
+import ChangeMobileScreen from './change-mobile';
 
 /**
  * What the number-change screen says when the code cannot be sent.
@@ -11,40 +14,8 @@ import { ApiError } from '../lib/api-errors';
  * ceiling and a one-minute cooldown alike. This renders the real screen so the
  * copy is pinned where a member reads it, not only in the describer.
  */
-
-const mockRequestOtp = jest.fn();
-
-jest.mock('expo-router', () => ({
-  router: { back: jest.fn(), push: jest.fn(), replace: jest.fn() },
-}));
-
-jest.mock('react-native-safe-area-context', () => {
-  const actual = jest.requireActual('react-native-safe-area-context');
-  return {
-    ...actual,
-    useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
-  };
-});
-
-jest.mock('../lib/use-require-auth', () => ({
-  useRequireAuth: () => ({ ready: true }),
-}));
-
-jest.mock('../lib/auth-context', () => ({
-  useAuth: () => ({ token: 'access-token', replaceSession: jest.fn() }),
-}));
-
-jest.mock('../lib/api-client', () => ({
-  apiClient: {
-    requestOtp: (...args: unknown[]) => mockRequestOtp(...args),
-    changeMobile: jest.fn(),
-  },
-}));
-
 describe('ChangeMobileScreen', () => {
-  beforeEach(() => {
-    mockRequestOtp.mockReset();
-  });
+  beforeEach(resetScreenMocks);
 
   it('names the wait a capped request reports instead of "try again later"', async () => {
     mockRequestOtp.mockRejectedValueOnce(

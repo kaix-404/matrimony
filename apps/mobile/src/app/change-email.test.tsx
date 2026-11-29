@@ -1,6 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import ChangeEmailScreen from './change-email';
 import { ApiError } from '../lib/api-errors';
+import { mockRequestEmailOtp, resetScreenMocks } from '../testing/screen-mocks';
+// Imported after the mocks above: the helper registers them, and this pulls the
+// screen in behind it.
+import ChangeEmailScreen from './change-email';
 
 /**
  * What the email code screen says when the send is refused.
@@ -12,42 +15,8 @@ import { ApiError } from '../lib/api-errors';
  * describer test still green. This renders the real screen and reads what a member
  * would see.
  */
-
-const mockRequestEmailOtp = jest.fn();
-
-jest.mock('expo-router', () => ({
-  router: { back: jest.fn(), push: jest.fn(), replace: jest.fn() },
-}));
-
-// The safe-area hook is the only native module the frame needs; the provider is
-// not rendered by the screen, so overriding the hook is enough.
-jest.mock('react-native-safe-area-context', () => {
-  const actual = jest.requireActual('react-native-safe-area-context');
-  return {
-    ...actual,
-    useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
-  };
-});
-
-jest.mock('../lib/use-require-auth', () => ({
-  useRequireAuth: () => ({ ready: true }),
-}));
-
-jest.mock('../lib/auth-context', () => ({
-  useAuth: () => ({ token: 'access-token', refreshUser: jest.fn() }),
-}));
-
-jest.mock('../lib/api-client', () => ({
-  apiClient: {
-    requestEmailOtp: (...args: unknown[]) => mockRequestEmailOtp(...args),
-    changeEmail: jest.fn(),
-  },
-}));
-
 describe('ChangeEmailScreen', () => {
-  beforeEach(() => {
-    mockRequestEmailOtp.mockReset();
-  });
+  beforeEach(resetScreenMocks);
 
   it('names the wait a spent budget reports instead of "try again later"', async () => {
     mockRequestEmailOtp.mockRejectedValueOnce(
