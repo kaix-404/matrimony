@@ -449,3 +449,91 @@ describe('AuthController.requestOtp after a failed send', () => {
     expect(String(store.rows[0].requestIpHash)).not.toContain('203.0.113.7');
   });
 });
+
+/**
+ * The email code spends the same allowance as the SMS one.
+ *
+ * Its rows were always written against the account's own number, so the login
+ * path already counted them; what was missing was the check on the route that
+ * wrote them, which could therefore mint codes without limit while still eating
+ * into the number's allowance elsewhere.
+ */
+describe('AuthController.requestEmailOtp', () => {
+  const env = {
+    OTP_HASH_SECRET: 'test-otp-pepper',
+    OTP_MAX_ATTEMPTS: 3,
+    OTP_RESEND_COOLDOWN_SECONDS: 60,
+    OTP_TTL_SECONDS: 300,
+    OTP_REQUEST_WINDOW_SECONDS: 3600,
+    OTP_MAX_REQUESTS_PER_NUMBER: 10,
+    OTP_MAX_REQUESTS_PER_SOURCE: 30,
+  } as Env;
+  const ACCOUNT = { id: 'user_1', mobile: '9876543210', email: 'old@example.com' };
+  const claims = { sub: ACCOUNT.id } as never;
+
+  function makeEmailController(budget: Partial<Env> = {}) {
+    const clock = new FrozenClock(new Date('2026-03-01T10:00:00Z'));
+    const store = createFakeOtpTable({ now: () => clock.now() });
+    const otp = new OtpService({ otpRequest: store } as never, clock, { ...env, ...budget });
+    const findUnique = jest.fn().mockResolvedValue(ACCOUNT);
+    const sendOtp = jest.fn().mockResolvedValue({ providerMessageId: 'mail_1' });
+
+    const controller = new AuthController(
+      otp,
+      {} as never,
+      {} as never,
+      {} as never,
+      { user: { findUnique } } as never,
+      { configured: false, sendOtp: jest.fn() } as never,
+      { configured: false, sendOtp } as never,
+    );
+
+    return { controller, store, findUnique, sendOtp };
+  }
+
+  it("spends the account number's allowance and records the caller as a hash", async () => {
+    const { controller, store } = makeEmailController({ OTP_MAX_REQUESTS_PER_NUMBER: 1 });
+    const source = '203.0.113.7';
+
+    const first = await controller.requestEmailOtp(
+      claims,
+      { email: 'new@example.com' } as never,
+      source,
+    );
+    expect(first.dev_code).toHaveLength(6);
+    expect(store.rows).toHaveLength(1);
+    // The source is what the per-source ceiling counts, and only its hash is kept.
+    expect(String(store.rows[0].requestIpHash)).toMatch(/^[0-9a-f]{64}$/);
+    expect(String(store.rows[0].requestIpHash)).not.toContain(source);
+
+    // A second address is a different cooldown scope, so only the number's own
+    // allowance can refuse this.
+    const refused = (await controller
+      .requestEmailOtp(claims, { email: 'second@example.com' } as never, source)
+      .catch((caught: unknown) => caught)) as HttpException;
+
+    expect(refused.getStatus()).toBe(429);
+    expect((refused.getResponse() as { message: string }).message).toMatch(/this number/i);
+    // Refused before anything was minted, so no code exists to deliver or leak.
+    expect(store.rows).toHaveLength(1);
+  });
+
+  it('counts the source across accounts, not only the number', async () => {
+    const { controller, store, findUnique } = makeEmailController({
+      OTP_MAX_REQUESTS_PER_SOURCE: 1,
+    });
+    const source = '198.51.100.9';
+
+    await controller.requestEmailOtp(claims, { email: 'new@example.com' } as never, source);
+    findUnique.mockResolvedValueOnce({ id: 'user_2', mobile: '9876500001', email: null });
+
+    // Another account, another number, same host: the ceiling is on the host.
+    const refused = (await controller
+      .requestEmailOtp({ sub: 'user_2' } as never, { email: 'third@example.com' } as never, source)
+      .catch((caught: unknown) => caught)) as HttpException;
+
+    expect(refused.getStatus()).toBe(429);
+    expect((refused.getResponse() as { message: string }).message).toMatch(/network/i);
+    expect(store.rows).toHaveLength(1);
+  });
+});

@@ -277,6 +277,12 @@ export class AuthController {
    * Delivery follows the SMS route exactly: MSG91 when configured, a development
    * echo when it is not, and a 503 in production either way if no message could
    * be sent.
+   *
+   * The SMS budget applies here too, and is keyed on the account's own number
+   * because that is the number these rows are written against. Checking it is
+   * what makes the ceiling honest: without it this route could spend codes
+   * without limit, while the rows it left behind still consumed the number's
+   * allowance on `/auth/otp/request`.
    */
   @Post('email/otp')
   @HttpCode(200)
@@ -284,6 +290,7 @@ export class AuthController {
   async requestEmailOtp(
     @AuthUser() claims: AccessTokenClaims,
     @Body(new ZodValidationPipe(RequestEmailOtpSchema)) body: RequestEmailOtpInput,
+    @Ip() ip?: string,
   ): Promise<OtpRequested & { dev_code?: string }> {
     const account = await this.prisma.user.findUnique({
       where: { id: claims.sub },
@@ -296,11 +303,13 @@ export class AuthController {
       throw new BadRequestException('That is already your email address');
     }
 
+    await this.otp.assertWithinRequestBudget({ mobile: account.mobile, ip: ip ?? null });
     await this.otp.assertNotCoolingDown(account.mobile, 'CHANGE_EMAIL', body.email);
     const issued = await this.otp.issue({
       mobile: account.mobile,
       purpose: 'CHANGE_EMAIL',
       email: body.email,
+      ip: ip ?? null,
     });
 
     const response: OtpRequested & { dev_code?: string } = {

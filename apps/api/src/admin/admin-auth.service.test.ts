@@ -2,6 +2,7 @@ import { JwtService } from '@nestjs/jwt';
 import {
   BadGatewayException,
   BadRequestException,
+  HttpException,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -79,7 +80,7 @@ function asChallenge(result: AdminLoginResponse): AdminMfaChallenge {
   return result;
 }
 
-function setup(nodeEnv: string = 'test', realOtpStore = false) {
+function setup(nodeEnv: string = 'test', realOtpStore = false, budget: Partial<Env> = {}) {
   const clock = new FrozenClock(new Date('2026-10-14T00:00:00.000Z'));
   const admins: AdminRow[] = [];
   const refreshes: RefreshRow[] = [];
@@ -184,6 +185,9 @@ function setup(nodeEnv: string = 'test', realOtpStore = false) {
       async (_input: { mobile: string; purpose: string; code: string }) => 'otp_1' as string | null,
     ),
     discardUndelivered: jest.fn(async (_id: string) => undefined),
+    assertWithinRequestBudget: jest.fn(
+      async (_input: { mobile: string; ip: string | null }) => undefined,
+    ),
   };
   const sms = {
     configured: true,
@@ -205,6 +209,7 @@ function setup(nodeEnv: string = 'test', realOtpStore = false) {
     OTP_REQUEST_WINDOW_SECONDS: 3600,
     OTP_MAX_REQUESTS_PER_NUMBER: 10,
     OTP_MAX_REQUESTS_PER_SOURCE: 30,
+    ...budget,
   } as unknown as Env);
 
   const service = new AdminAuthService(
@@ -558,13 +563,22 @@ describe('AdminAuthService.login with an SMS sign-in number', () => {
     addAdmin({ phone: PHONE });
 
     const challenge = asChallenge(
-      await service.login({ email: 'boss@example.com', password: PASSWORD }),
+      await service.login({ email: 'boss@example.com', password: PASSWORD }, '203.0.113.7'),
     );
 
     expect(challenge.method).toBe('sms');
     // The prompt names where the code went without printing the number back.
     expect(challenge.phone_hint).toBe('••••••3210');
-    expect(otp.issue).toHaveBeenCalledWith({ mobile: PHONE, purpose: 'ADMIN_LOGIN' });
+    // The source reaches the store, because it is what the per-source ceiling counts.
+    expect(otp.assertWithinRequestBudget).toHaveBeenCalledWith({
+      mobile: PHONE,
+      ip: '203.0.113.7',
+    });
+    expect(otp.issue).toHaveBeenCalledWith({
+      mobile: PHONE,
+      purpose: 'ADMIN_LOGIN',
+      ip: '203.0.113.7',
+    });
     expect(sms.sendOtp).toHaveBeenCalledWith({ mobile: PHONE, code: TEXTED_CODE });
   });
 
@@ -642,6 +656,51 @@ describe('AdminAuthService.login with an SMS sign-in number', () => {
     expect(sms.sendOtp).toHaveBeenCalledTimes(2);
     expect(otpTable.rows.filter((row) => row.status === 'PENDING')).toHaveLength(1);
     expect(retry.challenge_token).toBeDefined();
+  });
+
+  it('refuses a second sign-in code once the number has spent its allowance', async () => {
+    const { service, addAdmin, sms, otpTable } = setup('test', true, {
+      OTP_MAX_REQUESTS_PER_NUMBER: 1,
+      OTP_MAX_REQUESTS_PER_SOURCE: 100,
+    });
+    addAdmin({ phone: PHONE });
+    const source = '203.0.113.7';
+
+    await service.login({ email: 'boss@example.com', password: PASSWORD }, source);
+
+    // The password step has no cooldown: without the ceiling, every attempt with
+    // a known password texted the number again.
+    const refused = (await service
+      .login({ email: 'boss@example.com', password: PASSWORD }, source)
+      .catch((caught: unknown) => caught)) as HttpException;
+
+    expect(refused.getStatus()).toBe(429);
+    expect((refused.getResponse() as { message: string }).message).toMatch(/this number/i);
+    expect(sms.sendOtp).toHaveBeenCalledTimes(1);
+    expect(otpTable.rows).toHaveLength(1);
+  });
+
+  it('counts the source across administrators, and stores only its hash', async () => {
+    const { service, addAdmin, sms, otpTable } = setup('test', true, {
+      OTP_MAX_REQUESTS_PER_NUMBER: 100,
+      OTP_MAX_REQUESTS_PER_SOURCE: 1,
+    });
+    addAdmin({ phone: PHONE });
+    addAdmin({ id: 'admin_2', email: 'second@example.com', phone: '9876500001' });
+    const source = '198.51.100.9';
+
+    await service.login({ email: 'boss@example.com', password: PASSWORD }, source);
+    const refused = (await service
+      .login({ email: 'second@example.com', password: PASSWORD }, source)
+      .catch((caught: unknown) => caught)) as HttpException;
+
+    // A different number, and still refused: one host cannot text its way through
+    // the administrator list.
+    expect(refused.getStatus()).toBe(429);
+    expect((refused.getResponse() as { message: string }).message).toMatch(/network/i);
+    expect(sms.sendOtp).toHaveBeenCalledTimes(1);
+    expect(String(otpTable.rows[0]!.requestIpHash)).toMatch(/^[0-9a-f]{64}$/);
+    expect(String(otpTable.rows[0]!.requestIpHash)).not.toContain(source);
   });
 
   it('still signs in with the password alone when no factor is enrolled', async () => {

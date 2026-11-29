@@ -102,7 +102,11 @@ export class AdminAuthService {
    * The lockout and the status check are still applied; only the wording is
    * shared.
    */
-  async login(input: { email: string; password: string }): Promise<AdminLoginResponse> {
+  async login(
+    input: { email: string; password: string },
+    /** The caller's source address, for the SMS budget. */
+    ip?: string | null,
+  ): Promise<AdminLoginResponse> {
     const admin = await this.prisma.adminUser.findUnique({
       where: { email: input.email },
       select: {
@@ -160,7 +164,7 @@ export class AdminAuthService {
           'SMS sign-in is temporarily unavailable. Ask another administrator to clear your sign-in number.',
         );
       }
-      return this.issueSmsChallenge(admin.id, admin.phone);
+      return this.issueSmsChallenge(admin.id, admin.phone, ip);
     }
 
     await this.prisma.adminUser.update({
@@ -480,9 +484,19 @@ export class AdminAuthService {
    * a member flow. Delivery is this service's job; when no provider is
    * configured the code is written to the log instead of the response, which
    * keeps the factor real in production and still testable locally.
+   *
+   * This path has no cooldown of its own — a new code supersedes the pending one
+   * — so the budget is the only thing bounding it. Anyone who learns one
+   * administrator's password could otherwise have this endpoint text that number
+   * as fast as they can post.
    */
-  private async issueSmsChallenge(adminId: string, phone: string): Promise<AdminMfaChallenge> {
-    const issued = await this.otp.issue({ mobile: phone, purpose: 'ADMIN_LOGIN' });
+  private async issueSmsChallenge(
+    adminId: string,
+    phone: string,
+    ip?: string | null,
+  ): Promise<AdminMfaChallenge> {
+    await this.otp.assertWithinRequestBudget({ mobile: phone, ip: ip ?? null });
+    const issued = await this.otp.issue({ mobile: phone, purpose: 'ADMIN_LOGIN', ip: ip ?? null });
 
     if (!this.sms.configured) {
       this.logger.warn(

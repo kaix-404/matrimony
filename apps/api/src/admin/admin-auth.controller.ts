@@ -1,4 +1,12 @@
-import { Body, Controller, HttpCode, Post, UnauthorizedException, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  Ip,
+  Post,
+  UnauthorizedException,
+  UseGuards,
+} from '@nestjs/common';
 import {
   AdminLoginSchema,
   AdminMfaActivateSchema,
@@ -42,8 +50,9 @@ export class AdminAuthController {
   @HttpCode(200)
   async login(
     @Body(new ZodValidationPipe(AdminLoginSchema)) body: AdminLoginInput,
+    @Ip() ip?: string,
   ): Promise<AdminLoginResponse> {
-    return this.auth.login(body);
+    return this.auth.login(body, ip);
   }
 
   /** Completes an MFA login: the challenge from `login` plus a current code. */
@@ -105,7 +114,9 @@ export class AdminAuthController {
   /** Revokes the presented admin refresh token; other sessions stay signed in. */
   @Post('logout')
   @HttpCode(204)
-  async logout(@Body(new ZodValidationPipe(AdminRefreshSchema)) body: AdminRefreshInput): Promise<void> {
+  async logout(
+    @Body(new ZodValidationPipe(AdminRefreshSchema)) body: AdminRefreshInput,
+  ): Promise<void> {
     await this.auth.logout(body.refresh_token);
   }
 }
