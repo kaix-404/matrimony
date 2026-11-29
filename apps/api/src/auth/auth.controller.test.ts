@@ -353,6 +353,7 @@ describe('AuthController.requestOtp after a failed send', () => {
     OTP_TTL_SECONDS: 300,
     OTP_REQUEST_WINDOW_SECONDS: 3600,
     OTP_MAX_REQUESTS_PER_NUMBER: 10,
+    OTP_MAX_AUX_REQUESTS_PER_NUMBER: 5,
     OTP_MAX_REQUESTS_PER_SOURCE: 30,
     NODE_ENV: 'production',
   } as Env;
@@ -466,6 +467,7 @@ describe('AuthController.requestEmailOtp', () => {
     OTP_TTL_SECONDS: 300,
     OTP_REQUEST_WINDOW_SECONDS: 3600,
     OTP_MAX_REQUESTS_PER_NUMBER: 10,
+    OTP_MAX_AUX_REQUESTS_PER_NUMBER: 5,
     OTP_MAX_REQUESTS_PER_SOURCE: 30,
   } as Env;
   const ACCOUNT = { id: 'user_1', mobile: '9876543210', email: 'old@example.com' };
@@ -495,8 +497,9 @@ describe('AuthController.requestEmailOtp', () => {
   }
 
   it("spends the account number's allowance and records the caller as a hash", async () => {
+    // The email route draws on the auxiliary allowance, not the sign-in one.
     const { controller, store } = makeEmailController({
-      budget: { OTP_MAX_REQUESTS_PER_NUMBER: 1 },
+      budget: { OTP_MAX_AUX_REQUESTS_PER_NUMBER: 1 },
     });
     const source = '203.0.113.7';
 
@@ -540,6 +543,31 @@ describe('AuthController.requestEmailOtp', () => {
     expect(refused.getStatus()).toBe(429);
     expect((refused.getResponse() as { message: string }).message).toMatch(/network/i);
     expect(store.rows).toHaveLength(1);
+  });
+
+  it('cannot spend the allowance the number needs to sign in', async () => {
+    const { controller, store } = makeEmailController({
+      budget: { OTP_MAX_AUX_REQUESTS_PER_NUMBER: 1 },
+    });
+    const source = '203.0.113.7';
+
+    await controller.requestEmailOtp(claims, { email: 'new@example.com' } as never, source);
+    const refused = (await controller
+      .requestEmailOtp(claims, { email: 'second@example.com' } as never, source)
+      .catch((caught: unknown) => caught)) as HttpException;
+
+    expect(refused.getStatus()).toBe(429);
+    expect(store.rows).toHaveLength(1);
+
+    // The email-change allowance is spent and the sign-in allowance is not — the
+    // split exists so that churn here cannot cost the member their login.
+    const signIn = await controller.requestOtp(
+      { mobile: ACCOUNT.mobile, purpose: 'LOGIN' } as never,
+      source,
+    );
+
+    expect(signIn.dev_code).toHaveLength(6);
+    expect(store.rows.map((row) => row.purpose)).toEqual(['CHANGE_EMAIL', 'LOGIN']);
   });
 
   /**

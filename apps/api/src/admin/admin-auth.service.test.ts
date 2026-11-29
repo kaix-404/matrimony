@@ -208,6 +208,7 @@ function setup(nodeEnv: string = 'test', realOtpStore = false, budget: Partial<E
     OTP_TTL_SECONDS: 300,
     OTP_REQUEST_WINDOW_SECONDS: 3600,
     OTP_MAX_REQUESTS_PER_NUMBER: 10,
+    OTP_MAX_AUX_REQUESTS_PER_NUMBER: 5,
     OTP_MAX_REQUESTS_PER_SOURCE: 30,
     ...budget,
   } as unknown as Env);
@@ -572,6 +573,7 @@ describe('AdminAuthService.login with an SMS sign-in number', () => {
     // The source reaches the store, because it is what the per-source ceiling counts.
     expect(otp.assertWithinRequestBudget).toHaveBeenCalledWith({
       mobile: PHONE,
+      purpose: 'ADMIN_LOGIN',
       ip: '203.0.113.7',
     });
     expect(otp.issue).toHaveBeenCalledWith({
@@ -659,8 +661,9 @@ describe('AdminAuthService.login with an SMS sign-in number', () => {
   });
 
   it('refuses a second sign-in code once the number has spent its allowance', async () => {
+    // An administrator's code is an auxiliary purpose, so it has its own ceiling.
     const { service, addAdmin, sms, otpTable } = setup('test', true, {
-      OTP_MAX_REQUESTS_PER_NUMBER: 1,
+      OTP_MAX_AUX_REQUESTS_PER_NUMBER: 1,
       OTP_MAX_REQUESTS_PER_SOURCE: 100,
     });
     addAdmin({ phone: PHONE });

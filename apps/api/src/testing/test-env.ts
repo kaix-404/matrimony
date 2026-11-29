@@ -40,5 +40,6 @@ export const TEST_ENV = {
   // `OtpService` refuses to be built without the SMS budget keys.
   OTP_REQUEST_WINDOW_SECONDS: 3600,
   OTP_MAX_REQUESTS_PER_NUMBER: 10,
+  OTP_MAX_AUX_REQUESTS_PER_NUMBER: 5,
   OTP_MAX_REQUESTS_PER_SOURCE: 30,
 } as const;

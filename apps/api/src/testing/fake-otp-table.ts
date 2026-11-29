@@ -11,7 +11,8 @@
  * `createdAt` is a real `Date` taken from the injected clock, because the budget
  * queries compare it against a window boundary; insertion order is kept
  * separately as the tie-break, so two rows written in the same millisecond still
- * sort newest-first.
+ * sort newest-first. `in` is supported alongside the comparison bounds, because
+ * the budget asks for a class of purposes at once.
  */
 
 /** One stored code. Known columns are typed so tests can read them back. */
@@ -60,9 +61,12 @@ const time = (value: unknown): number => (value instanceof Date ? value.getTime(
 function matches(row: FakeOtpRow, where: Where): boolean {
   return Object.entries(where).every(([column, expected]) => {
     if (expected !== null && typeof expected === 'object' && !(expected instanceof Date)) {
-      const bound = expected as { lt?: unknown; gt?: unknown };
+      const bound = expected as { lt?: unknown; gt?: unknown; in?: unknown[] };
       if ('lt' in bound) return time(row[column]) < time(bound.lt);
       if ('gt' in bound) return time(row[column]) > time(bound.gt);
+      // The budget counts one class of purpose at a time, so `purpose: { in }`
+      // has to behave like Prisma's rather than silently matching nothing.
+      if ('in' in bound) return (bound.in ?? []).includes(row[column]);
       // Any other operator is not one the service uses; refusing it beats
       // pretending to understand it.
       return false;

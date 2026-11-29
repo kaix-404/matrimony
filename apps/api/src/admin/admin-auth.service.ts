@@ -495,7 +495,11 @@ export class AdminAuthService {
     phone: string,
     ip?: string | null,
   ): Promise<AdminMfaChallenge> {
-    await this.otp.assertWithinRequestBudget({ mobile: phone, ip: ip ?? null });
+    await this.otp.assertWithinRequestBudget({
+      mobile: phone,
+      purpose: 'ADMIN_LOGIN',
+      ip: ip ?? null,
+    });
     const issued = await this.otp.issue({ mobile: phone, purpose: 'ADMIN_LOGIN', ip: ip ?? null });
 
     if (!this.sms.configured) {

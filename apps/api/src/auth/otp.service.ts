@@ -9,6 +9,32 @@ import type { Env } from '../config/env';
 const OTP_CODE_LENGTH = 6;
 
 /**
+ * Purposes that are a member signing in, and so keep an allowance of their own.
+ *
+ * `REGISTRATION` belongs here with `LOGIN` because both end in a session: a
+ * member who cannot register cannot sign in either, and the app moves between the
+ * two purposes inside one flow anyway.
+ */
+const SIGN_IN_PURPOSES: readonly OtpPurpose[] = ['LOGIN', 'REGISTRATION'];
+
+/**
+ * Everything else: flows a member starts from inside an account, plus the
+ * administrator's second factor.
+ *
+ * These are steps, not doors, so starving them costs an hour of convenience
+ * rather than access. `ADMIN_LOGIN` sits here so member traffic against the same
+ * number cannot spend an administrator's sign-in code — and so an administrator's
+ * codes cannot starve a member.
+ */
+const AUXILIARY_PURPOSES: readonly OtpPurpose[] = [
+  'CHANGE_MOBILE',
+  'CHANGE_EMAIL',
+  'DELETE_ACCOUNT',
+  'CATEGORY_REVIEW',
+  'ADMIN_LOGIN',
+];
+
+/**
  * How long an OTP stays guessable, expressed as a logarithm.
  *
  * Six digits is a million possibilities, so an unthrottled attacker with an
@@ -38,6 +64,7 @@ export class OtpService {
     for (const key of [
       'OTP_REQUEST_WINDOW_SECONDS',
       'OTP_MAX_REQUESTS_PER_NUMBER',
+      'OTP_MAX_AUX_REQUESTS_PER_NUMBER',
       'OTP_MAX_REQUESTS_PER_SOURCE',
     ] as const) {
       const value = this.env[key];
@@ -353,21 +380,43 @@ export class OtpService {
    * send spend its slot, because what costs money is the attempt to reach a
    * number, not only a delivery.
    *
-   * Purposes are deliberately pooled for a number: the number is the thing being
-   * texted, so LOGIN and REGISTRATION draw on the same allowance for it. The
-   * source ceiling is what stops one host from spending many numbers' worth.
+   * A number has two allowances, not one. Signing in draws on
+   * `OTP_MAX_REQUESTS_PER_NUMBER`; every auxiliary purpose draws on
+   * `OTP_MAX_AUX_REQUESTS_PER_NUMBER` instead. Pooling them let an email change —
+   * or an unauthenticated `CHANGE_MOBILE` aimed at somebody's number, which needs
+   * no account and no delivered code — spend the allowance its owner needs to
+   * sign in, and lock them out for the rest of the window. The source ceiling is
+   * still counted across every purpose, because it is what stops one host from
+   * spending many numbers' worth.
    */
-  async assertWithinRequestBudget(input: { mobile: string; ip?: string | null }): Promise<void> {
+  async assertWithinRequestBudget(input: {
+    mobile: string;
+    purpose: OtpPurpose;
+    ip?: string | null;
+  }): Promise<void> {
     const now = this.clock.now();
     const since = new Date(now.getTime() - this.requestWindowSeconds * 1000);
     const ipHash = input.ip ? this.hashSource(input.ip) : null;
+    const signingIn = SIGN_IN_PURPOSES.includes(input.purpose);
 
     const [forNumber, forSource] = await Promise.all([
-      this.spentSince({ mobile: input.mobile }, since),
+      this.spentSince(
+        {
+          mobile: input.mobile,
+          purpose: { in: [...(signingIn ? SIGN_IN_PURPOSES : AUXILIARY_PURPOSES)] },
+        },
+        since,
+      ),
       ipHash === null ? null : this.spentSince({ requestIpHash: ipHash }, since),
     ]);
 
-    if (forNumber.count >= this.env.OTP_MAX_REQUESTS_PER_NUMBER) {
+    const numberCap = signingIn
+      ? this.env.OTP_MAX_REQUESTS_PER_NUMBER
+      : this.env.OTP_MAX_AUX_REQUESTS_PER_NUMBER;
+
+    // One message for either allowance: which of the two ran out is the
+    // operator's business, and the member's next step is the same either way.
+    if (forNumber.count >= numberCap) {
       throw this.budgetExhausted(
         'Too many verification codes requested for this number; please try again later.',
         forNumber.oldest,
@@ -384,9 +433,9 @@ export class OtpService {
     }
   }
 
-  /** How many codes a number, or an address hash, asked for since `since`. */
+  /** How many codes a number (for one class of purpose) or an address hash asked for. */
   private async spentSince(
-    where: { mobile: string } | { requestIpHash: string },
+    where: { mobile: string; purpose: { in: OtpPurpose[] } } | { requestIpHash: string },
     since: Date,
   ): Promise<{ count: number; oldest: Date | null }> {
     const [count, oldest] = await Promise.all([

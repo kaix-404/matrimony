@@ -5,6 +5,7 @@ import { PrismaClient, OtpStatus } from '../prisma/prisma-client';
 import { OtpService } from './otp.service';
 import { createFakeOtpTable } from '../testing/fake-otp-table';
 import type { Env } from '../config/env';
+import type { OtpPurpose } from '@matrimony/shared';
 
 const env = {
   OTP_HASH_SECRET: 'test-otp-pepper',
@@ -13,6 +14,7 @@ const env = {
   OTP_TTL_SECONDS: 300,
   OTP_REQUEST_WINDOW_SECONDS: 3600,
   OTP_MAX_REQUESTS_PER_NUMBER: 10,
+  OTP_MAX_AUX_REQUESTS_PER_NUMBER: 5,
   OTP_MAX_REQUESTS_PER_SOURCE: 30,
   NODE_ENV: 'test',
 } as Env;
@@ -56,6 +58,9 @@ describe('OTP service construction', () => {
   it('refuses to build when a budget key is missing', () => {
     expect(() => build({ OTP_MAX_REQUESTS_PER_NUMBER: undefined })).toThrow(
       /OTP_MAX_REQUESTS_PER_NUMBER/,
+    );
+    expect(() => build({ OTP_MAX_AUX_REQUESTS_PER_NUMBER: undefined })).toThrow(
+      /OTP_MAX_AUX_REQUESTS_PER_NUMBER/,
     );
     expect(() => build({ OTP_REQUEST_WINDOW_SECONDS: undefined })).toThrow(
       /OTP_REQUEST_WINDOW_SECONDS/,
@@ -522,6 +527,7 @@ describe('OTP request budget', () => {
   const BUDGET = {
     OTP_REQUEST_WINDOW_SECONDS: 3600,
     OTP_MAX_REQUESTS_PER_NUMBER: 3,
+    OTP_MAX_AUX_REQUESTS_PER_NUMBER: 2,
     OTP_MAX_REQUESTS_PER_SOURCE: 4,
   } as Partial<Env>;
   const IP = '203.0.113.7';
@@ -533,10 +539,11 @@ describe('OTP request budget', () => {
     times: number,
     mobile = MOBILE,
     ip: string | null = IP,
+    purpose: OtpPurpose = 'LOGIN',
   ): Promise<void> {
     for (let i = 0; i < times; i += 1) {
-      await service.assertWithinRequestBudget({ mobile, ip });
-      await service.issue({ mobile, purpose: 'LOGIN', ip });
+      await service.assertWithinRequestBudget({ mobile, purpose, ip });
+      await service.issue({ mobile, purpose, ip });
       clock.advance(61_000);
     }
   }
@@ -550,7 +557,7 @@ describe('OTP request budget', () => {
     // Three rows, each a minute apart, so nothing is cooling down: only the
     // ceiling can refuse this.
     const error = (await service
-      .assertWithinRequestBudget({ mobile: MOBILE, ip: IP })
+      .assertWithinRequestBudget({ mobile: MOBILE, purpose: 'LOGIN', ip: IP })
       .catch((caught: unknown) => caught)) as HttpException;
     const body = error.getResponse() as { message: string; retry_after_seconds: number };
 
@@ -569,7 +576,7 @@ describe('OTP request budget', () => {
     clock.advance(3_600_000 - 183_000);
 
     await expect(
-      service.assertWithinRequestBudget({ mobile: MOBILE, ip: IP }),
+      service.assertWithinRequestBudget({ mobile: MOBILE, purpose: 'LOGIN', ip: IP }),
     ).resolves.toBeUndefined();
   });
 
@@ -580,21 +587,25 @@ describe('OTP request budget', () => {
 
     for (let i = 0; i < 4; i += 1) {
       const mobile = `98765432${i}0`;
-      await service.assertWithinRequestBudget({ mobile, ip: source });
+      await service.assertWithinRequestBudget({ mobile, purpose: 'LOGIN', ip: source });
       await service.issue({ mobile, purpose: 'LOGIN', ip: source });
     }
 
     // A number nobody has texted is still refused: the source has spent its
     // allowance across the others.
     const error = (await service
-      .assertWithinRequestBudget({ mobile: '9000000001', ip: source })
+      .assertWithinRequestBudget({ mobile: '9000000001', purpose: 'LOGIN', ip: source })
       .catch((caught: unknown) => caught)) as HttpException;
     expect(error.getStatus()).toBe(HttpStatus.TOO_MANY_REQUESTS);
     expect((error.getResponse() as { message: string }).message).toMatch(/network/i);
 
     // Another host is unrelated to it.
     await expect(
-      service.assertWithinRequestBudget({ mobile: '9000000001', ip: '198.51.100.10' }),
+      service.assertWithinRequestBudget({
+        mobile: '9000000001',
+        purpose: 'LOGIN',
+        ip: '198.51.100.10',
+      }),
     ).resolves.toBeUndefined();
 
     // The address itself is never written: only a hash of it, so the table cannot
@@ -610,7 +621,7 @@ describe('OTP request budget', () => {
     // Exactly what the controller does on a 503: the code is retired and its
     // cooldown released, and the slot is still spent.
     for (let i = 0; i < 3; i += 1) {
-      await service.assertWithinRequestBudget({ mobile: MOBILE, ip: IP });
+      await service.assertWithinRequestBudget({ mobile: MOBILE, purpose: 'LOGIN', ip: IP });
       const issued = await service.issue({ mobile: MOBILE, purpose: 'LOGIN', ip: IP });
       await service.discardUndelivered(issued.id);
       clock.advance(61_000);
@@ -626,7 +637,7 @@ describe('OTP request budget', () => {
     await expect(service.assertNotCoolingDown(MOBILE, 'LOGIN')).resolves.toBeUndefined();
 
     const error = (await service
-      .assertWithinRequestBudget({ mobile: MOBILE, ip: IP })
+      .assertWithinRequestBudget({ mobile: MOBILE, purpose: 'LOGIN', ip: IP })
       .catch((caught: unknown) => caught)) as HttpException;
     expect(error.getStatus()).toBe(HttpStatus.TOO_MANY_REQUESTS);
   });
@@ -640,9 +651,61 @@ describe('OTP request budget', () => {
     // No address to count means no source ceiling, but the number is still the
     // thing being texted, so its allowance applies on its own.
     const error = (await service
-      .assertWithinRequestBudget({ mobile: MOBILE, ip: null })
+      .assertWithinRequestBudget({ mobile: MOBILE, purpose: 'LOGIN', ip: null })
       .catch((caught: unknown) => caught)) as HttpException;
     expect(error.getStatus()).toBe(HttpStatus.TOO_MANY_REQUESTS);
     expect((error.getResponse() as { message: string }).message).toMatch(/this number/i);
+  });
+
+  /**
+   * Why the number has two allowances.
+   *
+   * `POST /auth/otp/request` accepts CHANGE_MOBILE for any number without an
+   * account and without a delivered code: the send itself is what spends the
+   * slot. Pooled with LOGIN, that made "text this stranger ten times" a way to
+   * lock the owner out of signing in for the hour. The auxiliary allowance is
+   * spent first, and the door stays open.
+   */
+  it('keeps the sign-in allowance free while auxiliary purposes spend their own', async () => {
+    const clock = new FrozenClock(new Date('2026-03-01T10:00:00Z'));
+    const { service } = await makeService(clock, BUDGET);
+
+    await spend(service, clock, 2, MOBILE, IP, 'CHANGE_MOBILE');
+
+    // The auxiliary allowance (2) is gone...
+    const error = (await service
+      .assertWithinRequestBudget({ mobile: MOBILE, purpose: 'CHANGE_MOBILE', ip: IP })
+      .catch((caught: unknown) => caught)) as HttpException;
+    expect(error.getStatus()).toBe(HttpStatus.TOO_MANY_REQUESTS);
+    expect((error.getResponse() as { message: string }).message).toMatch(/this number/i);
+
+    // ...and the sign-in allowance (3) has not been touched by any of it, so the
+    // member can still get into their own account.
+    await expect(
+      service.assertWithinRequestBudget({ mobile: MOBILE, purpose: 'LOGIN', ip: IP }),
+    ).resolves.toBeUndefined();
+    await expect(
+      service.assertWithinRequestBudget({ mobile: MOBILE, purpose: 'REGISTRATION', ip: IP }),
+    ).resolves.toBeUndefined();
+  });
+
+  it('leaves the auxiliary allowance alone when sign-in codes are what is spent', async () => {
+    const clock = new FrozenClock(new Date('2026-03-01T10:00:00Z'));
+    const { service } = await makeService(clock, BUDGET);
+
+    // REGISTRATION shares the sign-in allowance with LOGIN, because both end in a
+    // session and the app moves between them inside one flow.
+    await spend(service, clock, 3);
+
+    const error = (await service
+      .assertWithinRequestBudget({ mobile: MOBILE, purpose: 'REGISTRATION', ip: IP })
+      .catch((caught: unknown) => caught)) as HttpException;
+    expect(error.getStatus()).toBe(HttpStatus.TOO_MANY_REQUESTS);
+
+    // A number change is still allowed: signing in is the path that must not be
+    // starved, not the only path that may send anything.
+    await expect(
+      service.assertWithinRequestBudget({ mobile: MOBILE, purpose: 'CHANGE_MOBILE', ip: IP }),
+    ).resolves.toBeUndefined();
   });
 });

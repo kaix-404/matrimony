@@ -197,7 +197,16 @@ export function createEnvSchema(isProduction: boolean) {
      * them, so they survive a restart.
      */
     OTP_REQUEST_WINDOW_SECONDS: int(60, 86_400).default(3600),
+    /** Signing in: LOGIN and REGISTRATION, the purposes that end in a session. */
     OTP_MAX_REQUESTS_PER_NUMBER: int(1, 100).default(10),
+    /**
+     * Every other purpose for the same number — number and email changes, the
+     * deletion step, an administrator's second factor. Kept apart from the
+     * sign-in allowance above so a run of these cannot lock the number's owner
+     * out of signing in; lower, because nobody legitimately needs five of them
+     * in an hour.
+     */
+    OTP_MAX_AUX_REQUESTS_PER_NUMBER: int(1, 100).default(5),
     OTP_MAX_REQUESTS_PER_SOURCE: int(1, 1000).default(30),
 
     // -- domain rules (client schedule confirmed 2026-09-29) -------------

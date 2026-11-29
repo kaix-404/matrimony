@@ -92,7 +92,11 @@ export class AuthController {
     @Body(new ZodValidationPipe(RequestOtpSchema)) body: RequestOtpInput,
     @Ip() ip?: string,
   ): Promise<OtpRequested & { dev_code?: string }> {
-    await this.otp.assertWithinRequestBudget({ mobile: body.mobile, ip: ip ?? null });
+    await this.otp.assertWithinRequestBudget({
+      mobile: body.mobile,
+      purpose: body.purpose,
+      ip: ip ?? null,
+    });
     await this.otp.assertNotCoolingDown(body.mobile, body.purpose);
 
     const isProduction = process.env.NODE_ENV === 'production';
@@ -303,7 +307,11 @@ export class AuthController {
       throw new BadRequestException('That is already your email address');
     }
 
-    await this.otp.assertWithinRequestBudget({ mobile: account.mobile, ip: ip ?? null });
+    await this.otp.assertWithinRequestBudget({
+      mobile: account.mobile,
+      purpose: 'CHANGE_EMAIL',
+      ip: ip ?? null,
+    });
     await this.otp.assertNotCoolingDown(account.mobile, 'CHANGE_EMAIL', body.email);
 
     const isProduction = process.env.NODE_ENV === 'production';
