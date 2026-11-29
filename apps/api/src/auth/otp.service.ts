@@ -64,6 +64,15 @@ export class OtpService {
      * the account to somebody else's address.
      */
     email?: string;
+    /**
+     * The caller's source address, stored only as a hash.
+     *
+     * Kept on the row rather than in memory because it is what the per-source
+     * budget counts: a process restart must not hand an outage a fresh allowance.
+     * An address is personal data, so only the hash is written — the table never
+     * needs to know which host it was, merely how many codes came from it.
+     */
+    ip?: string | null;
   }): Promise<{ id: string; code: string; resendAfterAt: Date; expiresAt: Date }> {
     const now = this.clock.now();
     const code = this.generateCode();
@@ -94,6 +103,7 @@ export class OtpService {
         resendAfterAt,
         expiresAt,
         requestDeviceId: input.deviceId ?? null,
+        requestIpHash: input.ip ? this.hashSource(input.ip) : null,
       },
       select: { id: true, resendAfterAt: true, expiresAt: true },
     });
@@ -311,6 +321,86 @@ export class OtpService {
     }
   }
 
+  /** Longest wait the SMS budget can impose, in seconds. */
+  get requestWindowSeconds(): number {
+    return this.env.OTP_REQUEST_WINDOW_SECONDS;
+  }
+
+  /**
+   * Refuses a request that would spend more SMS than a number or a source address
+   * is allowed inside the window.
+   *
+   * The cooldown spaces requests out but does not cap them: `discardUndelivered`
+   * clears the wait for a code nobody received, which is required for the retry a
+   * 503 asks for and is exactly what makes an outage expensive — every attempt a
+   * member makes while the provider is down is one more send once it recovers.
+   * Counting rows is what makes the ceiling survive a restart and lets a failed
+   * send spend its slot, because what costs money is the attempt to reach a
+   * number, not only a delivery.
+   *
+   * Purposes are deliberately pooled for a number: the number is the thing being
+   * texted, so LOGIN and REGISTRATION draw on the same allowance for it. The
+   * source ceiling is what stops one host from spending many numbers' worth.
+   */
+  async assertWithinRequestBudget(input: { mobile: string; ip?: string | null }): Promise<void> {
+    const now = this.clock.now();
+    const since = new Date(now.getTime() - this.requestWindowSeconds * 1000);
+    const ipHash = input.ip ? this.hashSource(input.ip) : null;
+
+    const [forNumber, forSource] = await Promise.all([
+      this.spentSince({ mobile: input.mobile }, since),
+      ipHash === null ? null : this.spentSince({ requestIpHash: ipHash }, since),
+    ]);
+
+    if (forNumber.count >= this.env.OTP_MAX_REQUESTS_PER_NUMBER) {
+      throw this.budgetExhausted(
+        'Too many verification codes requested for this number; please try again later.',
+        forNumber.oldest,
+        now,
+      );
+    }
+
+    if (forSource !== null && forSource.count >= this.env.OTP_MAX_REQUESTS_PER_SOURCE) {
+      throw this.budgetExhausted(
+        'Too many verification codes requested from this network; please try again later.',
+        forSource.oldest,
+        now,
+      );
+    }
+  }
+
+  /** How many codes a number, or an address hash, asked for since `since`. */
+  private async spentSince(
+    where: { mobile: string } | { requestIpHash: string },
+    since: Date,
+  ): Promise<{ count: number; oldest: Date | null }> {
+    const [count, oldest] = await Promise.all([
+      this.prisma.otpRequest.count({ where: { ...where, createdAt: { gt: since } } }),
+      this.prisma.otpRequest.findFirst({
+        where: { ...where, createdAt: { gt: since } },
+        orderBy: { createdAt: 'asc' },
+        select: { createdAt: true },
+      }),
+    ]);
+
+    return { count, oldest: oldest?.createdAt ?? null };
+  }
+
+  /**
+   * The 429 that says when the budget frees up, not merely that it is spent.
+   *
+   * The oldest row in the window is the one that leaves it first, so its timestamp
+   * plus the window is the earliest moment another request can pass. A bare "try
+   * later" leaves the app advising a wait of unknown length, and the caller
+   * retrying every minute for an hour is the traffic this is meant to replace.
+   */
+  private budgetExhausted(message: string, oldest: Date | null, now: Date): HttpException {
+    const freesAt = (oldest?.getTime() ?? now.getTime()) + this.requestWindowSeconds * 1000;
+    const wait = Math.max(1, Math.ceil((freesAt - now.getTime()) / 1000));
+
+    return new HttpException({ message, retry_after_seconds: wait }, HttpStatus.TOO_MANY_REQUESTS);
+  }
+
   /**
    * Cryptographically uniform digits.
    *
@@ -327,7 +417,16 @@ export class OtpService {
   }
 
   private hashCode(code: string): string {
-    return createHash('sha256').update(`${code}:${this.env.OTP_HASH_SECRET}`).digest('hex');
+    return this.digest(code);
+  }
+
+  /** The source address, hashed with the same pepper. Never stored in the clear. */
+  private hashSource(ip: string): string {
+    return this.digest(ip);
+  }
+
+  private digest(value: string): string {
+    return createHash('sha256').update(`${value}:${this.env.OTP_HASH_SECRET}`).digest('hex');
   }
 
   /**

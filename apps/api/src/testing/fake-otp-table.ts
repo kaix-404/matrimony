@@ -3,10 +3,15 @@
  *
  * The service keeps its guarantees in the database: an attempt is counted with a
  * conditional increment, a code is claimed with a `status = PENDING` predicate,
- * and expiry is a bound rather than a read-then-write. A double that ignored the
- * predicates would let the service look correct while the guarantee was gone, so
- * this one applies them — equality on plain values, `lt`/`gt` bounds, and
- * `increment` patches.
+ * expiry is a bound rather than a read-then-write, and the SMS budget is a count
+ * of rows inside a time window. A double that ignored the predicates would let
+ * the service look correct while the guarantee was gone, so this one applies
+ * them — equality on plain values, `lt`/`gt` bounds, and `increment` patches.
+ *
+ * `createdAt` is a real `Date` taken from the injected clock, because the budget
+ * queries compare it against a window boundary; insertion order is kept
+ * separately as the tie-break, so two rows written in the same millisecond still
+ * sort newest-first.
  */
 
 /** One stored code. Known columns are typed so tests can read them back. */
@@ -23,9 +28,11 @@ export interface FakeOtpRow {
   expiresAt: Date;
   verifiedAt: Date | null;
   consumedAt: Date | null;
+  requestIpHash: string | null;
   requestDeviceId: string | null;
-  /** Insertion order, so "newest first" is observable without a clock. */
-  createdAt: number;
+  createdAt: Date;
+  /** Insertion order, so "newest first" survives rows sharing a timestamp. */
+  sequence: number;
   [column: string]: unknown;
 }
 
@@ -41,7 +48,9 @@ export interface FakeOtpTable {
   findFirst(args: {
     where: Where;
     orderBy?: { createdAt?: 'asc' | 'desc' };
+    select?: Record<string, boolean>;
   }): Promise<FakeOtpRow | null>;
+  count(args: { where: Where }): Promise<number>;
   update(args: { where: { id: string }; data: Patch }): Promise<FakeOtpRow>;
   updateMany(args: { where: Where; data: Patch }): Promise<{ count: number }>;
 }
@@ -72,34 +81,42 @@ function apply(row: FakeOtpRow, data: Patch): void {
   }
 }
 
-export function createFakeOtpTable(): FakeOtpTable {
+export function createFakeOtpTable(options: { now?: () => Date } = {}): FakeOtpTable {
   const rows: FakeOtpRow[] = [];
-  let createdAt = 0;
+  let sequence = 0;
+  const now = options.now ?? ((): Date => new Date());
 
   return {
     rows,
     create: async ({ data }) => {
-      createdAt += 1;
+      sequence += 1;
       const row = {
-        id: `otp_${createdAt}`,
+        id: `otp_${sequence}`,
         attempts: 0,
         verifiedAt: null,
         consumedAt: null,
+        requestIpHash: null,
         requestDeviceId: null,
         ...data,
-        createdAt,
+        createdAt: now(),
+        sequence,
       } as FakeOtpRow;
       rows.push(row);
       return row;
     },
-    findFirst: async ({ where }) => {
+    findFirst: async ({ where, orderBy }) => {
       const found = rows.filter((row) => matches(row, where));
       if (found.length === 0) return null;
-      // Newest first, which is what the service asks for: a superseded code must
-      // never be the one that matches.
-      found.sort((a, b) => b.createdAt - a.createdAt);
+      // Oldest first is what the budget asks for, to report when a slot frees up;
+      // newest first is what every lookup wants, so a superseded code never
+      // matches. Timestamps tie under a frozen clock, hence the sequence.
+      const sign = orderBy?.createdAt === 'asc' ? 1 : -1;
+      found.sort(
+        (a, b) => sign * (a.createdAt.getTime() - b.createdAt.getTime() || a.sequence - b.sequence),
+      );
       return found[0] ?? null;
     },
+    count: async ({ where }) => rows.filter((row) => matches(row, where)).length,
     update: async ({ where, data }) => {
       const row = rows.find((candidate) => candidate.id === where.id);
       if (!row) throw new Error(`OTP request ${where.id} not found`);

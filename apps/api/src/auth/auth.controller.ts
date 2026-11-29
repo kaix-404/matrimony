@@ -4,6 +4,7 @@ import {
   Controller,
   Get,
   HttpCode,
+  Ip,
   Logger,
   Post,
   ServiceUnavailableException,
@@ -78,12 +79,20 @@ export class AuthController {
    * One code covers every cause — a rejected template, an outage, an unfunded
    * wallet — because the user's situation is the same in all of them and the
    * difference belongs in the log, not on their screen.
+   *
+   * Each request costs an SMS, and the cooldown is cleared when a send fails, so
+   * the endpoint also has a ceiling per number and per source address
+   * (`assertWithinRequestBudget`). It is checked before the cooldown: an
+   * exhausted budget is not cured by waiting out sixty seconds, so answering
+   * with a cooldown delay would send the caller back into the same wall.
    */
   @Post('otp/request')
   @HttpCode(200)
   async requestOtp(
     @Body(new ZodValidationPipe(RequestOtpSchema)) body: RequestOtpInput,
+    @Ip() ip?: string,
   ): Promise<OtpRequested & { dev_code?: string }> {
+    await this.otp.assertWithinRequestBudget({ mobile: body.mobile, ip: ip ?? null });
     await this.otp.assertNotCoolingDown(body.mobile, body.purpose);
 
     const isProduction = process.env.NODE_ENV === 'production';
@@ -108,6 +117,7 @@ export class AuthController {
       mobile: body.mobile,
       purpose: body.purpose,
       deviceId: body.device_id,
+      ip: ip ?? null,
     });
 
     const response: OtpRequested & { dev_code?: string } = {

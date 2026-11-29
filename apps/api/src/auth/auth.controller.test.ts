@@ -1,4 +1,4 @@
-import { ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import { HttpException, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { SMS_UNAVAILABLE_CODE } from '@matrimony/shared';
 import { AuthController } from './auth.controller';
 import { OtpService } from './otp.service';
@@ -177,6 +177,7 @@ describe('AuthController.requestOtp', () => {
       .fn()
       .mockResolvedValue({ providerMessageId: 'msg-1', reportedZeroBalance: false });
     const otp = {
+      assertWithinRequestBudget: jest.fn().mockResolvedValue(undefined),
       assertNotCoolingDown: jest.fn().mockResolvedValue(undefined),
       issue: jest.fn().mockResolvedValue({
         id: 'otp-1',
@@ -337,6 +338,10 @@ describe('AuthController.requestOtp', () => {
  * against the in-memory table rather than a mock of it: the point is the
  * cooldown check itself, and a mocked `assertNotCoolingDown` would always let
  * the second call through, which is exactly the bug.
+ *
+ * The budget is the other half of that bargain: the retry is allowed, and
+ * bounded. Releasing the cooldown without a ceiling turns an outage into
+ * unlimited sends the moment the provider recovers.
  */
 describe('AuthController.requestOtp after a failed send', () => {
   const originalNodeEnv = process.env.NODE_ENV;
@@ -353,13 +358,13 @@ describe('AuthController.requestOtp after a failed send', () => {
     process.env.NODE_ENV = originalNodeEnv;
   });
 
-  function makeController(opts: { configured?: boolean } = {}) {
-    const store = createFakeOtpTable();
-    const otp = new OtpService(
-      { otpRequest: store } as never,
-      new FrozenClock(new Date('2026-03-01T10:00:00Z')),
-      env,
-    );
+  function makeController(opts: { configured?: boolean; budget?: Partial<Env> } = {}) {
+    const clock = new FrozenClock(new Date('2026-03-01T10:00:00Z'));
+    const store = createFakeOtpTable({ now: () => clock.now() });
+    const otp = new OtpService({ otpRequest: store } as never, clock, {
+      ...env,
+      ...opts.budget,
+    });
     const sendOtp = jest
       .fn()
       .mockResolvedValue({ providerMessageId: 'msg-1', reportedZeroBalance: false });
@@ -406,5 +411,38 @@ describe('AuthController.requestOtp after a failed send', () => {
     // for the retry the response asks for.
     expect(sendOtp).not.toHaveBeenCalled();
     expect(store.rows).toHaveLength(0);
+  });
+
+  it('caps what an outage can cost, though every retry passes the released cooldown', async () => {
+    process.env.NODE_ENV = 'production';
+    const { controller, sendOtp, store } = makeController({
+      budget: { OTP_MAX_REQUESTS_PER_NUMBER: 2, OTP_REQUEST_WINDOW_SECONDS: 3600 },
+    });
+    sendOtp.mockRejectedValue(new Error('MSG91 rejected the send (HTTP 400)'));
+
+    // Two retries get through the cooldown the failed sends released, which is
+    // what the 503 promised them.
+    await expect(controller.requestOtp(body, '203.0.113.7')).rejects.toBeInstanceOf(
+      ServiceUnavailableException,
+    );
+    await expect(controller.requestOtp(body, '203.0.113.7')).rejects.toBeInstanceOf(
+      ServiceUnavailableException,
+    );
+    expect(sendOtp).toHaveBeenCalledTimes(2);
+
+    // The third is refused before the provider is asked again, so the member's
+    // patience cannot be turned into unbounded sends.
+    const refused = (await controller
+      .requestOtp(body, '203.0.113.7')
+      .catch((caught: unknown) => caught)) as HttpException;
+    expect(refused.getStatus()).toBe(429);
+    expect((refused.getResponse() as { message: string }).message).toMatch(/this number/i);
+    expect(sendOtp).toHaveBeenCalledTimes(2);
+    expect(store.rows).toHaveLength(2);
+
+    // The source is on those rows, hashed, because that is what the per-source
+    // ceiling counts.
+    expect(String(store.rows[0].requestIpHash)).toMatch(/^[0-9a-f]{64}$/);
+    expect(String(store.rows[0].requestIpHash)).not.toContain('203.0.113.7');
   });
 });

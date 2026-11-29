@@ -321,6 +321,11 @@ model OtpRequest {
   @@index([mobile, purpose, status, consumedAt])
   /// The address-change flow looks a code up by account and target address.
   @@index([mobile, purpose, email])
+  /// The per-source SMS budget counts rows for one address hash inside a window
+  /// on every request, so that predicate needs an index. Without it the cap would
+  /// scan every code ever minted before it could answer, turning a cheap refusal
+  /// into the most expensive query on the endpoint.
+  @@index([requestIpHash, createdAt])
 }
 
 // ===========================================================================

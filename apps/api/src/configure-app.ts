@@ -24,6 +24,14 @@ export function configureApp(app: INestApplication, env: Env): void {
   // validate.
   app.getHttpAdapter().getInstance().set('query parser', 'extended');
 
+  // Render terminates TLS one hop in front of the process, so the socket peer is
+  // the proxy and `req.ip` is the same string for every caller. Left unset, the
+  // per-source OTP budget would become one global budget and the rate limiter —
+  // which keys on `req.ip` — would throttle the whole service as a single client.
+  // Trusting exactly one hop reads the address the proxy recorded and ignores
+  // anything further left in the header, which a caller cannot forge.
+  app.getHttpAdapter().getInstance().set('trust proxy', 1);
+
   app.use(
     helmet({
       // The API serves JSON only; a restrictive CSP costs nothing.

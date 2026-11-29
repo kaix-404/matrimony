@@ -185,6 +185,20 @@ export function createEnvSchema(isProduction: boolean) {
     OTP_MAX_ATTEMPTS: int(1, 20).default(5),
     OTP_RESEND_COOLDOWN_SECONDS: int(1, 900).default(60),
     OTP_TTL_SECONDS: int(30, 3600).default(300),
+    /**
+     * The SMS budget: how many codes one number, or one source address, may ask
+     * for inside a window.
+     *
+     * The cooldown spaces requests out but deliberately does not cap them — it is
+     * cleared when a send fails, so the retry a 503 asks for works — which means
+     * an outage would otherwise let one caller ask for code after code and every
+     * one of those is an SMS the moment the provider recovers. These are defaults
+     * a deployment can tighten without a release; the database is what enforces
+     * them, so they survive a restart.
+     */
+    OTP_REQUEST_WINDOW_SECONDS: int(60, 86_400).default(3600),
+    OTP_MAX_REQUESTS_PER_NUMBER: int(1, 100).default(10),
+    OTP_MAX_REQUESTS_PER_SOURCE: int(1, 1000).default(30),
 
     // -- domain rules (client schedule confirmed 2026-09-29) -------------
     // Bootstrap defaults only. The database is authoritative for bands and

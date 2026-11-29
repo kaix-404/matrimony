@@ -1,4 +1,4 @@
-import { HttpStatus } from '@nestjs/common';
+import { HttpException, HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { ClockService, FrozenClock } from '../common/clock/clock.service';
 import { PrismaClient, OtpStatus } from '../prisma/prisma-client';
@@ -14,13 +14,15 @@ const env = {
   NODE_ENV: 'test',
 } as Env;
 
-async function makeService(clock: ClockService) {
-  const store = createFakeOtpTable();
+async function makeService(clock: ClockService, overrides: Partial<Env> = {}) {
+  // The table reads the same clock the service does, so a row's `createdAt` and
+  // the window boundary are comparable.
+  const store = createFakeOtpTable({ now: () => clock.now() });
 
   const moduleRef = await Test.createTestingModule({
     providers: [
       OtpService,
-      { provide: 'ENV', useValue: env },
+      { provide: 'ENV', useValue: { ...env, ...overrides } },
       { provide: ClockService, useValue: clock },
       {
         provide: PrismaClient,
@@ -466,5 +468,143 @@ describe('OTP cooldown', () => {
     expect(
       await service.verify({ mobile: MOBILE, purpose: 'DELETE_ACCOUNT', code: deletion.code }),
     ).not.toBeNull();
+  });
+});
+
+/**
+ * The SMS budget.
+ *
+ * The cooldown alone does not bound cost. It is cleared when a send fails, which
+ * is required for the retry a 503 asks for and is exactly what makes an outage
+ * expensive: every tap while the provider is down is another send once it comes
+ * back. Counting rows inside a window stops that, and counting rows rather than
+ * reading a counter out of memory is what survives a restart.
+ */
+describe('OTP request budget', () => {
+  const BUDGET = {
+    OTP_REQUEST_WINDOW_SECONDS: 3600,
+    OTP_MAX_REQUESTS_PER_NUMBER: 3,
+    OTP_MAX_REQUESTS_PER_SOURCE: 4,
+  } as Partial<Env>;
+  const IP = '203.0.113.7';
+
+  /** One code per 61 seconds, so the cooldown never answers for the budget. */
+  async function spend(
+    service: OtpService,
+    clock: FrozenClock,
+    times: number,
+    mobile = MOBILE,
+    ip: string | null = IP,
+  ): Promise<void> {
+    for (let i = 0; i < times; i += 1) {
+      await service.assertWithinRequestBudget({ mobile, ip });
+      await service.issue({ mobile, purpose: 'LOGIN', ip });
+      clock.advance(61_000);
+    }
+  }
+
+  it('refuses the next code once the number has asked for its allowance', async () => {
+    const clock = new FrozenClock(new Date('2026-03-01T10:00:00Z'));
+    const { service } = await makeService(clock, BUDGET);
+
+    await spend(service, clock, 3);
+
+    // Three rows, each a minute apart, so nothing is cooling down: only the
+    // ceiling can refuse this.
+    const error = (await service
+      .assertWithinRequestBudget({ mobile: MOBILE, ip: IP })
+      .catch((caught: unknown) => caught)) as HttpException;
+    const body = error.getResponse() as { message: string; retry_after_seconds: number };
+
+    expect(error.getStatus()).toBe(HttpStatus.TOO_MANY_REQUESTS);
+    expect(body.message).toMatch(/this number/i);
+    // The first row leaves the window 3600s after it was written, which is what
+    // the caller is told to wait for — not an unknown delay.
+    expect(body.retry_after_seconds).toBe(3600 - 183);
+  });
+
+  it('reopens the allowance as the oldest code leaves the window', async () => {
+    const clock = new FrozenClock(new Date('2026-03-01T10:00:00Z'));
+    const { service } = await makeService(clock, BUDGET);
+
+    await spend(service, clock, 3);
+    clock.advance(3_600_000 - 183_000);
+
+    await expect(
+      service.assertWithinRequestBudget({ mobile: MOBILE, ip: IP }),
+    ).resolves.toBeUndefined();
+  });
+
+  it('caps how many numbers one source may ask for, whatever the numbers are', async () => {
+    const clock = new FrozenClock(new Date('2026-03-01T10:00:00Z'));
+    const { service, store } = await makeService(clock, BUDGET);
+    const source = '198.51.100.9';
+
+    for (let i = 0; i < 4; i += 1) {
+      const mobile = `98765432${i}0`;
+      await service.assertWithinRequestBudget({ mobile, ip: source });
+      await service.issue({ mobile, purpose: 'LOGIN', ip: source });
+    }
+
+    // A number nobody has texted is still refused: the source has spent its
+    // allowance across the others.
+    const error = (await service
+      .assertWithinRequestBudget({ mobile: '9000000001', ip: source })
+      .catch((caught: unknown) => caught)) as HttpException;
+    expect(error.getStatus()).toBe(HttpStatus.TOO_MANY_REQUESTS);
+    expect((error.getResponse() as { message: string }).message).toMatch(/network/i);
+
+    // Another host is unrelated to it.
+    await expect(
+      service.assertWithinRequestBudget({ mobile: '9000000001', ip: '198.51.100.10' }),
+    ).resolves.toBeUndefined();
+
+    // The address itself is never written: only a hash of it, so the table cannot
+    // be read back as a list of hosts that tried to sign in.
+    expect(String(store.rows[0].requestIpHash)).toMatch(/^[0-9a-f]{64}$/);
+    expect(String(store.rows[0].requestIpHash)).not.toContain(source);
+  });
+
+  it('keeps a failed send in the budget, so an outage cannot refill it', async () => {
+    const clock = new FrozenClock(new Date('2026-03-01T10:00:00Z'));
+    const { service, store } = await makeService(clock, BUDGET);
+
+    // Exactly what the controller does on a 503: the code is retired and its
+    // cooldown released, and the slot is still spent.
+    for (let i = 0; i < 3; i += 1) {
+      await service.assertWithinRequestBudget({ mobile: MOBILE, ip: IP });
+      const issued = await service.issue({ mobile: MOBILE, purpose: 'LOGIN', ip: IP });
+      await service.discardUndelivered(issued.id);
+      clock.advance(61_000);
+    }
+
+    expect(store.rows.map((row) => row.status)).toEqual([
+      OtpStatus.EXPIRED,
+      OtpStatus.EXPIRED,
+      OtpStatus.EXPIRED,
+    ]);
+    // Every wait was released and the retries were allowed through; that is the
+    // path that had no ceiling.
+    await expect(service.assertNotCoolingDown(MOBILE, 'LOGIN')).resolves.toBeUndefined();
+
+    const error = (await service
+      .assertWithinRequestBudget({ mobile: MOBILE, ip: IP })
+      .catch((caught: unknown) => caught)) as HttpException;
+    expect(error.getStatus()).toBe(HttpStatus.TOO_MANY_REQUESTS);
+  });
+
+  it('still caps the number when the request arrives without a source address', async () => {
+    const clock = new FrozenClock(new Date('2026-03-01T10:00:00Z'));
+    const { service } = await makeService(clock, BUDGET);
+
+    await spend(service, clock, 3, MOBILE, null);
+
+    // No address to count means no source ceiling, but the number is still the
+    // thing being texted, so its allowance applies on its own.
+    const error = (await service
+      .assertWithinRequestBudget({ mobile: MOBILE, ip: null })
+      .catch((caught: unknown) => caught)) as HttpException;
+    expect(error.getStatus()).toBe(HttpStatus.TOO_MANY_REQUESTS);
+    expect((error.getResponse() as { message: string }).message).toMatch(/this number/i);
   });
 });
