@@ -191,8 +191,36 @@ try {
       parsed = null;
     }
     return {
-      ok: response.status === expected && parsed !== null && parsed.ok === hasApp,
-      detail: `status ${response.status}${parsed === null ? ' (not JSON)' : ` ok=${parsed.ok}`}`,
+      ok:
+        response.status === expected &&
+        parsed !== null &&
+        parsed.ok === hasApp &&
+        parsed.delete_account === 'ok',
+      detail: `status ${response.status}${parsed === null ? ' (not JSON)' : ` ok=${parsed.ok} delete_account=${parsed.delete_account}`}`,
+    };
+  });
+
+  // Both stores publish this URL, so it has to be its own page rather than the
+  // landing fallback, and it has to say how to delete the account.
+  await check('data-deletion page', async () => {
+    const response = await request(port, 'GET /delete-account HTTP/1.1');
+    const isHtml = /content-type:\s*text\/html/i.test(response.head);
+    const isOwnPage = response.body.includes('What deletion does');
+    const isNotLanding = !response.body.includes('starts with who you are');
+    const hasSteps = response.body.includes('Delete account') && response.body.includes('Settings');
+    return {
+      ok: response.status === 200 && isHtml && isOwnPage && isNotLanding && hasSteps,
+      detail: `status ${response.status}${isHtml ? '' : ' (wrong content type)'}${isOwnPage ? '' : ' (page content missing)'}`,
+    };
+  });
+
+  // The page is only reachable if something links to it; the footer is the only
+  // route from the landing page, and the store listing links to the path itself.
+  await check('landing page links to the deletion page', async () => {
+    const response = await request(port, 'GET / HTTP/1.1');
+    return {
+      ok: response.status === 200 && response.body.includes('href="/delete-account"'),
+      detail: `status ${response.status}`,
     };
   });
 

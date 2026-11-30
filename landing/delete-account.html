@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Delete your account — Networth Matrimony</title>
+    <meta
+      name="description"
+      content="How to delete your Networth Matrimony account, what is removed, and what is kept afterwards."
+    />
+    <meta name="theme-color" content="#FF5A43" />
+    <style>
+      :root {
+        --primary: #ff5a43;
+        --primary-deep: #b83280;
+        --ink: #1c1917;
+        --ink-strong: #2c2724;
+        --muted: #6b6560;
+        --line: #e9e4e1;
+        --surface: #faf8f7;
+        --radius: 20px;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family:
+          -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        color: var(--ink);
+        background: #fff;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .wrap {
+        width: min(860px, 100% - 48px);
+        margin-inline: auto;
+      }
+
+      /* ---------------------------------------------------------------- nav */
+      .topbar {
+        background: rgba(255, 255, 255, 0.92);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .topbar-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding-block: 14px;
+      }
+
+      .wordmark {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 800;
+        letter-spacing: -0.015em;
+        font-size: 1.05rem;
+        color: var(--ink-strong);
+        text-decoration: none;
+      }
+
+      .mark {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 11px;
+        background: linear-gradient(135deg, var(--primary), var(--primary-deep));
+        color: #fff;
+        font-size: 0.85rem;
+        font-weight: 800;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 11px 22px;
+        border-radius: 999px;
+        font-size: 0.95rem;
+        font-weight: 650;
+        text-decoration: none;
+        border: 1px solid transparent;
+        background: linear-gradient(135deg, var(--primary), var(--primary-deep));
+        color: #fff;
+        box-shadow: 0 8px 20px rgba(184, 50, 128, 0.22);
+      }
+
+      .btn:focus-visible,
+      .wordmark:focus-visible,
+      .footer a:focus-visible {
+        outline: 3px solid rgba(255, 90, 67, 0.55);
+        outline-offset: 3px;
+      }
+
+      /* --------------------------------------------------------------- page */
+      .page {
+        padding-block: clamp(40px, 8vw, 72px) clamp(40px, 7vw, 64px);
+      }
+
+      .eyebrow {
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--primary-deep);
+      }
+
+      h1 {
+        margin-top: 10px;
+        font-size: clamp(1.9rem, 5vw, 2.6rem);
+        line-height: 1.12;
+        letter-spacing: -0.025em;
+        font-weight: 800;
+        color: var(--ink-strong);
+        max-width: 24ch;
+      }
+
+      .lead {
+        margin-top: 18px;
+        font-size: 1.05rem;
+        color: var(--muted);
+        max-width: 60ch;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 18px;
+        margin-top: 32px;
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 22px 24px;
+      }
+
+      .card h2 {
+        font-size: 1.02rem;
+        font-weight: 700;
+        color: var(--ink-strong);
+        margin-bottom: 10px;
+      }
+
+      ol,
+      ul {
+        margin-left: 20px;
+      }
+
+      li {
+        margin: 7px 0;
+        font-size: 0.95rem;
+        color: var(--muted);
+      }
+
+      li strong {
+        color: var(--ink-strong);
+        font-weight: 650;
+      }
+
+      a {
+        color: var(--primary-deep);
+      }
+
+      .prose {
+        margin-top: 40px;
+        max-width: 68ch;
+      }
+
+      .prose h2 {
+        font-size: 1.16rem;
+        font-weight: 700;
+        letter-spacing: -0.015em;
+        color: var(--ink-strong);
+        margin-top: 28px;
+      }
+
+      .prose h2:first-child {
+        margin-top: 0;
+      }
+
+      .prose p {
+        margin-top: 10px;
+        font-size: 0.97rem;
+        color: var(--muted);
+      }
+
+      .prose ul {
+        margin-top: 10px;
+      }
+
+      .note {
+        margin-top: 32px;
+        padding: 16px 18px;
+        border: 1px solid var(--line);
+        border-left: 3px solid var(--primary);
+        border-radius: 14px;
+        background: var(--surface);
+        font-size: 0.92rem;
+        color: var(--muted);
+      }
+
+      /* ------------------------------------------------------------- footer */
+      .footer {
+        padding-block: 26px;
+        border-top: 1px solid var(--line);
+      }
+
+      .footer-inner {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+
+      .footer a {
+        color: var(--muted);
+        text-decoration: none;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .footer a:hover {
+        color: var(--ink-strong);
+        border-color: var(--ink-strong);
+      }
+
+      @media (max-width: 560px) {
+        .topbar .btn {
+          padding: 9px 16px;
+          font-size: 0.88rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="wrap topbar-inner">
+        <a class="wordmark" href="/">
+          <span class="mark" aria-hidden="true">NM</span>
+          Networth Matrimony
+        </a>
+        <a class="btn" href="/app/auth">Sign in</a>
+      </div>
+    </header>
+
+    <main class="page">
+      <div class="wrap">
+        <p class="eyebrow">Your data</p>
+        <h1>Delete your Networth Matrimony account</h1>
+        <p class="lead">
+          You can delete your account yourself, from the member app in a browser or on your phone.
+          There is nothing to email and nobody to ask: the deletion happens immediately, after one
+          code that we text to your registered mobile number.
+        </p>
+
+        <div class="grid">
+          <div class="card">
+            <h2>In a web browser</h2>
+            <ol>
+              <li>
+                <strong>Sign in</strong> at <a href="/app/auth">the member app</a> with your mobile
+                number and the one-time code.
+              </li>
+              <li>Open <strong>Settings</strong>.</li>
+              <li>
+                Under <strong>Account</strong>, choose <strong>Delete account</strong>.
+              </li>
+              <li>Enter the code we text to your registered number to confirm.</li>
+            </ol>
+          </div>
+          <div class="card">
+            <h2>On your phone</h2>
+            <ol>
+              <li>Open the Networth Matrimony app and sign in.</li>
+              <li>Open <strong>Settings</strong>.</li>
+              <li>
+                Under <strong>Account</strong>, choose <strong>Delete account</strong>.
+              </li>
+              <li>Enter the code we text to your registered number to confirm.</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="prose">
+          <h2>What deletion does</h2>
+          <ul>
+            <li>Your profile stops being discoverable as soon as the deletion is confirmed.</li>
+            <li>
+              Your name, contact details, preferences, photographs and shortlists are removed from
+              view, and anyone who had unlocked your contact details can no longer reach you
+              through them.
+            </li>
+            <li>You are signed out, and the account can no longer be used to sign in.</li>
+            <li>
+              The record is then held for a short retention period before it is erased, so a deletion
+              made by mistake can still be undone by our team. After that window the erasure is
+              permanent.
+            </li>
+          </ul>
+
+          <h2>What is kept, and why</h2>
+          <ul>
+            <li>
+              Payment records — the amount, the GST and the payment reference — are kept for tax and
+              dispute handling, which is a legal obligation that outlives the account.
+            </li>
+            <li>
+              A contact unlock you have already bought is not refunded by deleting your account.
+            </li>
+            <li>
+              Your identity-verification record is erased with the account; we never stored your
+              Aadhaar number.
+            </li>
+          </ul>
+
+          <h2>Before you delete</h2>
+          <p>
+            If you would like a copy of your data, ask for it first: in the app, open
+            <strong>Settings</strong> and choose <strong>Request a copy of your data</strong>. The
+            request is queued and answered by a person, and the screen shows the date the answer is
+            due.
+          </p>
+
+          <p class="note">
+            Confirming the deletion needs the one-time code sent to the mobile number on the account,
+            so you must be able to receive it. Deletion is irreversible once the retention period
+            ends.
+          </p>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="wrap footer-inner">
+        <span>&copy; 2026 Networth Matrimony. All rights reserved.</span>
+        <span>
+          <a href="/">Home</a> &middot; <a href="/app/auth">Member app</a>
+        </span>
+      </div>
+    </footer>
+  </body>
+</html>

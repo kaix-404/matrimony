@@ -17,6 +17,10 @@ const path = require('path');
  * Plus `/healthz` (and `/health`), the deploy's own check: it is the one path
  * here allowed to answer 503. See `serveHealth`.
  *
+ * And `/delete-account`, the public data-deletion page. Both app stores require
+ * a URL a person can reach without installing the app, so it is a real page at a
+ * stable path rather than a line in the landing copy.
+ *
  * The proxy is what removes CORS from the picture. The browser app calls
  * `/api/v1/...` relative to its own origin, so the API's `API_CORS_ORIGINS` can
  * stay limited to the admin console instead of having to name whatever hostname
@@ -30,6 +34,15 @@ const PORT = process.env.PORT || 3000;
 const API_ORIGIN = process.env.API_ORIGIN || 'https://matrimony-api-2bmy.onrender.com';
 
 const LANDING_FILE = path.join(__dirname, 'index.html');
+
+/**
+ * The deletion instructions, linked from the store listings.
+ *
+ * A page rather than a form: deletion is already a working in-app flow that
+ * re-authenticates with a one-time code, and a public form here would be a second
+ * way to start the same irreversible action with weaker proof of identity.
+ */
+const DELETE_ACCOUNT_FILE = path.join(__dirname, 'delete-account.html');
 
 /**
  * The exported app. `app.json` sets `experiments.baseUrl: "/app"`, so the bundle
@@ -74,6 +87,11 @@ function sendFile(res, filePath, { cache }) {
 /** Serves the landing page. */
 function serveLanding(res) {
   sendFile(res, LANDING_FILE, { cache: 'no-cache' });
+}
+
+/** Serves the data-deletion page. */
+function serveDeleteAccount(res) {
+  sendFile(res, DELETE_ACCOUNT_FILE, { cache: 'no-cache' });
 }
 
 /**
@@ -179,6 +197,11 @@ function checkDeployment() {
   const landingOk = isReadable(LANDING_FILE);
   if (!landingOk) problems.push(`landing page is not readable: ${LANDING_FILE}`);
 
+  // The store listings point at this page, so a deploy that cannot serve it is
+  // failing a published requirement, not missing an optional file.
+  const deleteAccountOk = isReadable(DELETE_ACCOUNT_FILE);
+  if (!deleteAccountOk) problems.push(`data-deletion page is not readable: ${DELETE_ACCOUNT_FILE}`);
+
   let appState = 'ok';
   let entry;
   try {
@@ -209,6 +232,7 @@ function checkDeployment() {
   return {
     ok: problems.length === 0,
     landing: landingOk ? 'ok' : 'missing',
+    delete_account: deleteAccountOk ? 'ok' : 'missing',
     app: appState,
     app_assets_checked: checked,
     problems,
@@ -415,6 +439,8 @@ const server = http.createServer((req, res) => {
 
     if (pathname === '/health' || pathname === '/healthz') return serveHealth(res);
     if (pathname === '/api' || pathname.startsWith('/api/')) return proxyApi(req, res);
+    if (pathname === '/delete-account' || pathname === '/delete-account/')
+      return serveDeleteAccount(res);
     if (pathname === '/app' || pathname.startsWith('/app/')) return serveApp(req, res, pathname);
     return serveLanding(res);
   } catch (err) {
