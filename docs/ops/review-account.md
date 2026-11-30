@@ -80,7 +80,21 @@ screen; the band rows then open every band anyway.
    and `setup_fee_paid` all true.
 4. `GET /discovery`. Expected: a non-empty page once there are profiles in the
    bands — the demo profiles (`docs/ops/demo-profiles.md`) are the usual way to
-   have some, or real members who accept the reviewer's band.
+   have some, or real members who accept the reviewer's band — **and** each of
+   those bands has an active price.
+
+   Both halves have to be there. An accepted band with no current price is
+   dropped from the viewer's scope rather than served: discovery resolves the
+   price of every band it might return (a `pricing_config` row for that band with
+   `effectiveTo` null is the current one; publishing a version closes the previous
+   row) and filters out any band it cannot quote, because a card with no unlock
+   price cannot be rendered. So a reviewer can hold an approved profile, a granted
+   fee and the right band rows and still see an empty feed, with nothing in
+   `applied_categories` to suggest the rows are there. If `can_discover` is true
+   and the feed is empty, publish a price for each band in the console's pricing
+   screen before looking for a fault in the grant — the provisioning in section 2
+   pays the setup fee and opens the bands, but it does not create prices.
+
 5. Check the record rather than the response. The account's own payment row should
    read `ADMIN_GRANT` / `SETUP_FEE` / `0.00` / `SUCCESS`, and `audit_logs` should
    hold `review_account.sign_in` for the sign-in and one `review_account.provision`.
