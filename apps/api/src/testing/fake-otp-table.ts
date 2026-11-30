@@ -12,7 +12,9 @@
  * queries compare it against a window boundary; insertion order is kept
  * separately as the tie-break, so two rows written in the same millisecond still
  * sort newest-first. `in` is supported alongside the comparison bounds, because
- * the budget asks for a class of purposes at once.
+ * the budget asks for a class of purposes at once, and `gte` because the daily
+ * counts start at midnight. `sentAt` defaults to null the way the column does, so
+ * a row nobody marked still matches the conditional delivery update.
  */
 
 /** One stored code. Known columns are typed so tests can read them back. */
@@ -31,6 +33,7 @@ export interface FakeOtpRow {
   consumedAt: Date | null;
   requestIpHash: string | null;
   requestDeviceId: string | null;
+  sentAt: Date | null;
   createdAt: Date;
   /** Insertion order, so "newest first" survives rows sharing a timestamp. */
   sequence: number;
@@ -61,9 +64,11 @@ const time = (value: unknown): number => (value instanceof Date ? value.getTime(
 function matches(row: FakeOtpRow, where: Where): boolean {
   return Object.entries(where).every(([column, expected]) => {
     if (expected !== null && typeof expected === 'object' && !(expected instanceof Date)) {
-      const bound = expected as { lt?: unknown; gt?: unknown; in?: unknown[] };
+      const bound = expected as { lt?: unknown; gt?: unknown; gte?: unknown; in?: unknown[] };
       if ('lt' in bound) return time(row[column]) < time(bound.lt);
       if ('gt' in bound) return time(row[column]) > time(bound.gt);
+      // The daily counts start at midnight, so the window is inclusive there.
+      if ('gte' in bound) return time(row[column]) >= time(bound.gte);
       // The budget counts one class of purpose at a time, so `purpose: { in }`
       // has to behave like Prisma's rather than silently matching nothing.
       if ('in' in bound) return (bound.in ?? []).includes(row[column]);
@@ -101,6 +106,7 @@ export function createFakeOtpTable(options: { now?: () => Date } = {}): FakeOtpT
         consumedAt: null,
         requestIpHash: null,
         requestDeviceId: null,
+        sentAt: null,
         ...data,
         createdAt: now(),
         sequence,

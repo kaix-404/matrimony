@@ -310,12 +310,24 @@ model OtpRequest {
   requestIpHash   String?
   requestDeviceId String?
 
+  /// When a delivery provider accepted this code.
+  ///
+  /// Null means the code was minted and never reached a provider: a development
+  /// echo, a send the vendor rejected, or an administrator sign-in code written
+  /// to the log because SMS is unconfigured. The budget counts minted rows, so
+  /// without this column "codes asked for" and "messages paid for" are the same
+  /// number, and the caps cannot be sized against anything.
+  sentAt DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([mobile, purpose, createdAt(sort: Desc)])
   @@index([status, expiresAt])
   @@index([resendAfterAt])
+  /// The daily attempt and send counts read the table by creation day.
+  @@index([createdAt])
+  @@index([sentAt])
   /// The registration step looks up "a verified, unspent, unexpired code for this
   /// number", so that predicate is a query the database should be able to serve.
   @@index([mobile, purpose, status, consumedAt])

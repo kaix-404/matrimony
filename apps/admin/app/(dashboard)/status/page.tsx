@@ -55,6 +55,8 @@ interface HealthReport {
   clockGuard?: ClockGuard;
   /** The overdue erasure queue, or null when the API could not read it. */
   accountRetention?: AccountRetention | null;
+  /** Today's verification-code attempts and sends; absent on an older API build. */
+  otpBudget?: OtpBudgetDay | null;
   serverTime: string;
   uptimeSeconds: number;
   checks: Record<string, 'up' | 'down'>;
@@ -66,6 +68,14 @@ interface ClockGuard {
   lastCheckedAt: string | null;
   observedDriftMs: number | null;
   stale: boolean;
+}
+
+/** One UTC day of SMS-budget activity. Mirrors the API's `OtpBudgetDay`. */
+interface OtpBudgetDay {
+  day: string;
+  attempts: number;
+  sends: number;
+  undelivered: number;
 }
 
 /** What each integration means for a member, so "down" is not a dead end. */
@@ -204,6 +214,34 @@ export default async function StatusPage() {
               A flag is declared in the deployment blueprint; changing it is a redeploy, not a
               switch here.
             </p>
+          </div>
+
+          <div className="card">
+            <h2>Verification codes (SMS budget)</h2>
+            <p className="notice">
+              Every code request spends one slot of a number&apos;s or a source&apos;s allowance,
+              whether or not a message was delivered, so these are the numbers the caps are sized
+              against. Both are today in UTC. A refusal appears here as a structured{' '}
+              <code>[otp-budget]</code> line in the API log rather than as a count.
+            </p>
+            {report.otpBudget === undefined ? (
+              <p className="notice">This API build does not report its SMS budget yet.</p>
+            ) : report.otpBudget === null ? (
+              <p className="notice">
+                The API could not count today&apos;s codes, so there is nothing to report here.
+              </p>
+            ) : (
+              <dl className="meta">
+                <dt>Day (UTC)</dt>
+                <dd className="mono">{report.otpBudget.day}</dd>
+                <dt>Codes minted (attempts)</dt>
+                <dd>{report.otpBudget.attempts}</dd>
+                <dt>Accepted by the provider</dt>
+                <dd>{report.otpBudget.sends}</dd>
+                <dt>Minted but not delivered</dt>
+                <dd>{report.otpBudget.undelivered}</dd>
+              </dl>
+            )}
           </div>
 
           <div className="card">

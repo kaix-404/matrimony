@@ -185,6 +185,7 @@ function setup(nodeEnv: string = 'test', realOtpStore = false, budget: Partial<E
       async (_input: { mobile: string; purpose: string; code: string }) => 'otp_1' as string | null,
     ),
     discardUndelivered: jest.fn(async (_id: string) => undefined),
+    markSent: jest.fn(async (_id: string) => undefined),
     assertWithinRequestBudget: jest.fn(
       async (_input: { mobile: string; ip: string | null }) => undefined,
     ),
@@ -657,6 +658,11 @@ describe('AdminAuthService.login with an SMS sign-in number', () => {
     );
     expect(sms.sendOtp).toHaveBeenCalledTimes(2);
     expect(otpTable.rows.filter((row) => row.status === 'PENDING')).toHaveLength(1);
+
+    // The failed send is an attempt that cost the number a slot; the retry is the
+    // one that reaches a provider, which is what the daily send count reads.
+    expect(otpTable.rows[0]!.sentAt).toBeNull();
+    expect(otpTable.rows[1]!.sentAt).toBeInstanceOf(Date);
     expect(retry.challenge_token).toBeDefined();
   });
 

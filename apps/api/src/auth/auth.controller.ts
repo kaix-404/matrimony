@@ -139,6 +139,10 @@ export class AuthController {
         // account, and surfacing that reading stranded users behind a warning
         // about a wallet they cannot see. Accepted sends say nothing.
         await this.sms.sendOtp({ mobile: body.mobile, code: issued.code });
+        // Marked after the provider accepts, so the day's attempts and sends can
+        // be compared: every attempt spends a budget slot, and only these cost
+        // an SMS.
+        await this.otp.markSent(issued.id);
       } catch (error) {
         const detail = error instanceof Error ? error.message : String(error);
 
@@ -349,6 +353,9 @@ export class AuthController {
 
     try {
       await this.email.sendOtp({ email: body.email, code: issued.code });
+      // Same bookkeeping as the SMS route: this code also spent a slot of the
+      // account number's allowance, and this is what says it was delivered.
+      await this.otp.markSent(issued.id);
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
 

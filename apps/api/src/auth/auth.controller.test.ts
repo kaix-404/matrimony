@@ -186,6 +186,8 @@ describe('AuthController.requestOtp', () => {
         expiresAt: new Date('2026-10-25T12:06:00Z'),
       }),
       discardUndelivered: jest.fn().mockResolvedValue(undefined),
+      // Part of the delivery path since accepted sends started being counted.
+      markSent: jest.fn().mockResolvedValue(undefined),
       cooldownSeconds: 60,
       ttlSeconds: 300,
     };
@@ -199,17 +201,20 @@ describe('AuthController.requestOtp', () => {
       { configured: opts.configured ?? true, sendOtp } as never,
     );
 
-    return { controller, sendOtp };
+    return { controller, sendOtp, otp };
   }
 
   it('sends through MSG91 when the gateway is configured, without echoing the code', async () => {
     process.env.NODE_ENV = 'development';
-    const { controller, sendOtp } = makeRequestOtpController({ configured: true });
+    const { controller, sendOtp, otp } = makeRequestOtpController({ configured: true });
 
     const result = await controller.requestOtp(body as never);
 
     expect(sendOtp).toHaveBeenCalledWith({ mobile: '9876543210', code: '434578' });
     expect(result.dev_code).toBeUndefined();
+    // Marked on the code that was delivered, which is what the daily send count
+    // reads; the attempt was already counted when the code was minted.
+    expect(otp.markSent).toHaveBeenCalledWith('otp-1');
   });
 
   it('echoes the code in development when no gateway is configured', async () => {
@@ -403,6 +408,12 @@ describe('AuthController.requestOtp after a failed send', () => {
     expect(retry.dev_code).toBeUndefined();
     expect(retry.resend_after_seconds).toBe(60);
     expect(store.rows.filter((row) => row.status === OtpStatus.PENDING)).toHaveLength(1);
+
+    // Only the code the provider accepted is marked as sent. The failed one is an
+    // attempt that cost a slot, and counting it as a send would make the day's
+    // two numbers agree when they do not.
+    expect(store.rows[0]!.sentAt).toBeNull();
+    expect(store.rows[1]!.sentAt).toBeInstanceOf(Date);
   });
 
   it('writes no code at all when the gateway is unconfigured in production', async () => {
@@ -612,6 +623,11 @@ describe('AuthController.requestEmailOtp', () => {
       expect(sendOtp).toHaveBeenCalledTimes(2);
       expect(retry.dev_code).toBeUndefined();
       expect(store.rows.filter((row) => row.status === OtpStatus.PENDING)).toHaveLength(1);
+
+      // The email code spends the same allowance as an SMS one, so it has to be
+      // counted the same way: an attempt when minted, a send only when accepted.
+      expect(store.rows[0]!.sentAt).toBeNull();
+      expect(store.rows[1]!.sentAt).toBeInstanceOf(Date);
     });
 
     it('writes no code at all when email delivery is unconfigured in production', async () => {

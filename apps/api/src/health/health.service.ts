@@ -20,6 +20,7 @@ import {
   AccountRetentionStatusService,
   type AccountRetentionReport,
 } from '../moderation/account-retention-status.service';
+import { OtpBudgetStatusService, type OtpBudgetDay } from './otp-budget-status.service';
 
 /**
  * How long after boot a sweep that has never run is still normal.
@@ -118,6 +119,22 @@ export interface HealthReport {
    */
   accountRetention: AccountRetentionReport | null;
   /**
+   * Today's verification-code attempts and sends, or null when they could not be
+   * counted.
+   *
+   * The SMS caps are counted in `OtpRequest` rows, so this is the same table a
+   * refusal was measured against, in the same UTC day. It answers the two
+   * questions an operator has about them: whether the caps are sized for real
+   * traffic (`attempts`), and how much of that traffic actually cost a message
+   * (`sends`). A day of attempts with no sends is an outage or an unconfigured
+   * provider, not a quiet day.
+   *
+   * Refusals are not here on purpose: they are not rows. Each one is a
+   * structured `[otp-budget]` line in the API log, which is what a wave of 429s
+   * is counted from.
+   */
+  otpBudget: OtpBudgetDay | null;
+  /**
    * Feature flags as configured on this instance, e.g. `{ aiRecommendations: 'off' }`.
    *
    * Named values rather than booleans: a rollout is a percentage, and "off" and
@@ -143,6 +160,7 @@ export class HealthService {
     private readonly reconciliationState: ReconciliationStatusService,
     private readonly pushBacklogQueue: PushBacklogService,
     private readonly accountRetentionQueue: AccountRetentionStatusService,
+    private readonly otpBudgetStatus: OtpBudgetStatusService,
     private readonly flags: FeatureFlagsService,
   ) {}
 
@@ -174,6 +192,7 @@ export class HealthService {
     const reconciliation = this.reconciliationState.snapshot(now);
     const pushBacklog = await this.pushBacklogQueue.measure();
     const accountRetention = await this.accountRetentionQueue.measure();
+    const otpBudget = await this.otpBudgetStatus.measure();
     // Down means the recovery path is not doing its job — it never started, it
     // stopped (no sweep for longer than an interval, so the timer died even if
     // the last run was clean), or every recent run threw. Like the provider
@@ -257,6 +276,7 @@ export class HealthService {
       reconciliation,
       pushBacklog,
       accountRetention,
+      otpBudget,
       flags: { aiRecommendations: this.flags.describe('aiRecommendations') },
     };
   }

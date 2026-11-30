@@ -1,4 +1,4 @@
-import { HttpException, HttpStatus } from '@nestjs/common';
+import { HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { ClockService, FrozenClock } from '../common/clock/clock.service';
 import { PrismaClient, OtpStatus } from '../prisma/prisma-client';
@@ -707,5 +707,175 @@ describe('OTP request budget', () => {
     await expect(
       service.assertWithinRequestBudget({ mobile: MOBILE, purpose: 'CHANGE_MOBILE', ip: IP }),
     ).resolves.toBeUndefined();
+  });
+
+  /**
+   * What an operator can see when the caps refuse traffic.
+   *
+   * The 429 body deliberately does not say which ceiling was hit, so the log line
+   * is the only place the difference between a number at its cap and a host
+   * spending everyone's allowance exists. It also has to be parseable: a wave is
+   * counted by reading these lines, not by grepping prose.
+   */
+  describe('refusal telemetry', () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    /** The structured payload of the first refusal line logged since the spy. */
+    function refusalPayload(warn: jest.SpyInstance): Record<string, unknown> {
+      const prefix = '[otp-budget] ';
+      const line = warn.mock.calls
+        .map(([message]) => String(message))
+        .find((message) => message.startsWith(prefix));
+      expect(line).toBeDefined();
+      return JSON.parse(String(line).slice(prefix.length)) as Record<string, unknown>;
+    }
+
+    it('logs which allowance refused the request, with the cap it met', async () => {
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      const clock = new FrozenClock(new Date('2026-03-01T10:00:00Z'));
+      const { service } = await makeService(clock, BUDGET);
+
+      await spend(service, clock, 3);
+      await expect(
+        service.assertWithinRequestBudget({ mobile: MOBILE, purpose: 'LOGIN', ip: IP }),
+      ).rejects.toBeInstanceOf(HttpException);
+
+      expect(refusalPayload(warn)).toMatchObject({
+        event: 'otp_budget_refused',
+        allowance: 'number',
+        purpose: 'LOGIN',
+        // The sign-in class is named because starving it is what locks a member
+        // out, while starving the auxiliary class costs an hour of convenience.
+        purpose_class: 'sign_in',
+        spent: 3,
+        cap: 3,
+        window_seconds: 3600,
+        // The oldest row leaves the window in 57 minutes, which is the number a
+        // tuner needs next to the refusal.
+        retry_after_seconds: 3600 - 183,
+      });
+    });
+
+    it('keeps the number and the address out of the line', async () => {
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      const clock = new FrozenClock(new Date('2026-03-01T10:00:00Z'));
+      const { service } = await makeService(clock, BUDGET);
+
+      await spend(service, clock, 3);
+      await service
+        .assertWithinRequestBudget({ mobile: MOBILE, purpose: 'LOGIN', ip: IP })
+        .catch(() => undefined);
+
+      const payload = refusalPayload(warn);
+      // Only truncated peppered hashes: enough to group repeated attempts for
+      // support, useless as a directory of members' phone numbers or hosts.
+      expect(JSON.stringify(payload)).not.toContain(MOBILE);
+      expect(JSON.stringify(payload)).not.toContain(IP);
+      expect(String(payload.mobile_ref)).toMatch(/^[0-9a-f]{12}$/);
+      expect(String(payload.source_ref)).toMatch(/^[0-9a-f]{12}$/);
+    });
+
+    it('names the source allowance when that is the one that ran out', async () => {
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      const clock = new FrozenClock(new Date('2026-03-01T10:00:00Z'));
+      const { service } = await makeService(clock, BUDGET);
+      const source = '198.51.100.9';
+
+      for (let i = 0; i < 4; i += 1) {
+        await service.assertWithinRequestBudget({
+          mobile: `98765432${i}0`,
+          purpose: 'LOGIN',
+          ip: source,
+        });
+        await service.issue({ mobile: `98765432${i}0`, purpose: 'LOGIN', ip: source });
+      }
+      await service
+        .assertWithinRequestBudget({ mobile: '9000000001', purpose: 'LOGIN', ip: source })
+        .catch(() => undefined);
+
+      // A host spending many numbers' worth of allowance reads differently from a
+      // number at its own cap, which is the whole reason for the line.
+      expect(refusalPayload(warn)).toMatchObject({
+        allowance: 'source',
+        purpose: 'LOGIN',
+        spent: 4,
+        cap: BUDGET.OTP_MAX_REQUESTS_PER_SOURCE,
+        mobile_ref: expect.any(String),
+      });
+    });
+
+    it('writes nothing when the request fits its allowance', async () => {
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      const clock = new FrozenClock(new Date('2026-03-01T10:00:00Z'));
+      const { service } = await makeService(clock, BUDGET);
+
+      await spend(service, clock, 2);
+
+      // A line for every allowed request would bury the refusals it exists to
+      // count.
+      expect(warn).not.toHaveBeenCalled();
+    });
+  });
+});
+
+/**
+ * Delivery bookkeeping, which is what makes "codes asked for" and "messages paid
+ * for" different numbers.
+ *
+ * The budget counts rows, so a send that never happened still spends a slot. The
+ * count of accepted sends is the other half: it says what that spending bought,
+ * and it is read per day by `/health/ready`.
+ */
+describe('OTP delivery bookkeeping', () => {
+  it('records when a provider accepted the code', async () => {
+    const clock = new FrozenClock(new Date('2026-03-01T10:00:00Z'));
+    const { service, store } = await makeService(clock);
+
+    const issued = await service.issue({ mobile: MOBILE, purpose: 'LOGIN' });
+    // Minting alone is an attempt, not a send: the echo path and an outage never
+    // reach here, and counting them as delivered would make the caps untunable.
+    expect(store.rows[0]!.sentAt).toBeNull();
+
+    clock.advance(5_000);
+    await service.markSent(issued.id);
+
+    expect(store.rows[0]!.sentAt).toEqual(clock.now());
+  });
+
+  it('keeps the first timestamp when the same code is marked twice', async () => {
+    const clock = new FrozenClock(new Date('2026-03-01T10:00:00Z'));
+    const { service, store } = await makeService(clock);
+    const issued = await service.issue({ mobile: MOBILE, purpose: 'LOGIN' });
+
+    await service.markSent(issued.id);
+    clock.advance(30_000);
+    await service.markSent(issued.id);
+
+    // The day a code was sent is a fact about the send, so a repeated bookkeeping
+    // call must not drag it across a midnight boundary.
+    expect(store.rows[0]!.sentAt).toEqual(new Date('2026-03-01T10:00:00Z'));
+  });
+
+  it('does not turn a delivered code into an error when the count cannot be written', async () => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const clock = new FrozenClock(new Date('2026-03-01T10:00:00Z'));
+    const service = new OtpService(
+      {
+        otpRequest: {
+          updateMany: jest.fn().mockRejectedValue(new Error('connection reset')),
+        },
+      } as never,
+      clock,
+      env,
+    );
+
+    // The member's message has already left. Failing their request now would
+    // report a delivery failure that did not happen.
+    await expect(service.markSent('otp_1')).resolves.toBeUndefined();
+    expect(String(warn.mock.calls[0]?.[0])).toMatch(/could not record a delivered code/);
+
+    warn.mockRestore();
   });
 });

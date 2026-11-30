@@ -1,5 +1,5 @@
 import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
-import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpException, HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { ClockService } from '../common/clock/clock.service';
 import { PrismaClient, OtpStatus } from '../prisma/prisma-client';
 import type { OtpPurpose } from '@matrimony/shared';
@@ -7,6 +7,16 @@ import type { Env } from '../config/env';
 
 /** Must match OTP_CODE_LENGTH in @matrimony/shared. Asserted at construction. */
 const OTP_CODE_LENGTH = 6;
+
+/**
+ * Characters of a salted hash kept in a log line.
+ *
+ * Enough to group repeated attempts against the same number or host, far too few
+ * to be a lookup table: a mobile number is ten digits, so the full space fits in
+ * a few million hashes, and twelve hex characters make that search pointless.
+ * The real number and address are never written.
+ */
+const LOG_REF_LENGTH = 12;
 
 /**
  * Purposes that are a member signing in, and so keep an allowance of their own.
@@ -46,6 +56,7 @@ const AUXILIARY_PURPOSES: readonly OtpPurpose[] = [
 @Injectable()
 export class OtpService {
   private readonly env: Env;
+  private readonly logger = new Logger(OtpService.name);
 
   constructor(
     private readonly prisma: PrismaClient,
@@ -192,6 +203,37 @@ export class OtpService {
       where: { id, status: OtpStatus.PENDING },
       data: { status: OtpStatus.EXPIRED, resendAfterAt: this.clock.now() },
     });
+  }
+
+  /**
+   * Records that a delivery provider accepted this code.
+   *
+   * `sentAt` is what separates the two halves of the budget: a row is one slot
+   * spent whether or not a message left the vendor, so counting rows answers
+   * "how much allowance did we use" but not "how many SMS did we pay for". The
+   * gap between the two is what an outage, a bad template or an unconfigured
+   * provider costs, and it is the number that says whether a cap is too tight.
+   *
+   * Conditional on `sentAt` still being null: the caller marks a code once, and
+   * a retry of that bookkeeping must not move the timestamp it already has.
+   * Rows written before the column existed stay null, so their sends are unknown
+   * rather than guessed.
+   *
+   * Never throws. By the time this runs the code has already been delivered, and
+   * failing the request now would turn a working send into an error the member
+   * sees. A failure is logged instead, because a day where sends stop being
+   * counted is itself worth finding.
+   */
+  async markSent(id: string): Promise<void> {
+    try {
+      await this.prisma.otpRequest.updateMany({
+        where: { id, sentAt: null },
+        data: { sentAt: this.clock.now() },
+      });
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      this.logger.warn(`[otp-budget] could not record a delivered code: ${detail}`);
+    }
   }
 
   /**
@@ -416,7 +458,20 @@ export class OtpService {
 
     // One message for either allowance: which of the two ran out is the
     // operator's business, and the member's next step is the same either way.
+    // Logged before the throw, because the response deliberately says nothing
+    // about which ceiling stopped it.
     if (forNumber.count >= numberCap) {
+      this.noteRefusal({
+        allowance: 'number',
+        purpose: input.purpose,
+        signingIn,
+        spent: forNumber.count,
+        cap: numberCap,
+        oldest: forNumber.oldest,
+        mobile: input.mobile,
+        ipHash,
+        now,
+      });
       throw this.budgetExhausted(
         'Too many verification codes requested for this number; please try again later.',
         forNumber.oldest,
@@ -425,6 +480,17 @@ export class OtpService {
     }
 
     if (forSource !== null && forSource.count >= this.env.OTP_MAX_REQUESTS_PER_SOURCE) {
+      this.noteRefusal({
+        allowance: 'source',
+        purpose: input.purpose,
+        signingIn,
+        spent: forSource.count,
+        cap: this.env.OTP_MAX_REQUESTS_PER_SOURCE,
+        oldest: forSource.oldest,
+        mobile: input.mobile,
+        ipHash,
+        now,
+      });
       throw this.budgetExhausted(
         'Too many verification codes requested from this network; please try again later.',
         forSource.oldest,
@@ -459,10 +525,69 @@ export class OtpService {
    * retrying every minute for an hour is the traffic this is meant to replace.
    */
   private budgetExhausted(message: string, oldest: Date | null, now: Date): HttpException {
-    const freesAt = (oldest?.getTime() ?? now.getTime()) + this.requestWindowSeconds * 1000;
-    const wait = Math.max(1, Math.ceil((freesAt - now.getTime()) / 1000));
+    return new HttpException(
+      { message, retry_after_seconds: this.freeInSeconds(oldest, now) },
+      HttpStatus.TOO_MANY_REQUESTS,
+    );
+  }
 
-    return new HttpException({ message, retry_after_seconds: wait }, HttpStatus.TOO_MANY_REQUESTS);
+  /** Seconds until the oldest row in the window leaves it and frees a slot. */
+  private freeInSeconds(oldest: Date | null, now: Date): number {
+    const freesAt = (oldest?.getTime() ?? now.getTime()) + this.requestWindowSeconds * 1000;
+    return Math.max(1, Math.ceil((freesAt - now.getTime()) / 1000));
+  }
+
+  /**
+   * The structured line an operator sees when an allowance refuses a request.
+   *
+   * The 429 body deliberately hides which ceiling was hit, so without this a
+   * wave of refusals is visible only as a fall in sign-ups and a bill that did
+   * not rise. The line carries everything needed to act without reading the
+   * environment or the request that caused it: which allowance and purpose class
+   * ran out, how many rows it counted, the cap it met, the window, and how long
+   * the wait will be. That is what makes a cap tunable — "ten refusals an hour
+   * against a cap of ten, each told to wait 2,900s" is a decision, while "some
+   * members saw 429" is not.
+   *
+   * Neither the number nor the address appears: only a truncated peppered hash,
+   * which groups repeated attempts for support without turning the log into a
+   * list of members' phone numbers. It changes when `OTP_HASH_SECRET` rotates,
+   * like every other hash this service writes.
+   *
+   * `[otp-budget]` is the prefix to grep and count; the JSON after it is the
+   * payload, so a log pipeline can aggregate by `allowance` and `purpose`
+   * instead of matching prose.
+   */
+  private noteRefusal(input: {
+    allowance: 'number' | 'source';
+    purpose: OtpPurpose;
+    signingIn: boolean;
+    spent: number;
+    cap: number;
+    oldest: Date | null;
+    mobile: string;
+    ipHash: string | null;
+    now: Date;
+  }): void {
+    this.logger.warn(
+      `[otp-budget] ${JSON.stringify({
+        event: 'otp_budget_refused',
+        allowance: input.allowance,
+        purpose: input.purpose,
+        purpose_class: input.signingIn ? 'sign_in' : 'auxiliary',
+        spent: input.spent,
+        cap: input.cap,
+        window_seconds: this.requestWindowSeconds,
+        retry_after_seconds: this.freeInSeconds(input.oldest, input.now),
+        mobile_ref: this.logRef(input.mobile),
+        source_ref: input.ipHash === null ? null : input.ipHash.slice(0, LOG_REF_LENGTH),
+      })}`,
+    );
+  }
+
+  /** A truncated salted hash, for correlating a log line with a secret value. */
+  private logRef(value: string): string {
+    return this.digest(value).slice(0, LOG_REF_LENGTH);
   }
 
   /**

@@ -10,6 +10,7 @@ import { PushGateway } from '../push/push.gateway';
 import { PaymentGateway } from '../payments/payment.gateway';
 import { HealthController } from './health.controller';
 import { HealthService } from './health.service';
+import { OtpBudgetStatusService, type OtpBudgetDay } from './otp-budget-status.service';
 import { FeatureFlagsService } from '../common/features/feature-flags.service';
 import {
   ReconciliationStatusService,
@@ -44,6 +45,7 @@ async function build(
     reconciliation?: Partial<ReconciliationStatus>;
     pushBacklog?: Partial<PushBacklog> | null;
     accountRetention?: Partial<AccountRetentionReport> | null;
+    otpBudget?: Partial<OtpBudgetDay> | null;
     clockCheckedAtMs?: number | null;
     recommendations?: number;
   } = {},
@@ -126,6 +128,15 @@ async function build(
                   overdue: false,
                   ...options.accountRetention,
                 },
+        },
+      },
+      {
+        provide: OtpBudgetStatusService,
+        useValue: {
+          measure: async (): Promise<OtpBudgetDay | null> =>
+            options.otpBudget === null
+              ? null
+              : { day: '2026-11-11', attempts: 0, sends: 0, undelivered: 0, ...options.otpBudget },
         },
       },
       {
@@ -452,6 +463,32 @@ describe('HealthController (section 46 readiness)', () => {
     expect(report.checks.sms).toBe('down');
     expect(report.checks.email).toBe('down');
     expect(report.checks.push).toBe('down');
+  });
+
+  it("reports today's verification-code attempts and sends, so the caps can be tuned", async () => {
+    const controller = await build({
+      otpBudget: { attempts: 132, sends: 97, undelivered: 35 },
+    }).then((ref) => ref.get(HealthController));
+
+    const report = await controller.ready();
+
+    // The gap is the point: a day of attempts with a third of them undelivered is
+    // an outage or an unconfigured provider, and a day near the per-number cap is
+    // a cap that needs lifting.
+    expect(report.otpBudget).toEqual({
+      day: '2026-11-11',
+      attempts: 132,
+      sends: 97,
+      undelivered: 35,
+    });
+  });
+
+  it('reports an unreadable OTP count as null rather than as a quiet day', async () => {
+    const controller = await build({ otpBudget: null }).then((ref) => ref.get(HealthController));
+
+    const report = await controller.ready();
+
+    expect(report.otpBudget).toBeNull();
   });
 
   it('reports the flag value so a console can show it', async () => {

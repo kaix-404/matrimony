@@ -14,6 +14,7 @@ import { FeatureFlagsModule } from '../common/features/feature-flags.service';
 import { ReconciliationStatusModule } from '../reconciliation/reconciliation-status.module';
 import { PushBacklogService } from '../notifications/push-backlog.service';
 import { AccountRetentionStatusService } from '../moderation/account-retention-status.service';
+import { OtpBudgetStatusService } from './otp-budget-status.service';
 import type { Env } from '../config/env';
 
 /**
@@ -39,6 +40,9 @@ import type { Env } from '../config/env';
  * bootstrap. It reads the queue with the shared Prisma client and the clock, and
  * nothing else. `AccountRetentionStatusService` follows the same rule: one
  * aggregate over `User`, instead of importing the moderation graph (OTP, auth).
+ * `OtpBudgetStatusService` is the same bargain for the SMS budget: two counts
+ * over `OtpRequest`, rather than pulling `AuthModule` and its token factory into
+ * every bootstrap that only wanted to report readiness.
  */
 @Module({
   imports: [SmsModule, EmailModule, PushModule, FeatureFlagsModule, ReconciliationStatusModule],
@@ -52,6 +56,7 @@ import type { Env } from '../config/env';
     ProviderReadinessReporter,
     PushBacklogService,
     AccountRetentionStatusService,
+    OtpBudgetStatusService,
     {
       provide: VerificationGateway,
       inject: ['ENV'],

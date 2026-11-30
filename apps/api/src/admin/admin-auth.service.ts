@@ -509,6 +509,9 @@ export class AdminAuthService {
     } else {
       try {
         await this.sms.sendOtp({ mobile: phone, code: issued.code });
+        // The same bookkeeping as a member code, so the administrator's second
+        // factor is counted as a send rather than only as an attempt.
+        await this.otp.markSent(issued.id);
       } catch (caught) {
         // A code nobody received cannot be answered, so this is a gateway
         // failure, not a credentials failure, and the password step says so.
