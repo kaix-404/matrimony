@@ -34,7 +34,9 @@ crash-reporting SDKs.
   storage presigned URLs are HTTPS. The development fallback is a localhost `http` URL and never
   ships
 - Do you provide a way to request data deletion? **Yes** — in-app `delete-account.tsx` plus the
-  export/erasure request screen (`data-request.tsx`). Play also wants a web URL: **TODO**
+  export/erasure request screen (`data-request.tsx`). The web URL Play asks for is
+  `https://networth-matrimony.onrender.com/delete-account` (`landing/delete-account.html`), which
+  answers once the landing service deploys it.
 - Independent security review: **No**
 - Committed to the Play Families policy: **No** — the app is for adults
 
