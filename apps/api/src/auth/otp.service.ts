@@ -2,6 +2,7 @@ import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
 import { HttpException, HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { ClockService } from '../common/clock/clock.service';
 import { PrismaClient, OtpStatus } from '../prisma/prisma-client';
+import { isReviewAccount, reviewCodeMatches } from './review-account';
 import type { OtpPurpose } from '@matrimony/shared';
 import type { Env } from '../config/env';
 
@@ -286,7 +287,12 @@ export class OtpService {
       return null;
     }
 
-    const matches = this.codeMatches(request.codeHash, input.code);
+    // The store-review code stands in for an SMS, for an allowlisted number only.
+    // Tried after the ordinary hash comparison, so an ordinary sign-in does no
+    // extra work and the branch is invisible to anyone who is not on the list.
+    const matches =
+      this.codeMatches(request.codeHash, input.code) ||
+      this.matchesReviewCode(input.mobile, input.code);
 
     if (!matches) {
       // Only a wrong guess costs an attempt. Reaching the limit does not lock
@@ -616,6 +622,21 @@ export class OtpService {
 
   private digest(value: string): string {
     return createHash('sha256').update(`${value}:${this.env.OTP_HASH_SECRET}`).digest('hex');
+  }
+
+  /**
+   * Whether this is the configured store-review code, for an allowlisted number.
+   *
+   * Both conditions: a number that is not on the list can never use the code, and
+   * an empty configured code closes the path even for a listed number. The
+   * failure is the caller's ordinary wrong-code `null`, so the branch cannot be
+   * probed from outside.
+   */
+  private matchesReviewCode(mobile: string, submitted: string): boolean {
+    if (!isReviewAccount(this.env, mobile)) {
+      return false;
+    }
+    return reviewCodeMatches(this.env, submitted);
   }
 
   /**

@@ -209,6 +209,31 @@ export function createEnvSchema(isProduction: boolean) {
     OTP_MAX_AUX_REQUESTS_PER_NUMBER: int(1, 100).default(5),
     OTP_MAX_REQUESTS_PER_SOURCE: int(1, 1000).default(30),
 
+    // -- store review access (docs/plan/reviewer-access.md) ----------------
+    /**
+     * Mobile numbers a store reviewer may sign in with, comma-separated.
+     *
+     * Empty means the feature is off. The list alone is not enough: the code
+     * below must also be set, so a deployment that pastes one number by mistake
+     * does not open a password-less door.
+     */
+    REVIEW_ACCOUNT_MOBILES: csv,
+    /**
+     * The code a reviewer types instead of an SMS code, for numbers in the list
+     * above. Empty means the feature is off even when the list is set.
+     *
+     * A fixed code is accepted only for an allowlisted number and only against a
+     * live OTP request, so it is a substitute for one SMS — not a second way to
+     * enter an arbitrary account. Rotate it after each review cycle.
+     */
+    REVIEW_ACCOUNT_CODE: z.string().default(''),
+    /**
+     * Net-worth bands the provisioned reviewer account is opened to, in both
+     * directions (see and be seen). Empty means the four bands seeded into
+     * `NetWorthCategoryRef`, which is what a reviewer should see by default.
+     */
+    REVIEW_ACCOUNT_BANDS: csv,
+
     // -- domain rules (client schedule confirmed 2026-09-29) -------------
     // Bootstrap defaults only. The database is authoritative for bands and
     // prices; these exist so a fresh install has a coherent starting point.

@@ -15,6 +15,8 @@ import { AuthUser, JwtAuthGuard } from './jwt-auth.guard';
 import { AuthService } from './auth.service';
 import { OtpService } from './otp.service';
 import { RegistrationService } from './registration.service';
+import { ReviewAccountService } from './review-account.service';
+import { REVIEW_DELIVERY_WARNING } from './review-account';
 import { TokenService } from './token.service';
 import { PrismaClient } from '../prisma/prisma-client';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe';
@@ -56,6 +58,7 @@ export class AuthController {
     private readonly prisma: PrismaClient,
     private readonly sms: SmsGateway,
     private readonly email: EmailGateway,
+    private readonly reviewAccounts: ReviewAccountService,
   ) {}
 
   /**
@@ -100,6 +103,12 @@ export class AuthController {
     await this.otp.assertNotCoolingDown(body.mobile, body.purpose);
 
     const isProduction = process.env.NODE_ENV === 'production';
+    // Store review (docs/plan/reviewer-access.md). An allowlisted reviewer number
+    // signs in with a code from the deployment's environment rather than an SMS,
+    // so a send that cannot happen must not strand them at the code screen. Both
+    // an allowlisted number and a configured code are required; for every other
+    // number this is false and the branches below are exactly what they were.
+    const reviewAccount = this.reviewAccounts.isReviewAccount(body.mobile);
 
     // Checked before a code is minted, so production fails closed on a gateway
     // that was never configured without writing anything: no code to leave
@@ -108,7 +117,10 @@ export class AuthController {
     // you" is an outage a member can retry, while a 401 is read by the app as a
     // session problem and sends someone whose number is perfectly good to a
     // sign-in screen they do not need. The vendor detail stays in the log.
-    if (isProduction && !this.sms.configured) {
+    //
+    // A reviewer is the exception, and only because there is a second way in: the
+    // row is still minted below, and the configured code answers it.
+    if (isProduction && !this.sms.configured && !reviewAccount) {
       this.logger.error('OTP not sent: the SMS provider is not configured');
       throw new ServiceUnavailableException({
         statusCode: 503,
@@ -131,7 +143,13 @@ export class AuthController {
     };
 
     if (!this.sms.configured) {
-      response.dev_code = issued.code;
+      if (reviewAccount && isProduction) {
+        // No development echo in production, even for a reviewer: the code they
+        // need is the one in the review notes, not this row's random digits.
+        response.delivery_warning = REVIEW_DELIVERY_WARNING;
+      } else {
+        response.dev_code = issued.code;
+      }
     } else {
       try {
         // The delivery result is deliberately not inspected for a zero balance:
@@ -145,6 +163,16 @@ export class AuthController {
         await this.otp.markSent(issued.id);
       } catch (error) {
         const detail = error instanceof Error ? error.message : String(error);
+
+        if (isProduction && reviewAccount) {
+          // The row survives on purpose. The reviewer's next step is the
+          // configured code against it, and `discardUndelivered` would expire the
+          // very row that code answers — turning a delivery outage into a dead
+          // end for the one account that has an alternative.
+          this.logger.warn(`OTP not sent to a review account: ${detail}`);
+          response.delivery_warning = REVIEW_DELIVERY_WARNING;
+          return response;
+        }
 
         if (isProduction) {
           // Coded so the app can pick copy that makes sense on a phone; the
@@ -237,6 +265,13 @@ export class AuthController {
     await this.otp.consumeVerified({ mobile: body.mobile, purpose: body.purpose });
 
     const tokens = await this.auth.signIn(body.mobile);
+
+    // Store review: entitlement lands on the first successful sign-in, so the
+    // reviewer reaches discovery without an identity check or the setup fee. A
+    // no-op for every number that is not on the allowlist.
+    if (tokens !== null) {
+      await this.reviewAccounts.provision(body.mobile);
+    }
 
     return tokens ? { verified: true, tokens } : { verified: true };
   }
@@ -413,6 +448,9 @@ export class AuthController {
     }
 
     const { userId } = await this.registration.complete(body);
+    // Before the payload is built, so a reviewer's very first response already
+    // reports `can_discover: true` rather than denying the tabs until a reload.
+    await this.reviewAccounts.provision(body.mobile);
     const tokens = await this.tokens.issueRefreshToken(userId);
     const account = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },

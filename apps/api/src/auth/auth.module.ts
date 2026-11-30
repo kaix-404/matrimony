@@ -5,7 +5,9 @@ import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { OtpService } from './otp.service';
 import { RegistrationService } from './registration.service';
+import { ReviewAccountService } from './review-account.service';
 import { TokenService, parseDurationSeconds } from './token.service';
+import { AuditService } from '../admin/audit.service';
 import { SmsModule } from '../sms/sms.module';
 import { EmailModule } from '../email/email.module';
 import type { Env } from '../config/env';
@@ -38,7 +40,19 @@ import type { Env } from '../config/env';
     EmailModule,
   ],
   controllers: [AuthController],
-  providers: [OtpService, TokenService, RegistrationService, AuthService, JwtAuthGuard],
+  providers: [
+    OtpService,
+    TokenService,
+    RegistrationService,
+    AuthService,
+    JwtAuthGuard,
+    // Store review provisioning (docs/plan/reviewer-access.md). `AuditService` is
+    // registered here rather than imported with `AdminModule`, which imports this
+    // module and would close a dependency cycle; it holds no state, so a second
+    // instance costs nothing and both write to the same append-only table.
+    ReviewAccountService,
+    AuditService,
+  ],
   // `OtpService` is exported for account deletion (section 21), which has to
   // consume the DELETE_ACCOUNT code itself rather than having `otp/verify`
   // spend it — see the branch in `AuthController.verifyOtp`.

@@ -25,9 +25,12 @@ interface Fixture {
   signIn: jest.Mock;
   recordFailure: jest.Mock;
   verifyOtp: jest.Mock;
+  review: { isReviewAccount: jest.Mock; provision: jest.Mock };
 }
 
-function makeController(opts: { verified?: boolean; signInResult?: unknown } = {}): Fixture {
+function makeController(
+  opts: { verified?: boolean; signInResult?: unknown; reviewAccount?: boolean } = {},
+): Fixture {
   const consume = jest.fn().mockResolvedValue(true);
   const signIn = jest.fn().mockResolvedValue(opts.signInResult ?? null);
   const recordFailure = jest.fn().mockResolvedValue(undefined);
@@ -40,6 +43,10 @@ function makeController(opts: { verified?: boolean; signInResult?: unknown } = {
     configured: true,
     sendOtp: jest.fn().mockResolvedValue({ providerMessageId: null }),
   };
+  const review = {
+    isReviewAccount: jest.fn().mockReturnValue(opts.reviewAccount ?? false),
+    provision: jest.fn().mockResolvedValue(false),
+  };
   return {
     controller: new AuthController(
       otp as never,
@@ -48,11 +55,14 @@ function makeController(opts: { verified?: boolean; signInResult?: unknown } = {
       auth as never,
       {} as never,
       sms as never,
+      {} as never,
+      review as never,
     ),
     consume,
     signIn,
     recordFailure,
     verifyOtp,
+    review,
   };
 }
 
@@ -131,6 +141,28 @@ describe('AuthController.verifyOtp', () => {
     // bad codes to it.
     expect(recordFailure).not.toHaveBeenCalled();
   });
+
+  it('provisions the account when a reviewer signs in successfully', async () => {
+    const { controller, review } = makeController({
+      signInResult: { access_token: 'a' },
+      reviewAccount: true,
+    });
+
+    await controller.verifyOtp(code('LOGIN') as never);
+
+    expect(review.provision).toHaveBeenCalledWith('9876543210');
+  });
+
+  it('provisions nobody when the number has no account yet', async () => {
+    // A first-time reviewer lands here: the code verified, `signIn` found no
+    // account, and the app sends them to register. Provisioning before the row
+    // exists would have nothing to provision.
+    const { controller, review } = makeController({ signInResult: null, reviewAccount: true });
+
+    await controller.verifyOtp(code('LOGIN') as never);
+
+    expect(review.provision).not.toHaveBeenCalled();
+  });
 });
 
 describe('AuthController.register', () => {
@@ -143,6 +175,8 @@ describe('AuthController.register', () => {
       {} as never,
       {} as never,
       { configured: true, sendOtp: jest.fn() } as never,
+      {} as never,
+      { isReviewAccount: () => false, provision: jest.fn() } as never,
     );
 
     await expect(
@@ -172,7 +206,7 @@ describe('AuthController.requestOtp', () => {
     process.env.NODE_ENV = originalNodeEnv;
   });
 
-  function makeRequestOtpController(opts: { configured?: boolean } = {}) {
+  function makeRequestOtpController(opts: { configured?: boolean; reviewAccount?: boolean } = {}) {
     const sendOtp = jest
       .fn()
       .mockResolvedValue({ providerMessageId: 'msg-1', reportedZeroBalance: false });
@@ -192,6 +226,10 @@ describe('AuthController.requestOtp', () => {
       ttlSeconds: 300,
     };
 
+    const review = {
+      isReviewAccount: jest.fn().mockReturnValue(opts.reviewAccount ?? false),
+      provision: jest.fn().mockResolvedValue(false),
+    };
     const controller = new AuthController(
       otp as never,
       {} as never,
@@ -199,9 +237,11 @@ describe('AuthController.requestOtp', () => {
       {} as never,
       {} as never,
       { configured: opts.configured ?? true, sendOtp } as never,
+      {} as never,
+      review as never,
     );
 
-    return { controller, sendOtp, otp };
+    return { controller, sendOtp, otp, review };
   }
 
   it('sends through MSG91 when the gateway is configured, without echoing the code', async () => {
@@ -333,6 +373,48 @@ describe('AuthController.requestOtp', () => {
     expect(sendOtp).toHaveBeenCalled();
     expect(result.delivery_warning).toBeUndefined();
   });
+
+  it('warns an allowlisted review number instead of answering 503 when no SMS can be sent', async () => {
+    process.env.NODE_ENV = 'production';
+    const { controller, otp, sendOtp } = makeRequestOtpController({
+      configured: false,
+      reviewAccount: true,
+    });
+
+    const result = await controller.requestOtp({ mobile: '9000000099', purpose: 'LOGIN' } as never);
+
+    // The reviewer has a code in the review notes, so an unconfigured provider is
+    // not a dead end — but the row is still minted, because that code answers it.
+    expect(otp.issue).toHaveBeenCalled();
+    expect(result.dev_code).toBeUndefined();
+    expect(result.delivery_warning).toMatch(/review access code/i);
+    expect(sendOtp).not.toHaveBeenCalled();
+  });
+
+  it('keeps a rejected send usable for a review number and never discards its row', async () => {
+    process.env.NODE_ENV = 'production';
+    const { controller, otp, sendOtp } = makeRequestOtpController({
+      configured: true,
+      reviewAccount: true,
+    });
+    sendOtp.mockRejectedValue(new Error('MSG91 rejected the send (HTTP 400)'));
+
+    const result = await controller.requestOtp({ mobile: '9000000099', purpose: 'LOGIN' } as never);
+
+    expect(result.delivery_warning).toMatch(/review access code/i);
+    // The regression this guards: discarding the row would expire the only code
+    // the reviewer can answer, turning a send outage into a locked door.
+    expect(otp.discardUndelivered).not.toHaveBeenCalled();
+  });
+
+  it('still answers 503 when the number is not on the review allowlist', async () => {
+    process.env.NODE_ENV = 'production';
+    const { controller } = makeRequestOtpController({ configured: false });
+
+    await expect(controller.requestOtp(body as never)).rejects.toBeInstanceOf(
+      ServiceUnavailableException,
+    );
+  });
 });
 
 /**
@@ -385,6 +467,8 @@ describe('AuthController.requestOtp after a failed send', () => {
       {} as never,
       {} as never,
       { configured: opts.configured ?? true, sendOtp } as never,
+      {} as never,
+      { isReviewAccount: () => false, provision: jest.fn() } as never,
     );
 
     return { controller, sendOtp, store };
@@ -502,6 +586,7 @@ describe('AuthController.requestEmailOtp', () => {
       { user: { findUnique } } as never,
       { configured: false, sendOtp: jest.fn() } as never,
       { configured: opts.emailConfigured ?? false, sendOtp } as never,
+      { isReviewAccount: () => false, provision: jest.fn() } as never,
     );
 
     return { controller, store, findUnique, sendOtp, otp };

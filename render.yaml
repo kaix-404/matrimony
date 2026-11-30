@@ -133,6 +133,19 @@ services:
       # rollout the client asked for.
       - key: FEATURE_AI_RECOMMENDATIONS
         value: 'false'
+      # Store review access (docs/plan/reviewer-access.md). Both settings are
+      # needed: the number list alone, or the code alone, leaves the path shut.
+      # While they are empty a store reviewer cannot get past the SMS step, which
+      # is why the review notes must be written from whatever is set here — never
+      # from the plan — before an app is submitted.
+      - key: REVIEW_ACCOUNT_MOBILES
+        sync: false
+      - key: REVIEW_ACCOUNT_CODE
+        sync: false
+      # Empty means the four seeded bands, in both directions. Set it only to
+      # narrow what a reviewer may see, never to open bands that are inactive.
+      - key: REVIEW_ACCOUNT_BANDS
+        sync: false
       # Fixture profiles, so discovery and the unlock flow have something in them
       # in a database otherwise holding only the client's test accounts: twelve
       # invented members, three in each net-worth band, each one labelled a demo

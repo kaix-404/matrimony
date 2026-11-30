@@ -879,3 +879,87 @@ describe('OTP delivery bookkeeping', () => {
     warn.mockRestore();
   });
 });
+
+/**
+ * The store-review code (docs/plan/reviewer-access.md).
+ *
+ * A fixed code is a substitute for one SMS, not a second way into an account. It
+ * answers a live, unexpired request for an allowlisted number; it fails exactly
+ * as a wrong SMS code does, spending an attempt; and it is off unless the
+ * deployment set both the allowlist and the code. Each of those is a separate
+ * failure, so each is pinned separately here.
+ */
+describe('OTP store-review code', () => {
+  const reviewer = '9000000099';
+  const reviewEnv = {
+    REVIEW_ACCOUNT_MOBILES: [reviewer],
+    REVIEW_ACCOUNT_CODE: 'review-code-123',
+    REVIEW_ACCOUNT_BANDS: [],
+  };
+
+  it('accepts the configured code for an allowlisted number and consumes the row', async () => {
+    const { service, store } = await makeService(new ClockService(), reviewEnv);
+    await service.issue({ mobile: reviewer, purpose: 'LOGIN' });
+
+    const verified = await service.verify({
+      mobile: reviewer,
+      purpose: 'LOGIN',
+      code: 'review-code-123',
+    });
+
+    expect(typeof verified).toBe('string');
+    expect(store.rows[0].status).toBe(OtpStatus.VERIFIED);
+  });
+
+  it('answers a wrong review code exactly like a wrong SMS code', async () => {
+    const { service, store } = await makeService(new ClockService(), reviewEnv);
+    await service.issue({ mobile: reviewer, purpose: 'LOGIN' });
+
+    const verified = await service.verify({ mobile: reviewer, purpose: 'LOGIN', code: 'nope' });
+
+    expect(verified).toBeNull();
+    expect(store.rows[0].status).toBe(OtpStatus.PENDING);
+    // Counted, so the fixed code is no cheaper to guess than six random digits.
+    expect(store.rows[0].attempts).toBe(1);
+  });
+
+  it('refuses the configured code for a number that is not on the allowlist', async () => {
+    const { service, store } = await makeService(new ClockService(), reviewEnv);
+    await service.issue({ mobile: MOBILE, purpose: 'LOGIN' });
+
+    const verified = await service.verify({
+      mobile: MOBILE,
+      purpose: 'LOGIN',
+      code: 'review-code-123',
+    });
+
+    expect(verified).toBeNull();
+    expect(store.rows[0].attempts).toBe(1);
+  });
+
+  it('stays shut when no code is configured, even for an allowlisted number', async () => {
+    const { service, store } = await makeService(new ClockService(), {
+      REVIEW_ACCOUNT_MOBILES: [reviewer],
+      REVIEW_ACCOUNT_CODE: '',
+    });
+    await service.issue({ mobile: reviewer, purpose: 'LOGIN' });
+
+    const verified = await service.verify({ mobile: reviewer, purpose: 'LOGIN', code: '' });
+
+    expect(verified).toBeNull();
+    expect(store.rows[0].attempts).toBe(1);
+  });
+
+  it('leaves the ordinary SMS code working for an allowlisted number', async () => {
+    const { service } = await makeService(new ClockService(), reviewEnv);
+    const issued = await service.issue({ mobile: reviewer, purpose: 'LOGIN' });
+
+    const verified = await service.verify({
+      mobile: reviewer,
+      purpose: 'LOGIN',
+      code: issued.code,
+    });
+
+    expect(typeof verified).toBe('string');
+  });
+});
