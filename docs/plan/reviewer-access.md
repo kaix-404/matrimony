@@ -1,6 +1,6 @@
 # A5 — Reviewer access path: implementation plan
 
-**Status:** plan only, nothing built. Written 30 November 2026 against `main` at `188c61b`.
+**Status:** built — `a4f01bf`, 30 November 2026, against `main` at `774d3d5`. Written as a plan at `188c61b` and kept as the record of what was decided; section 3 is what shipped. The switch-on is `docs/ops/review-account.md`.
 **Why it exists:** every screen sits behind three gates — an SMS one-time code, mandatory identity verification, and the ₹17.70 setup fee. A store reviewer has no Indian mobile, no Aadhaar to verify with, and will not pay. Both stores reject an app they cannot enter, and Apple asks for a demo account explicitly.
 
 ## 1. What the code actually requires today
@@ -107,7 +107,7 @@ Discovery level: a provisioned reviewer with default scope sees the seeded band 
 - 2\. Set `SEED_DEMO_PROFILES=true` for the review window, `remove` afterwards.
 - 3\. Play Console → App content → Review notes: the number, the code, the steps (sign in, discover, open a preview, check out with a test card if billing is live), and a sentence that identity verification and the setup fee are pre-granted for review.
 - 4\. Rotate `REVIEW_ACCOUNT_CODE` after each review cycle; the old code dies with it and nothing else changes.
-- 5\. Add `docs/ops/review-account.md`, mirroring `identity-verification.md`, with a "prove it" section that ends in a real `can_discover: true` from `/auth/me`.
+- 5\. The switch-on is `docs/ops/review-account.md`: Render settings, the prove-it check that ends in a real `can_discover: true` from `/auth/me`, and rotation of the code.
 
 ### 3.8 Risks, and what stops each
 
