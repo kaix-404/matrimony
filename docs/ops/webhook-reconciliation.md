@@ -11,6 +11,12 @@ provider recorded and this API never wrote:
 - the member authorised DigiLocker, Cashfree says the check passed, and the row
   here is still `PENDING`.
 
+The payments half below is a `RAZORPAY` build's. In a `BILLING_PROVIDER=NONE` or
+`PLAY` build the gateway reports itself unconfigured, so `reconcilePending`
+returns zeros before it queries anything, no order is read and no webhook is
+accepted — those builds create no orders to capture. The recorded-delivery replay
+and the identity half run as before.
+
 A webhook cannot repair either case, because the webhook is what was lost. The
 recovery path is a read of the same provider APIs:
 

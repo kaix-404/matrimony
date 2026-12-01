@@ -4,12 +4,12 @@
 
 ## Verdict
 
-Neither store can accept the app today. The code is complete enough — the app builds, every screen works, and the store-facing identifiers are already set — but two of the blockers are policy decisions rather than engineering, and both stores have a hard gate the current build does not clear.
+Neither store can accept the app today, but Play is no longer blocked on the code: the SDK level, the signed AAB and the reviewer path are built, and the checkout provider is a build setting (`BILLING_PROVIDER`) rather than a reason the API cannot ship. What remains on the Play side is reviewer configuration, an instance that does not sleep, and the commercial decision about which build is submitted and what it may sell. Apple is unchanged: there is still no iOS build pipeline, and its payment rule is stricter than Google's.
 
-| Store           | Can submit today | Hard blockers                                                              |
-| --------------- | ---------------- | -------------------------------------------------------------------------- |
-| Google Play     | No               | Target API level 36, AAB artifact, in-app purchase policy, reviewer access |
-| Apple App Store | No               | In-App Purchase, reviewer access, no iOS build pipeline, no iPad decision  |
+| Store           | Can submit today | Hard blockers                                                                                      |
+| --------------- | ---------------- | -------------------------------------------------------------------------------------------------- |
+| Google Play     | No               | Reviewer settings, an awake backend, and the payments decision for the build submitted             |
+| Apple App Store | No               | In-App Purchase, reviewer access not yet exercised on iOS, no iOS build pipeline, no iPad decision |
 
 The platform requirements below were checked on 13 November 2026 and change on Google's and Apple's schedule, not ours. Re-check them before submitting.
 
@@ -21,11 +21,11 @@ The app moved from **Expo SDK 52 / React Native 0.76.9** to **Expo SDK 57.0.34 /
 
 ### Selling access inside the app is the second problem
 
-The setup fee and the contact unlock are sold through Razorpay inside the app. Google Play and Apple both require their own billing systems for digital content, and a contact unlock is a digital entitlement rather than a physical good or a service delivered outside the app. Google offers Play Billing; Apple requires In-App Purchase and forbids steering users to an external payment page. This is a commercial decision that changes the API, the app and the pricing screen, so it must be settled before either store submission is planned in detail.
+The setup fee and the contact unlock are digital entitlements rather than physical goods, so both stores require their own billing: Google offers Play Billing, Apple requires In-App Purchase and forbids steering a user to an external payment page. That rule decides what a _shipping_ build may sell, not whether one can be built. `BILLING_PROVIDER` selects the checkout provider, so the API deploys as Razorpay (`RAZORPAY`, today's behaviour), as a build that sells nothing (`NONE`, a free directory), or as Play Billing (`PLAY`, which currently refuses every charge because purchase verification is not written yet). A `RAZORPAY` build is fine for internal and closed testing and fails the production policy; a `NONE` build is policy-clean but nobody can reveal a contact; `PLAY` needs the Play Developer API verification before it can sell anything. The decision is still commercial — it fixes the listing and the roadmap — but it no longer decides whether we can produce a build (see `docs/ops/billing-provider.md`).
 
 ### Reviewers must be able to use the app
 
-Every screen sits behind three gates: an SMS one-time code, identity verification, and the setup fee. A reviewer has no Indian number to receive the code, and even with one could not pass verification or payment to reach discovery, previews, unlocks or the profile. Both stores reject apps they cannot get into, and Apple asks for a demo account explicitly. A review path is therefore a feature — a pre-verified, fee-waived account, or a documented review sign-in — and it is a product decision because it touches production authentication.
+Every screen sits behind three gates: an SMS one-time code, identity verification, and the setup fee. A reviewer has no Indian number to receive the code, and even with one could not pass verification or payment to reach discovery, previews, unlocks or the profile. Both stores reject apps they cannot get into, and Apple asks for a demo account explicitly. A review path is therefore a feature, and it is built: an allowlisted number signs in with a configured code, and its first sign-in grants identity verification and the setup fee. What is left is configuration — `REVIEW_ACCOUNT_MOBILES` and `REVIEW_ACCOUNT_CODE` on the API, then `npm run review:readiness` before submitting (`docs/ops/review-account.md`) — and the fact that the contact unlock is still a real payment in a `RAZORPAY` build and impossible in a `NONE` or `PLAY` one.
 
 ### The backend must be awake and complete
 
@@ -33,7 +33,7 @@ The API runs on Render's free tier and sleeps when idle, so a reviewer's first r
 
 ### Data protection disclosures
 
-Both stores require a privacy policy URL, and both require disclosures that match what the app actually collects: mobile number, email, date of birth, photographs, partner preferences, location at state and city level, and Aadhaar-derived verification state. Aadhaar handling is consent-based and mediated by DigiLocker through Cashfree, which is the right answer to a reviewer's question, but it has to be written down rather than left to be inferred from the code. Account deletion already exists in the app, which satisfies both stores' in-app requirement.
+Both stores require a privacy policy URL, and both require disclosures that match what the app actually collects: mobile number, email, date of birth, photographs, partner preferences, address at state, district and city level as typed by the member (the app collects no device location), Aadhaar-derived verification state, and — only in a build that sells — the payment history Razorpay holds. Aadhaar handling is consent-based and mediated by DigiLocker through Cashfree, which is the right answer to a reviewer's question, but it has to be written down rather than left to be inferred from the code. Account deletion already exists in the app, which satisfies both stores' in-app requirement.
 
 ## Google Play
 
@@ -77,7 +77,7 @@ The workflow now produces that bundle. Run 220 (commit `62fad01`) completed gree
 
 ### Policy requirements
 
-- **Payments.** Digital content must use Google Play Billing. As built, checkout goes to Razorpay.
+- **Payments.** Digital content must use Google Play Billing. A `RAZORPAY` build sells through Razorpay, which is acceptable on a closed track and not in production; `NONE` and `PLAY` builds sell nothing and are not affected. Which one is submitted is A1 in the client checklist.
 - **Data safety form.** Mandatory for every app and must match the app's real collection, including Aadhaar-derived data and photographs. An inaccurate declaration is itself a policy violation.
 - **Account deletion.** The app has an in-app deletion path, which is required. Play also expects a web-accessible way to request deletion.
 - **User-generated content.** Profile text and photographs make this a UGC app: reporting, blocking, moderation and a published contact route are all required. All four exist.
@@ -130,39 +130,39 @@ TestFlight is the equivalent of Play's closed track. Internal testers need no re
 
 ## Implementation Status
 
-| Area                | Requirement                                              | Status  | Owner  |
-| ------------------- | -------------------------------------------------------- | ------- | ------ |
-| Framework           | Expo SDK 57 / RN 0.86.3                                  | Done    | Us     |
-| Android artifact    | AAB instead of APK                                       | Done    | Us     |
-| Android target API  | API 36                                                   | Done    | Us     |
-| Android build       | Config plugin for secure-store resources                 | Done    | Us     |
-| Android signing     | Upload key from repository secrets, certificate asserted | Done    | Us     |
-| Android             | Version code derived per run and asserted from the AAB   | Done    | Us     |
-| iOS                 | Build number auto-increment configured, no iOS build yet | Work    | Us     |
-| Android permissions | Remove unused `RECORD_AUDIO`                             | Done    | Us     |
-| iOS build           | EAS iOS build and Apple account                          | Blocker | Client |
-| iOS push            | APNs key in Firebase                                     | Blocker | Client |
-| Payments            | Play Billing or Apple IAP, or a new model                | Blocker | Client |
-| Review access       | Demo account, verification and fee waiver                | Blocker | Both   |
-| Backend             | Paid instance or keep-alive during review                | Work    | Client |
-| Backend             | Email credentials                                        | Work    | Client |
-| Backend             | Community list values                                    | Work    | Client |
-| Listing             | Privacy policy, terms, screenshots, feature graphic      | Work    | Client |
-| Play testing        | Closed test, 12 testers over 14 days                     | Gate    | Client |
-| Apple testing       | TestFlight build and external review                     | Gate    | Client |
-| Documentation       | Status report and this document state SDK 57 / RN 0.86.3 | Done    | Us     |
+| Area                | Requirement                                                        | Status  | Owner  |
+| ------------------- | ------------------------------------------------------------------ | ------- | ------ |
+| Framework           | Expo SDK 57 / RN 0.86.3                                            | Done    | Us     |
+| Android artifact    | AAB instead of APK                                                 | Done    | Us     |
+| Android target API  | API 36                                                             | Done    | Us     |
+| Android build       | Config plugin for secure-store resources                           | Done    | Us     |
+| Android signing     | Upload key from repository secrets, certificate asserted           | Done    | Us     |
+| Android             | Version code derived per run and asserted from the AAB             | Done    | Us     |
+| iOS                 | Build number auto-increment configured, no iOS build yet           | Work    | Us     |
+| Android permissions | Remove unused `RECORD_AUDIO`                                       | Done    | Us     |
+| iOS build           | EAS iOS build and Apple account                                    | Blocker | Client |
+| iOS push            | APNs key in Firebase                                               | Blocker | Client |
+| Payments            | Choose what the build sells; Play Billing verification if it sells | Open    | Client |
+| Review access       | Number and code set on the API, readiness run before submitting    | Config  | Client |
+| Backend             | Paid instance or keep-alive during review                          | Work    | Client |
+| Backend             | Email credentials                                                  | Work    | Client |
+| Backend             | Community list values                                              | Work    | Client |
+| Listing             | Privacy policy, terms, screenshots, feature graphic                | Work    | Client |
+| Play testing        | Closed test, 12 testers over 14 days                               | Gate    | Client |
+| Apple testing       | TestFlight build and external review                               | Gate    | Client |
+| Documentation       | Status report and this document state SDK 57 / RN 0.86.3           | Done    | Us     |
 
 ## Suggested Sequence
 
-1. Decide the payments model. Nothing else in the store plan can be finalised until this is settled, because it changes screens, the API and the review notes.
+1. Decide the payments model. The listing copy, the content-rating answer and the store's payment rule all follow from it, so they cannot be finalised first — but the build no longer waits on it.
 2. Test the SDK 57 upgrade on a physical Android device and an iPhone: checkout, push, secure-store restore and edge-to-edge are all behaviour a typecheck cannot see.
-3. Build the review path: a demo account that skips verification and the fee, seeded with enough profiles to exercise discovery, previews and unlocking.
+3. Switch on and prove the review path: the number and code set on the API, four bands with a current price and an approved profile, and the reviewer's walk through sign-in, verification and the fee waiver rehearsed on the build that will be submitted.
 4. Produce the AAB for Play and the iOS build for TestFlight; set up signing, Play App Signing and the APNs key.
 5. Prepare the listing and privacy material for both stores, then run the closed test and TestFlight before requesting production review.
 
 ## Decisions Needed
 
-- Which billing route the product takes: Google Play Billing and Apple IAP, or selling access outside the stores and shipping the app as a free directory.
+- Which billing route the product takes: Google Play Billing and Apple IAP, or selling access outside the stores and shipping the app as a free directory. `BILLING_PROVIDER` can build either today; this decision says which is submitted and what the listing sells.
 - Whether a review account is acceptable in production, and if so what it may see.
 - Who owns the Google Play Console and Apple Developer accounts, and who holds the recovery credentials.
 - Who writes and hosts the privacy policy and terms, since both stores require public URLs.

@@ -37,6 +37,11 @@ Verification code: `<REVIEW_CODE>`
    the contact-unlock purchase; the payment sheet is the last step we could not
    pre-grant, and it opens without any further sign-in.
 
+Leave step 6 out of the paste text if the submitted build is not `RAZORPAY`.
+Neither `BILLING_PROVIDER=NONE` nor `PLAY` can complete a charge, so the button
+answers `503`; say instead that this build does not disclose contact details,
+rather than sending the reviewer to a screen that cannot work.
+
 <!-- paste to here -->
 
 If Play asks for a separate account for any feature, the answer is that there is
@@ -64,8 +69,10 @@ one account and step 1 is the only credential.
   The keep-alive decision is A10 in `docs/client/launch-checklist-2026-11-30.md`;
   until it is paid for, warm the service immediately before submitting by
   requesting a code for the reviewer number.
-- **The unlock is a real payment.** A production build has live payment keys and
+- **The unlock is a real payment.** A `RAZORPAY` build has live payment keys and
   no test card, so step 6 reaches the payment sheet but completing it spends real
   money. That is the item Play's own billing policy decides (A1); if the app
   ships with Play Billing, add the review account as a licence tester, which makes
-  the purchase free and lets the reviewer see a revealed contact.
+  the purchase free and lets the reviewer see a revealed contact. If it ships as
+  `NONE`, there is no unlock to demonstrate — that is why the App access text must
+  say so, and why the listing cannot promise contact disclosure.

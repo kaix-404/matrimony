@@ -59,7 +59,7 @@ change the file as well if the build is meant to ship without checkout.
 | `down` | `RAZORPAY` with the credential missing — a deployment gap somebody can fix |
 | `off`  | This build does not sell at all: `BILLING_PROVIDER` is `NONE` or `PLAY`    |
 
-The boot line says the same thing in words, so a old deploy can be identified
+The boot line says the same thing in words, so an old deploy can be identified
 from its log:
 
 ```

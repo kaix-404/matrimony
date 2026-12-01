@@ -6,7 +6,7 @@
 
 **Status values:** `Open`, `Waiting on you`, `Not started (us)`, `In progress (us)`, `Configured — needs test`, `Decided`.
 
-**Checked against the live production readiness report on 30 November 2026:** database, clock, identity verification, SMS, push, payments and payment webhooks all report up; email reports down; the AI recommendation flag is off. "Up" means the credentials are present in the running service, not that the vendor has approved or tested them.
+**Checked against the live production readiness report on 30 November 2026:** database, clock, identity verification, SMS, push, payments and payment webhooks all report up; email reports down; the AI recommendation flag is off. "Up" means the credentials are present in the running service, not that the vendor has approved or tested them. That report is a `RAZORPAY` build: with `BILLING_PROVIDER=NONE` or `PLAY` the payments check answers `off` — the build does not sell — which is a product state, not a fault (`docs/ops/billing-provider.md`).
 
 **Supersedes:** `NECESSARY_DEPLOYMENT_ITEMS.pdf` and `DEPLOYMENT_REQUIREMENTS.pdf`, both dated 23 October 2026. Those two are out of date: the Android package name and iOS bundle id are decided, the MSG91 key, sender id and template are configured, and the Razorpay keys and webhook secret are present.
 
@@ -35,17 +35,17 @@
 | B4  | State spellings        | `Orissa`, `Pondicherry` and `Delhi / NCR` appear exactly as your file spells them. Confirm if you want Odisha and Puducherry instead; the console renames them and profiles follow.                                                                                                   | Client                    | Open                               |
 | B5  | iOS                    | Decide whether iPhone is in scope. If it is: Apple Developer Program membership, an APNs key uploaded to Firebase, since iOS push fails silently without one, and a decision on iPad support, because the app currently declares tablet support and that would need iPad screenshots. | Client                    | Out of current scope               |
 | B6  | AI recommendations     | The For You feed is built and switched off in production. Turning it on is a percentage value plus a redeploy; tell us when and at what percentage.                                                                                                                                   | Client                    | Decided to defer                   |
-| B7  | Closed testing cohort  | Names and Google accounts for the 12 testers, if your Play account is personal. Only relevant after A1 and A6.                                                                                                                                                                        | Client                    | Not started                        |
+| B7  | Closed testing cohort  | Names and Google accounts for the 12 testers, if your Play account is personal. Only relevant once A6 is settled; A1 decides what the listing sells but no longer holds this up.                                                                                                      | Client                    | Not started                        |
 
 ## C. Already in hand — please do not resend
 
 - **SMS:** MSG91 auth key, sender id, OTP template id, template variable `var1` and country code 91 are all configured on production, and readiness reports SMS as up.
-- **Payments:** the Razorpay key pair and webhook secret are present on production, and readiness reports both payments and payment webhooks as up. What is missing is a real payment plus a real webhook delivery as a test, not a credential. If the keys currently loaded are test keys, beginning `rzp_test_`, tell us and send the live pair.
+- **Payments:** the Razorpay key pair and webhook secret are present on production, and readiness reports both payments and payment webhooks as up. What is missing is a real payment plus a real webhook delivery as a test, not a credential. If the keys currently loaded are test keys, beginning `rzp_test_`, tell us and send the live pair. That holds for a `RAZORPAY` build; in a `NONE` or `PLAY` build payments report `off`, not up, and no key is needed.
 - **Storage and push:** the Cloudflare R2 bucket and credentials, and the Firebase project for push, which readiness also reports as up.
 - **App identity:** the package name and bundle id `com.networth.matrimony` on both platforms, version codes derived per build, and a signed AAB whose certificate has been verified.
 - **Product decisions, all closed:** net-worth bands and prices, GST on top, the 17.70 setup fee, no refunds, two-way visibility, horoscope display only, 18 and above only, and boundary values assigned to the higher band.
 - **Documents we author:** the Privacy Policy and Terms of Service are ours to draft under H1(b). You review them; you do not write them.
-- **Store text:** the app name, short and full description, Data Safety table and content-rating answers are drafted from the code, ready for your approval.
+- **Store text:** the app name, short and full description, Data Safety table and content-rating answers are drafted from the code, ready for your approval. They describe a `RAZORPAY` build: the purchase-history row and the digital-purchases rating answer change if the build submitted is `NONE` or `PLAY`.
 
 ## D. What we are doing meanwhile
 
@@ -53,7 +53,7 @@
 - Draft the Privacy Policy and Terms of Service once the entity details in A8 arrive.
 - Apply the pending database migration that the verification-code budget report depends on.
 - Turn off the demo profiles before any real member sees the product.
-- Run real-device QA of the current build: Razorpay checkout, push delivery, secure-store restore and Android edge-to-edge.
+- Run real-device QA of the current build: checkout through whichever `BILLING_PROVIDER` the build sets, push delivery, secure-store restore and Android edge-to-edge.
 - Keep the admin console's system status page as the single source of truth for which integration is configured.
 
 ## The one thing to answer first

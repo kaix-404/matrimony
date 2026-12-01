@@ -2,7 +2,15 @@
 
 `/health/ready` reports two different kinds of `down`: a repair path that has
 stopped (`reconciliation`, `pushDispatch`, `accountRetention`, `clockGuard`) and a
-provider that was never configured (`email`, `sms`, `push`, `payments`, …). The
+provider that was never configured (`email`, `sms`, `push`, `payments`, …).
+
+There is a third state that is neither: `off`. A provider reports it when the
+build was deliberately made without it — `payments` in a `BILLING_PROVIDER=NONE`
+or `PLAY` build — so "this deployment does not sell" is never read as "somebody
+has not entered a key yet". `off` is never alerted, for the same reason a missing
+credential is not: nothing has stopped, and there is no repair to make.
+
+The
 repair paths cannot fail readiness — a broken timer must not take a working API out
 of rotation — so before this they only ever reached a person who happened to open
 the console. That is the silence the checks were built to end.
@@ -32,9 +40,11 @@ down. The alerted set is fixed in `apps/api/src/health/health-alerts.ts`:
 | `accountRetention` | a purge is past its deadline, or a deletion has no deadline at all |
 
 The provider checks are deliberately **not** alerted. `email: down` today means
-the MSG91 credentials have not been entered; paging every half hour until someone
-signs a contract teaches people to ignore the alert that matters. Those stay on
-the console, where they answer "what is this deployment configured for".
+the MSG91 credentials have not been entered, and `payments: off` means the build
+was asked not to sell; paging every half hour until someone signs a contract, or
+because a free-directory build is a free-directory build, teaches people to
+ignore the alert that matters. Those stay on the console, where they answer
+"what is this deployment configured for".
 
 The payload is names and a timestamp only. The route is public so a prober needs
 no session token, and an unauthenticated caller should not be able to read how many

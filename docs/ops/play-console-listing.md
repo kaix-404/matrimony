@@ -8,17 +8,23 @@ the shared contracts in `packages/shared/src/contracts`, and `apps/mobile/packag
 Anything marked **TODO** needs a decision or a value from the client. Nothing here is invented:
 where the repository has no support address, privacy-policy URL or demo account, the field says so.
 
+**One copy per build.** A `RAZORPAY` build can sell, a `NONE` build sells nothing,
+and a `PLAY` build does not sell until purchase verification exists
+(`docs/ops/billing-provider.md`). The answers below describe the `RAZORPAY`
+build, and every place a `NONE` or `PLAY` build answers differently says so:
+Play's form has to match the build that is uploaded, not the app in general.
+
 ## What the app actually collects
 
-| Source                                         | Data                                                                                                                                                                                                               |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Registration (`auth.tsx`, `register.tsx`)      | Mobile number (login identity), one-time code, chosen net-worth band                                                                                                                                               |
-| Profile (`onboarding.tsx`, `profile-edit.tsx`) | First/last name, gender, date of birth, height, marital status, religion, sub-caste, mother tongue, city/state/district, education, profession, income, family, horoscope, lifestyle, interests, "about me"        |
-| Photos (`photos.tsx`)                          | Profile photographs, uploaded to object storage, moderated before display                                                                                                                                          |
-| Identity (`verification.tsx`)                  | Aadhaar check through Cashfree Secure ID → DigiLocker. Stored: provider reference, last four digits, name and birth year as printed on the ID, consent record. For the manual fallback, the uploaded document copy |
-| Payments (`checkout.tsx`, `setup-fee.tsx`)     | Razorpay order and payment ids, amount, GST, status. No card, UPI or bank credentials ever reach this app or its API                                                                                               |
-| Device (`push.ts`)                             | The device push token only — FCM on Android, APNs on iOS. The API accepts an optional device id but this app never sends one                                                                                       |
-| Safety (`report.tsx`, `blocks.tsx`)            | Reports filed, blocks, shortlists                                                                                                                                                                                  |
+| Source                                         | Data                                                                                                                                                                                                                 |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Registration (`auth.tsx`, `register.tsx`)      | Mobile number (login identity), one-time code, chosen net-worth band                                                                                                                                                 |
+| Profile (`onboarding.tsx`, `profile-edit.tsx`) | First/last name, gender, date of birth, height, marital status, religion, sub-caste, mother tongue, city/state/district, education, profession, income, family, horoscope, lifestyle, interests, "about me"          |
+| Photos (`photos.tsx`)                          | Profile photographs, uploaded to object storage, moderated before display                                                                                                                                            |
+| Identity (`verification.tsx`)                  | Aadhaar check through Cashfree Secure ID → DigiLocker. Stored: provider reference, last four digits, name and birth year as printed on the ID, consent record. For the manual fallback, the uploaded document copy   |
+| Payments (`checkout.tsx`, `setup-fee.tsx`)     | A `RAZORPAY` build only: Razorpay order and payment ids, amount, GST, status. No card, UPI or bank credentials ever reach this app or its API. A `NONE` or `PLAY` build takes no payment, so this row does not apply |
+| Device (`push.ts`)                             | The device push token only — FCM on Android, APNs on iOS. The API accepts an optional device id but this app never sends one                                                                                         |
+| Safety (`report.tsx`, `blocks.tsx`)            | Reports filed, blocks, shortlists                                                                                                                                                                                    |
 
 Not collected, and confirmed absent from the code: device location (no `expo-location`; city and
 state are typed by the member), camera and microphone (no camera capture, no audio APIs), contacts,
@@ -40,21 +46,28 @@ crash-reporting SDKs.
 - Independent security review: **No**
 - Committed to the Play Families policy: **No** — the app is for adults
 
+**Which build these answers describe.** They describe a `RAZORPAY` build, the only
+one that can sell today. With `BILLING_PROVIDER=NONE` nothing is bought, so
+**Financial info → Purchase history** is neither collected nor shared, nothing is
+sent to Razorpay, and the content-rating answer for digital purchases is **no**.
+A `PLAY` build answers the same as `NONE` until purchase verification exists,
+because it refuses every charge. Every other row is identical in all three builds.
+
 **Data types**
 
-| Play data type                              | Collected | Shared | Optional | Purpose                                         | Notes                                                                                                                                                                                                                                                     |
-| ------------------------------------------- | --------- | ------ | -------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Personal info → Name                        | Yes       | No     | No       | App functionality, Account management           | No name is shown to another member before a paid unlock: `HIDDEN_BEFORE_PAYMENT` lists `first_name`, `last_name` and `name`                                                                                                                               |
-| Personal info → Phone number                | Yes       | No     | No       | App functionality, Account management, Security | Login identity, and the contact detail disclosed after an unlock. Codes are texted through MSG91 as a processor; when a message cannot be sent the endpoint fails closed with `503 SMS_UNAVAILABLE` rather than returning a code                          |
-| Personal info → Email                       | Yes       | No     | Yes      | Account management                              | Added and changed from Settings after an emailed code; delivery goes through MSG91 as a processor                                                                                                                                                         |
-| Personal info → Address                     | Yes       | No     | Yes      | App functionality                               | State, district and city as typed by the member; there is no device location collection                                                                                                                                                                   |
-| Personal info → Race and ethnicity          | Yes       | No     | Yes      | App functionality                               | Religion, community and sub-caste, because matching is by community in this market                                                                                                                                                                        |
-| Personal info → Other info                  | Yes       | No     | Yes      | App functionality                               | Date of birth, gender, marital status, height, education, profession, income band, family details, horoscope                                                                                                                                              |
-| Photos and videos → Photos                  | Yes       | No     | Yes      | App functionality                               | Moderated; only approved photos are visible to anyone                                                                                                                                                                                                     |
-| Financial info → Purchase history           | Yes       | Yes    | No       | App functionality                               | Razorpay receives the order, our payment id as the receipt, and order notes carrying the unlocked profile's id and first name. No instrument data reaches us                                                                                              |
-| Government IDs                              | Yes       | Yes    | No       | App functionality, Security, Compliance         | Aadhaar via Cashfree Secure ID / DigiLocker. The full number is never stored; last four digits and the provider reference are. The manual fallback keeps an uploaded copy until the account is erased. Shared with Cashfree as the verification processor |
-| App activity → Other user-generated content | Yes       | No     | Yes      | App functionality, Security                     | Profile text, "about me", reports and blocks used for moderation                                                                                                                                                                                          |
-| Device or other IDs                         | Yes       | Yes    | No       | App functionality                               | FCM registration token on Android, APNs token on iOS; delivery runs through Firebase                                                                                                                                                                      |
+| Play data type                              | Collected       | Shared          | Optional | Purpose                                         | Notes                                                                                                                                                                                                                                                     |
+| ------------------------------------------- | --------------- | --------------- | -------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Personal info → Name                        | Yes             | No              | No       | App functionality, Account management           | No name is shown to another member before a paid unlock: `HIDDEN_BEFORE_PAYMENT` lists `first_name`, `last_name` and `name`                                                                                                                               |
+| Personal info → Phone number                | Yes             | No              | No       | App functionality, Account management, Security | Login identity, and the contact detail disclosed after an unlock. Codes are texted through MSG91 as a processor; when a message cannot be sent the endpoint fails closed with `503 SMS_UNAVAILABLE` rather than returning a code                          |
+| Personal info → Email                       | Yes             | No              | Yes      | Account management                              | Added and changed from Settings after an emailed code; delivery goes through MSG91 as a processor                                                                                                                                                         |
+| Personal info → Address                     | Yes             | No              | Yes      | App functionality                               | State, district and city as typed by the member; there is no device location collection                                                                                                                                                                   |
+| Personal info → Race and ethnicity          | Yes             | No              | Yes      | App functionality                               | Religion, community and sub-caste, because matching is by community in this market                                                                                                                                                                        |
+| Personal info → Other info                  | Yes             | No              | Yes      | App functionality                               | Date of birth, gender, marital status, height, education, profession, income band, family details, horoscope                                                                                                                                              |
+| Photos and videos → Photos                  | Yes             | No              | Yes      | App functionality                               | Moderated; only approved photos are visible to anyone                                                                                                                                                                                                     |
+| Financial info → Purchase history           | `RAZORPAY` only | `RAZORPAY` only | No       | App functionality                               | Razorpay receives the order, our payment id as the receipt, and order notes carrying the unlocked profile's id and first name. No instrument data reaches us. A `NONE` or `PLAY` build buys nothing, so this row is not collected or shared at all        |
+| Government IDs                              | Yes             | Yes             | No       | App functionality, Security, Compliance         | Aadhaar via Cashfree Secure ID / DigiLocker. The full number is never stored; last four digits and the provider reference are. The manual fallback keeps an uploaded copy until the account is erased. Shared with Cashfree as the verification processor |
+| App activity → Other user-generated content | Yes             | No              | Yes      | App functionality, Security                     | Profile text, "about me", reports and blocks used for moderation                                                                                                                                                                                          |
+| Device or other IDs                         | Yes             | Yes             | No       | App functionality                               | FCM registration token on Android, APNs token on iOS; delivery runs through Firebase                                                                                                                                                                      |
 
 **Not declared, because the app does not collect them:** precise or approximate location, financial
 account numbers, health and fitness, messages (there is no in-app chat — no message or conversation
@@ -122,6 +135,14 @@ We are an introduction service. We do not verify income claims or family circums
 not arrange, negotiate or take part in any marriage.
 ```
 
+**Then make the payment paragraph true for the build.** The paragraph above is a
+`RAZORPAY` build's. Neither a `PLAY` build (no purchase verification yet) nor a
+`NONE` build can complete a charge — every unlock attempt fails closed with a
+`503` — so for either replace it with the sentence that is true: _"Profiles and
+photographs are free to browse. Contact details are not disclosed, because this
+build does not sell them."_ Do not promise a price, a checkout or a 24-hour unlock
+anywhere in a listing for those builds, because none of it can happen.
+
 **Category:** Dating (Play's closest match; Lifestyle is the alternative if the client prefers)
 **Tags:** matrimony, marriage, verified profiles, Indian families
 **Contact email:** **TODO** — the repository has no support address (`apps/mobile/src/app/help.tsx`
@@ -135,10 +156,10 @@ two phone screenshots. The adaptive icon assets already exist under `apps/mobile
 ## Content rating questionnaire — expected answers
 
 - User-generated content, sharing of personal information, and a way to report/block: **yes**
-- Digital purchases: **yes** (contact unlocks and the setup fee)
+- Digital purchases: **yes** for a `RAZORPAY` build (contact unlocks and the setup fee); **no** for `NONE` or `PLAY`, which cannot complete a purchase
 - Violence, sexual content, profanity, drugs, gambling, simulated gambling: **no**
 - Shares the user's current location: **no**
-- Allows users to interact or exchange contact details: **yes**, after a paid unlock
+- Allows users to interact or exchange contact details: **yes** in a `RAZORPAY` build, after a paid unlock; **no** in `NONE` or `PLAY`, where no contact is disclosed
 
 ## Before the review
 
@@ -148,5 +169,11 @@ unreviewable and will be rejected under the same rule that applies to any login-
 **TODO** — decide whether the demo account is a production account with waivers or a seeded
 environment.
 
-Also note: the app sells digital access through Razorpay. That is acceptable for internal and
-closed testing, but a production release needs Play Billing or a changed commercial model.
+The payment rule follows the build, not the app. A `RAZORPAY` build sells digital
+access through Razorpay, which is acceptable for internal and closed testing but
+fails Play's payments policy in production. A `PLAY` build does not sell until its
+purchase tokens can be verified server-side. A `NONE` build takes no money and is
+policy-clean, but then no member and no reviewer can reveal a contact, so its
+listing must not be the one above. That choice is A1 in
+`docs/client/launch-checklist-2026-11-30.md`; what each build can actually do is
+in `docs/ops/billing-provider.md`.
