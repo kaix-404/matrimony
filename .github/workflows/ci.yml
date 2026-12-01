@@ -147,6 +147,19 @@ jobs:
           EXPO_PUBLIC_API_BASE_URL: https://matrimony-api-2bmy.onrender.com/api/v1
         run: npx expo export --platform web --output-dir dist
 
+      # Web resolves Node's `util`, so an import that only belongs to a test
+      # bundles fine here and fails later in the Android release build — a
+      # gradle run that takes minutes and reports the error far from its cause.
+      # That is how three colocated `*.test.tsx` files under `src/app` reached
+      # main: expo-router treats every file there as a route. Bundling Android
+      # catches it in the same minute as the push.
+      - name: Bundle the mobile app for Android
+        working-directory: apps/mobile
+        env:
+          NODE_ENV: production
+          EXPO_PUBLIC_API_BASE_URL: https://matrimony-api-2bmy.onrender.com/api/v1
+        run: npx expo export --platform android --output-dir dist-android
+
       # The landing server answers every `/app` and `/api` request, and one
       # malformed request target once ended its process — which surfaced as
       # Render's 502 page on every path until the service restarted. The export

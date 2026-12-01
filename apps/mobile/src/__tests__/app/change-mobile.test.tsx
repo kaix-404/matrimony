@@ -1,9 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { ApiError } from '../lib/api-errors';
-import { mockRequestOtp, resetScreenMocks } from '../testing/screen-mocks';
+import { ApiError } from '../../lib/api-errors';
+import { mockRequestOtp, resetScreenMocks } from '../../testing/screen-mocks';
 // Imported after the mocks above: the helper registers them, and this pulls the
 // screen in behind it.
-import ChangeMobileScreen from './change-mobile';
+import ChangeMobileScreen from '../../app/change-mobile';
 
 /**
  * What the number-change screen says when the code cannot be sent.

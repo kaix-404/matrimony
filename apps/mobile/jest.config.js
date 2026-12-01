@@ -12,7 +12,10 @@
  */
 module.exports = {
   preset: 'jest-expo',
-  // The suites are logic-only and live beside the code they cover, so the
-  // default `src` root discovery and the preset's transform are enough.
+  // The suites live beside the code they cover, except the screen tests: those
+  // sit in `src/__tests__/app` because expo-router treats every file under
+  // `src/app` as a route, which bundled `@testing-library/react-native` — and
+  // through it Node's `util` — into the Android release, failing the build.
+  // The default `src` root discovery and the preset's transform cover both.
   testMatch: ['**/*.test.ts', '**/*.test.tsx'],
 };

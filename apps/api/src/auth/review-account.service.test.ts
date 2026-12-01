@@ -20,7 +20,9 @@ import type { Env } from '../config/env';
  * added later cannot be silently skipped by a passing test.
  */
 
-type Row = Record<string, any>;
+// `unknown`, not `any`: the double stores whatever the service writes, so the
+// columns are read through the assertions below rather than trusted here.
+type Row = Record<string, unknown>;
 
 const REVIEW_MOBILE = '9000000099';
 

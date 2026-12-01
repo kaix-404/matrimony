@@ -1,10 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SMS_UNAVAILABLE_CODE } from '@matrimony/shared';
-import { ApiError } from '../lib/api-errors';
-import { mockRequestOtp, mockRouter, resetScreenMocks } from '../testing/screen-mocks';
+import { ApiError } from '../../lib/api-errors';
+import { mockRequestOtp, mockRouter, resetScreenMocks } from '../../testing/screen-mocks';
 // Imported after the mocks above: the helper registers them, and this pulls the
 // screen in behind it.
-import AuthScreen from './auth';
+import AuthScreen from '../../app/auth';
 
 /**
  * What the sign-in screen says when its code cannot be sent.

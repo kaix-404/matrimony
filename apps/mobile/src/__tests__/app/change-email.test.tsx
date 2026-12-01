@@ -1,9 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { ApiError } from '../lib/api-errors';
-import { mockRequestEmailOtp, resetScreenMocks } from '../testing/screen-mocks';
+import { ApiError } from '../../lib/api-errors';
+import { mockRequestEmailOtp, resetScreenMocks } from '../../testing/screen-mocks';
 // Imported after the mocks above: the helper registers them, and this pulls the
 // screen in behind it.
-import ChangeEmailScreen from './change-email';
+import ChangeEmailScreen from '../../app/change-email';
 
 /**
  * What the email code screen says when the send is refused.
