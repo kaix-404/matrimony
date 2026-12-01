@@ -58,4 +58,4 @@
 
 ## The one thing to answer first
 
-**A1, the payments route.** It decides the screens, the API work and the review notes, and nothing else in the store plan can be finalised until it is settled. A2 and A3 are the other two that stop a real member from completing sign-up today.
+**A1, the payments route.** It still decides what the Play listing sells and what the roadmap promises: Play requires its own billing for digital content, so choosing Play Billing, a free directory or another commercial model changes the store listing and the work that follows it. It no longer blocks the build itself — `BILLING_PROVIDER` selects the checkout provider, so Razorpay, `NONE` and `PLAY` all build and deploy today (see `docs/ops/billing-provider.md`). A2 and A3 are the other two that stop a real member from completing sign-up today.
