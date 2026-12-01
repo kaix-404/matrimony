@@ -89,12 +89,11 @@ instance:
 - **10-second read timeout** — every Razorpay order read is aborted after ten
   seconds, so a provider that accepts the connection and never answers cannot
   hold the sweep: even a full batch ends in under five minutes. A timed-out read
-  is logged as `could not read order order_…: Razorpay order payments read timed
-out after 10 s (order order_…)` and retried on the next sweep.
+  is logged as `could not read order order_…: Razorpay order payments read timed out after 10 s (order order_…)`
+  and retried on the next sweep.
 - **One sweep at a time** — a tick that arrives while the previous sweep is still
-  running is skipped with `[reconcile] previous sweep is still running; skipping
-this one.`, not queued. One line per skipped tick, and the next tick reads the
-  same rows anyway.
+  running is skipped with `[reconcile] previous sweep is still running; skipping this one.`,
+  not queued. One line per skipped tick, and the next tick reads the same rows anyway.
 
 Identity additionally requires a **lapsed consent link**
 (`providerReferenceExpiresAt < now`), because a session the member is still

@@ -138,9 +138,9 @@ not arrange, negotiate or take part in any marriage.
 **Then make the payment paragraph true for the build.** The paragraph above is a
 `RAZORPAY` build's. Neither a `PLAY` build (no purchase verification yet) nor a
 `NONE` build can complete a charge — every unlock attempt fails closed with a
-`503` — so for either replace it with the sentence that is true: _"Profiles and
+`503` — so for either replace it with the sentence that is true: "Profiles and
 photographs are free to browse. Contact details are not disclosed, because this
-build does not sell them."_ Do not promise a price, a checkout or a 24-hour unlock
+build does not sell them." Do not promise a price, a checkout or a 24-hour unlock
 anywhere in a listing for those builds, because none of it can happen.
 
 **Category:** Dating (Play's closest match; Lifestyle is the alternative if the client prefers)

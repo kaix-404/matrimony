@@ -40,6 +40,7 @@ function printHead(title) {
   h3 { font-size: 12px; margin: 14px 0 4px; color: #333; }
   .meta { color: #555; font-size: 10.5px; margin: 0 0 4px; }
   p { margin: 6px 0; }
+  pre.code { background: #f7f7f7; border: 1px solid #e0e0e0; padding: 7px 10px; margin: 8px 0; font-family: Consolas, monospace; font-size: 9.5px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
   table { border-collapse: collapse; width: 100%; margin: 8px 0; }
   th, td { border: 1px solid #d0d0d0; padding: 5px 8px; text-align: left; vertical-align: top; }
   th { background: #f3e7ec; color: #4a1528; font-weight: 600; }
@@ -83,6 +84,24 @@ export function parse(markdown) {
       if (hashes > 3) throw new Error(`Heading level ${hashes} is not styled: ${line}`);
       blocks.push({ type: 'heading', level: hashes, text: line.slice(hashes).trim() });
       i += 1;
+      continue;
+    }
+
+    if (line.startsWith('```')) {
+      // A fenced block is printed as it was written: no inline marks are
+      // interpreted inside it, because its content is quoted material — a store
+      // description, a shell command — and reformatting it would change what a
+      // reader copies out.
+      const language = line.slice(3).trim();
+      const body = [];
+      i += 1;
+      while (i < lines.length && !lines[i].startsWith('```')) {
+        body.push(lines[i]);
+        i += 1;
+      }
+      if (i >= lines.length) throw new Error(`An unclosed \`\`\` fence: ${line}`);
+      i += 1;
+      blocks.push({ type: 'code', language, lines: body });
       continue;
     }
 
@@ -179,6 +198,12 @@ export function renderHtml(blocks, { title }) {
         ].join('\n'),
       );
       counts.row += 1 + block.rows.length;
+    } else if (block.type === 'code') {
+      const escaped = block.lines
+        .map((line) => line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'))
+        .join('\n');
+      const language = block.language ? ` data-language="${inlineHtml(block.language)}"` : '';
+      body.push(`<pre class="code"${language}>${escaped}</pre>`);
     } else if (block.type === 'list') {
       body.push(
         ['<ul>', ...block.items.map((item) => `<li>${inlineHtml(item)}</li>`), '</ul>'].join('\n'),
@@ -236,13 +261,30 @@ function renderTable(block) {
   const columns = block.header.length;
   const gap = '  ';
   const usable = TEXT_WIDTH - gap.length * (columns - 1);
-  const cap = columns <= 2 ? usable : Math.max(12, Math.floor(usable / columns));
+  const minimum = 12;
+  const cap = columns <= 2 ? usable : Math.max(minimum, Math.floor(usable / columns));
   const widths = block.header.map((_, column) => {
     const content = [block.header, ...block.rows]
       .map((row) => inlineText(row[column]).length)
       .concat([block.header[column].length]);
     return Math.min(Math.max(...content), cap);
   });
+  // Natural widths can still add up past the line: two wide columns are each
+  // capped at the whole width, so a table can be twice the page. Shrink the
+  // widest column until the row fits — a wrapped cell is readable, a row running
+  // past the column limit is the failure this was written to prevent.
+  let excess = widths.reduce((total, width) => total + width, 0) - usable;
+  while (excess > 0) {
+    const widest = widths.indexOf(Math.max(...widths));
+    if (widths[widest] <= minimum) break;
+    const take = Math.min(
+      excess,
+      Math.max(1, Math.ceil(excess / columns)),
+      widths[widest] - minimum,
+    );
+    widths[widest] -= take;
+    excess -= take;
+  }
   // Give unused width back to the last column rather than leaving a ragged edge.
   const spent = widths.reduce((total, width) => total + width, 0);
   if (spent < usable && columns > 1) widths[columns - 1] += usable - spent;
@@ -279,6 +321,16 @@ export function renderText(blocks) {
     if (block.type === 'table') {
       blank();
       out.push(...renderTable(block));
+      out.push('');
+      continue;
+    }
+    if (block.type === 'code') {
+      blank();
+      for (const line of block.lines) {
+        for (const wrapped of wrap(line.replace(/\s+$/, ''), TEXT_WIDTH - 2)) {
+          out.push(wrapped === '' ? '' : `  ${wrapped}`);
+        }
+      }
       out.push('');
       continue;
     }
@@ -324,11 +376,23 @@ export function assertNothingLost(markdown, html, text, blocks) {
     }
   }
   const bodyHtml = html.slice(html.indexOf('<body>'));
+  // Fenced blocks are quoted verbatim, so a marker inside one is content, not an
+  // unrendered mark: the prose around them is what has to be clean.
+  const proseHtml = bodyHtml.replace(/<pre[\s\S]*?<\/pre>/g, '');
   if ((bodyHtml.match(/<li>/g) ?? []).length !== items) {
     throw new Error('HTML list items do not match the markdown');
   }
+  const fences = (markdown.match(/^```/gm) ?? []).length;
+  if (fences % 2 !== 0)
+    throw new Error(`An unclosed \`\`\` fence: ${fences} fences in the markdown`);
+  if ((bodyHtml.match(/<pre class="code"/g) ?? []).length !== fences / 2) {
+    throw new Error(
+      `HTML code blocks: rendered ${(bodyHtml.match(/<pre class="code"/g) ?? []).length}, markdown has ${fences / 2}`,
+    );
+  }
+  if (bodyHtml.includes('```')) throw new Error('Unrendered ``` fence left in the HTML');
   for (const marker of ['**', '`']) {
-    if (bodyHtml.includes(marker)) throw new Error(`Unrendered ${marker} marker left in the HTML`);
+    if (proseHtml.includes(marker)) throw new Error(`Unrendered ${marker} marker left in the HTML`);
   }
   if (bodyHtml.split('<ul>').length !== bodyHtml.split('</ul>').length) {
     throw new Error('Unbalanced list tags');
@@ -347,6 +411,7 @@ export function assertNothingLost(markdown, html, text, blocks) {
   if (text.includes('**') || text.includes('`')) {
     throw new Error('Unrendered inline marker left in the text copy');
   }
+  if (text.includes('```')) throw new Error('Unrendered ``` fence left in the text copy');
   const overlong = text
     .split('\n')
     .map((line, index) => ({ line, number: index + 1 }))
