@@ -71,6 +71,20 @@ screen; the band rows then open every band anyway.
 
 ## 3. Prove it
 
+First, before anything below: from a checkout with the production `DATABASE_URL`
+exported (the script reads the root `.env` otherwise), with the same
+`REVIEW_ACCOUNT_MOBILES` and `REVIEW_ACCOUNT_CODE` the service runs with, run
+
+```bash
+npm run review:readiness
+```
+
+It is read-only, so it is safe to repeat. Green means both settings are set,
+every band the reviewer can see has a current price, and each band has at least
+one approved, fee-paid profile that discovery would actually return. Anything red
+exits non-zero and names the band and which half is missing. Run it again after
+rotating the code, after publishing a price, and the morning of submission.
+
 1. Redeploy, then request a code for the reviewer number and verify it with
    `REVIEW_ACCOUNT_CODE`. Expected: `{ verified: true, registration_required: true }`
    for a fresh number, or `tokens` if the account exists.
