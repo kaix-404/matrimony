@@ -42,6 +42,8 @@ async function build(
     identity?: boolean;
     payments?: boolean;
     paymentWebhooks?: boolean;
+    billingProvider?: 'RAZORPAY' | 'PLAY' | 'NONE';
+    billingDisabledReason?: string;
     reconciliation?: Partial<ReconciliationStatus>;
     pushBacklog?: Partial<PushBacklog> | null;
     accountRetention?: Partial<AccountRetentionReport> | null;
@@ -81,6 +83,8 @@ async function build(
         useValue: {
           configured: options.payments ?? false,
           webhookConfigured: options.paymentWebhooks ?? false,
+          provider: options.billingProvider ?? 'RAZORPAY',
+          disabledReason: options.billingDisabledReason ?? null,
         },
       },
       {
@@ -450,6 +454,40 @@ describe('HealthController (section 46 readiness)', () => {
     const report = await controller.ready();
     expect(report.checks.payments).toBe('up');
     expect(report.checks.paymentWebhooks).toBe('down');
+  });
+
+  it('reports a build that does not sell as off, not as awaiting credentials', async () => {
+    const controller = await build({
+      payments: false,
+      paymentWebhooks: false,
+      billingProvider: 'NONE',
+      billingDisabledReason: 'Checkout is switched off in this build (BILLING_PROVIDER=NONE).',
+    }).then((ref) => ref.get(HealthController));
+
+    const report = await controller.ready();
+
+    // Razorpay keys absent and checkout switched off are both `down`-ish to a
+    // boolean, and only one of them is a credential somebody can go and get.
+    expect(report.checks.payments).toBe('off');
+    expect(report.checks.paymentWebhooks).toBe('off');
+    expect(report.checkout).toEqual({
+      provider: 'NONE',
+      disabledReason: 'Checkout is switched off in this build (BILLING_PROVIDER=NONE).',
+    });
+    // `off` is not a failure: the API is ready to serve, it just cannot charge.
+    expect(report.status).toBe('ok');
+  });
+
+  it('keeps a Razorpay build with no keys at down, so the missing key stays visible', async () => {
+    const controller = await build({ payments: false, paymentWebhooks: false }).then((ref) =>
+      ref.get(HealthController),
+    );
+
+    const report = await controller.ready();
+
+    expect(report.checks.payments).toBe('down');
+    expect(report.checks.paymentWebhooks).toBe('down');
+    expect(report.checkout.disabledReason).toBeNull();
   });
 
   it('stays ready when no delivery provider is configured', async () => {

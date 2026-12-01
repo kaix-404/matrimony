@@ -16,7 +16,8 @@
  *
  * The provider checks are therefore deliberately absent. Everything listed here
  * means something stopped that used to work, or never started when it should
- * have.
+ * have. `off` is absent for the same reason: a build that does not sell
+ * (BILLING_PROVIDER=NONE or PLAY) is a product state, not a fault.
  */
 export const ALERTED_CHECKS = [
   'database',
@@ -55,7 +56,7 @@ export interface HealthAlertReport {
  * reason nobody trusts the alerts. Absence is skew, not failure.
  */
 export function buildAlertReport(
-  checks: Record<string, 'up' | 'down'>,
+  checks: Record<string, 'up' | 'down' | 'off'>,
   checkedAt: string,
 ): HealthAlertReport {
   const down = ALERTED_CHECKS.filter((check) => checks[check] === 'down');

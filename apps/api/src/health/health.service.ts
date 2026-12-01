@@ -9,7 +9,14 @@ import { VerificationGateway } from '../verification/verification.gateway';
 import { SmsGateway } from '../sms/sms.gateway';
 import { EmailGateway } from '../email/email.gateway';
 import { PushGateway } from '../push/push.gateway';
-import { PaymentGateway } from '../payments/payment.gateway';
+// `PaymentGateway` is a value import on purpose: it is the injection token Nest
+// resolves the constructor parameter against, so importing it as a type erases
+// the token and the whole graph fails to build.
+import {
+  isCheckoutDisabled,
+  PaymentGateway,
+  type BillingProviderId,
+} from '../payments/payment.gateway';
 import { FeatureFlagsService } from '../common/features/feature-flags.service';
 import {
   ReconciliationStatusService,
@@ -83,7 +90,18 @@ export interface HealthReport {
   /** Server time, ISO-8601 UTC. Clients must never use their own clock for expiry. */
   serverTime: string;
   uptimeSeconds: number;
-  checks: Record<string, 'up' | 'down'>;
+  /**
+   * `off` is not a failure: it means the build does not do this at all — a
+   * checkout provider of NONE or PLAY, which are builds that cannot charge
+   * rather than deployments waiting for a key.
+   */
+  checks: Record<string, 'up' | 'down' | 'off'>;
+  /**
+   * Which checkout provider this build runs, and why checkout is off when it
+   * is. Paired with `checks.payments: 'off'` so "payments down" is never read
+   * as a missing credential when the truth is that the build does not sell.
+   */
+  checkout: { provider: BillingProviderId; disabledReason: string | null };
   /** Whether the clock drift check is still being taken, and what it last saw. */
   clockGuard: ClockGuardReport;
   /**
@@ -259,8 +277,12 @@ export class HealthService {
         // key pair means checkout cannot start, while no webhook secret means a
         // charge can succeed and never be confirmed. Reporting one boolean would
         // call a deployment that takes money and grants nothing "configured".
-        payments: this.payments.configured ? 'up' : 'down',
-        paymentWebhooks: this.payments.webhookConfigured ? 'up' : 'down',
+        //
+        // A build with BILLING_PROVIDER=NONE or PLAY answers `off` for both:
+        // there is no credential to wait for, and "awaiting credentials" would
+        // send an operator looking for a key that would change nothing.
+        payments: this.checkoutCheck(this.payments.configured),
+        paymentWebhooks: this.checkoutCheck(this.payments.webhookConfigured),
         // Whether the sweeper is working, as opposed to whether it exists.
         // `reconciliation` above carries the counts and the last error.
         reconciliation: reconciliationUp ? 'up' : 'down',
@@ -272,6 +294,10 @@ export class HealthService {
         // as accounts ageing past `purgeAfter`, which no other surface reports.
         accountRetention: retentionUp ? 'up' : 'down',
       },
+      checkout: {
+        provider: this.payments.provider ?? 'RAZORPAY',
+        disabledReason: this.payments.disabledReason ?? null,
+      },
       clockGuard,
       reconciliation,
       pushBacklog,
@@ -279,6 +305,18 @@ export class HealthService {
       otpBudget,
       flags: { aiRecommendations: this.flags.describe('aiRecommendations') },
     };
+  }
+
+  /**
+   * `up`, `down` or `off` for one half of checkout.
+   *
+   * `off` wins over both others when the build does not sell at all: reporting a
+   * key-less Razorpay build as `down` and a NONE build as `down` makes the two
+   * indistinguishable, and one of them is nobody's fault to fix.
+   */
+  private checkoutCheck(ready: boolean): 'up' | 'down' | 'off' {
+    if (isCheckoutDisabled(this.payments)) return 'off';
+    return ready ? 'up' : 'down';
   }
 
   /**

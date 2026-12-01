@@ -3,7 +3,7 @@ import { VerificationGateway } from '../verification/verification.gateway';
 import { SmsGateway } from '../sms/sms.gateway';
 import { EmailGateway } from '../email/email.gateway';
 import { PushGateway } from '../push/push.gateway';
-import { PaymentGateway } from '../payments/payment.gateway';
+import { isCheckoutDisabled, PaymentGateway } from '../payments/payment.gateway';
 import { FeatureFlagsService } from '../common/features/feature-flags.service';
 
 /** Which integrations are switched on, as the gateways themselves see it. */
@@ -17,6 +17,18 @@ export interface ProviderReadiness {
   paymentWebhooks: boolean;
 }
 
+/**
+ * A build that does not sell, and why.
+ *
+ * BILLING_PROVIDER=NONE is a free directory; PLAY is Play Billing before its
+ * purchase verification exists. Neither is waiting for a credential, so neither
+ * belongs in a list of credentials.
+ */
+export interface CheckoutOffState {
+  provider: string;
+  reason: string;
+}
+
 const PROVIDERS: { name: string; key: keyof ProviderReadiness }[] = [
   { name: 'identity verification', key: 'identityVerification' },
   { name: 'sms', key: 'sms' },
@@ -26,6 +38,9 @@ const PROVIDERS: { name: string; key: keyof ProviderReadiness }[] = [
   { name: 'payment webhooks', key: 'paymentWebhooks' },
 ];
 
+/** The two entries that describe selling something, in either half. */
+const PAYMENT_KEYS: (keyof ProviderReadiness)[] = ['payments', 'paymentWebhooks'];
+
 /**
  * One line naming the providers that are on and the ones still waiting on keys.
  *
@@ -33,18 +48,40 @@ const PROVIDERS: { name: string; key: keyof ProviderReadiness }[] = [
  * log output. The two lists are printed as names rather than as flags because
  * this line is read by a person looking at a deploy log, usually while asking
  * "did the client's credentials go in?".
+ *
+ * `checkoutOff` is the answer to a different question, and getting it wrong is
+ * what this parameter exists to prevent: a build whose provider is NONE or PLAY
+ * has no payments credential to wait for, so listing payments as awaiting one
+ * sends the reader looking for a key that would change nothing.
  */
-export function describeProviderReadiness(readiness: ProviderReadiness): string {
-  const configured = PROVIDERS.filter(({ key }) => readiness[key]).map(({ name }) => name);
-  const awaiting = PROVIDERS.filter(({ key }) => !readiness[key]).map(({ name }) => name);
+export function describeProviderReadiness(
+  readiness: ProviderReadiness,
+  checkoutOff: CheckoutOffState | null = null,
+): string {
+  const providers = checkoutOff
+    ? PROVIDERS.filter(({ key }) => !PAYMENT_KEYS.includes(key))
+    : PROVIDERS;
+  const configured = providers.filter(({ key }) => readiness[key]).map(({ name }) => name);
+  const awaiting = providers.filter(({ key }) => !readiness[key]).map(({ name }) => name);
 
+  const parts: string[] = [];
   if (awaiting.length === 0) {
-    return `Providers all configured: ${configured.join(', ')}.`;
+    parts.push(`Providers all configured: ${configured.join(', ')}.`);
+  } else if (configured.length === 0) {
+    parts.push(`Providers awaiting credentials: ${awaiting.join(', ')}.`);
+  } else {
+    parts.push(
+      `Providers configured: ${configured.join(', ')}. Awaiting credentials: ${awaiting.join(', ')}.`,
+    );
   }
-  if (configured.length === 0) {
-    return `Providers awaiting credentials: ${awaiting.join(', ')}.`;
+
+  if (checkoutOff) {
+    parts.push(
+      `Checkout switched off (BILLING_PROVIDER=${checkoutOff.provider}): ${checkoutOff.reason}`,
+    );
   }
-  return `Providers configured: ${configured.join(', ')}. Awaiting credentials: ${awaiting.join(', ')}.`;
+
+  return parts.join(' ');
 }
 
 /**
@@ -75,15 +112,27 @@ export class ProviderReadinessReporter implements OnApplicationBootstrap {
 
   onApplicationBootstrap(): void {
     this.logger.log(
-      describeProviderReadiness({
-        identityVerification: this.verification.configured,
-        sms: this.sms.configured,
-        email: this.email.configured,
-        push: this.push.configured,
-        payments: this.payments.configured,
-        paymentWebhooks: this.payments.webhookConfigured,
-      }),
+      describeProviderReadiness(
+        {
+          identityVerification: this.verification.configured,
+          sms: this.sms.configured,
+          email: this.email.configured,
+          push: this.push.configured,
+          payments: this.payments.configured,
+          paymentWebhooks: this.payments.webhookConfigured,
+        },
+        this.checkoutOff(),
+      ),
     );
     this.logger.log(`Feature flags: recommendations ${this.flags.describe('aiRecommendations')}.`);
+  }
+
+  /** The provider that does not sell, or null for one that does. */
+  private checkoutOff(): CheckoutOffState | null {
+    if (!isCheckoutDisabled(this.payments)) return null;
+    return {
+      provider: this.payments.provider,
+      reason: this.payments.disabledReason ?? 'checkout is disabled in this build.',
+    };
   }
 }

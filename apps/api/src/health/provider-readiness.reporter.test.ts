@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import {
   describeProviderReadiness,
   ProviderReadinessReporter,
+  type CheckoutOffState,
 } from './provider-readiness.reporter';
 import { FeatureFlagsService } from '../common/features/feature-flags.service';
 import type { Env } from '../config/env';
@@ -9,7 +10,7 @@ import type { VerificationGateway } from '../verification/verification.gateway';
 import type { SmsGateway } from '../sms/sms.gateway';
 import type { EmailGateway } from '../email/email.gateway';
 import type { PushGateway } from '../push/push.gateway';
-import type { PaymentGateway } from '../payments/payment.gateway';
+import type { BillingProviderId, PaymentGateway } from '../payments/payment.gateway';
 
 /**
  * The boot lines are how a deploy is checked after the fact, so they have to name
@@ -17,6 +18,10 @@ import type { PaymentGateway } from '../payments/payment.gateway';
  * decode — and they have to say it about the flags too, because a flag claimed in
  * a status report but absent from the deployment is exactly the confusion this
  * exists to prevent.
+ *
+ * They also have to keep a build that does not sell apart from one waiting on a
+ * key: BILLING_PROVIDER=NONE and PLAY are the first, and calling them "awaiting
+ * credentials" is the misreading this suite pins.
  */
 function flagService(value: boolean | number): FeatureFlagsService {
   return new FeatureFlagsService({ FEATURE_AI_RECOMMENDATIONS: value } as unknown as Env);
@@ -29,6 +34,9 @@ interface GatewayState {
   push: boolean;
   payments: boolean;
   paymentWebhooks: boolean;
+  /** When set, the build runs a provider that cannot charge. */
+  disabledReason?: string;
+  provider?: BillingProviderId;
 }
 
 function makeReporter(state: GatewayState, flags: FeatureFlagsService): ProviderReadinessReporter {
@@ -37,7 +45,12 @@ function makeReporter(state: GatewayState, flags: FeatureFlagsService): Provider
     { configured: state.sms } as SmsGateway,
     { configured: state.email } as EmailGateway,
     { configured: state.push } as PushGateway,
-    { configured: state.payments, webhookConfigured: state.paymentWebhooks } as PaymentGateway,
+    {
+      configured: state.payments,
+      webhookConfigured: state.paymentWebhooks,
+      provider: state.provider ?? 'RAZORPAY',
+      disabledReason: state.disabledReason ?? null,
+    } as PaymentGateway,
     flags,
   );
 }
@@ -87,6 +100,34 @@ describe('describeProviderReadiness', () => {
       'Providers awaiting credentials: identity verification, sms, email, push, payments, payment webhooks.',
     );
   });
+
+  it('never files payments under awaiting credentials in a build that does not sell', () => {
+    const off: CheckoutOffState = {
+      provider: 'NONE',
+      reason: 'Checkout is switched off in this build (BILLING_PROVIDER=NONE).',
+    };
+
+    const line = describeProviderReadiness(ALL_OFF, off);
+
+    expect(line).not.toContain('payments');
+    expect(line).toBe(
+      'Providers awaiting credentials: identity verification, sms, email, push. ' +
+        'Checkout switched off (BILLING_PROVIDER=NONE): Checkout is switched off in this build (BILLING_PROVIDER=NONE).',
+    );
+  });
+
+  it('names the provider and its reason when everything else is configured', () => {
+    const off: CheckoutOffState = {
+      provider: 'PLAY',
+      reason:
+        'Play Billing is selected but server-side purchase verification is not implemented yet.',
+    };
+
+    expect(describeProviderReadiness(ALL_ON, off)).toBe(
+      'Providers all configured: identity verification, sms, email, push. ' +
+        'Checkout switched off (BILLING_PROVIDER=PLAY): Play Billing is selected but server-side purchase verification is not implemented yet.',
+    );
+  });
 });
 
 describe('ProviderReadinessReporter', () => {
@@ -111,6 +152,31 @@ describe('ProviderReadinessReporter', () => {
       'Providers configured: identity verification, push. Awaiting credentials: sms, email, payments, payment webhooks.',
     );
     expect(log).toHaveBeenNthCalledWith(2, 'Feature flags: recommendations off.');
+    log.mockRestore();
+  });
+
+  it('reads the gateway, so a disabled build is reported as switched off at boot', () => {
+    const log = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+
+    makeReporter(
+      {
+        identityVerification: true,
+        sms: true,
+        email: false,
+        push: true,
+        payments: false,
+        paymentWebhooks: false,
+        provider: 'NONE',
+        disabledReason: 'Checkout is switched off in this build (BILLING_PROVIDER=NONE).',
+      },
+      flagService(false),
+    ).onApplicationBootstrap();
+
+    const line = log.mock.calls[0]?.[0] as string;
+    expect(line).toContain('Awaiting credentials: email.');
+    expect(line).toContain('Checkout switched off (BILLING_PROVIDER=NONE)');
+    // The one thing it must not say: that payments is waiting for a key.
+    expect(line).not.toContain('payments');
     log.mockRestore();
   });
 

@@ -105,6 +105,17 @@ export const GATEWAY_EVENTS = {
  */
 export type BillingProviderId = 'RAZORPAY' | 'PLAY' | 'NONE';
 
+/**
+ * Whether checkout is switched off by the build itself.
+ *
+ * A gateway built by hand in a test or a boot helper may not carry the field at
+ * all, so it is read defensively: an absent reason is "can charge", never "off".
+ */
+export function isCheckoutDisabled(gateway: PaymentGateway): boolean {
+  const reason = gateway.disabledReason;
+  return typeof reason === 'string' && reason.trim() !== '';
+}
+
 export abstract class PaymentGateway {
   /**
    * The provider this instance is.

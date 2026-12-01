@@ -59,7 +59,12 @@ interface HealthReport {
   otpBudget?: OtpBudgetDay | null;
   serverTime: string;
   uptimeSeconds: number;
-  checks: Record<string, 'up' | 'down'>;
+  /**
+   * `off` is a build that does not do this at all — BILLING_PROVIDER=NONE or
+   * PLAY — which is not a deployment waiting for a credential.
+   */
+  checks: Record<string, 'up' | 'down' | 'off'>;
+  checkout: { provider: 'RAZORPAY' | 'PLAY' | 'NONE'; disabledReason: string | null };
   flags: Record<string, string>;
 }
 
@@ -175,16 +180,27 @@ export default async function StatusPage() {
               </thead>
               <tbody>
                 {INTEGRATIONS.map((integration) => {
-                  const on = report?.checks[integration.key] === 'up';
+                  const state = report?.checks[integration.key];
+                  const on = state === 'up';
+                  // A build that does not sell is neither configured nor
+                  // waiting for a key, and telling an operator the latter sends
+                  // them to the dashboard for a value that does not exist.
+                  const off = state === 'off';
                   return (
                     <tr key={integration.key}>
                       <td>{integration.label}</td>
                       <td>
                         <span className={`pill ${on ? 'done' : 'wip'}`}>
-                          {on ? 'Configured' : 'Awaiting credentials'}
+                          {on ? 'Configured' : off ? 'Switched off' : 'Awaiting credentials'}
                         </span>
                       </td>
-                      <td>{on ? '-' : integration.consequence}</td>
+                      <td>
+                        {on
+                          ? '-'
+                          : off
+                            ? `not sold in this build (BILLING_PROVIDER=${report?.checkout.provider ?? '?'})`
+                            : integration.consequence}
+                      </td>
                     </tr>
                   );
                 })}
