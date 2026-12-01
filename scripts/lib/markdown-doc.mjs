@@ -3,7 +3,8 @@
  *
  * Lifted out of `build-status-report.mjs` when a second document needed the same
  * treatment. The subset is deliberately small and enforced: headings, paragraphs,
- * bullet lists, tables and the two inline marks. Anything else fails the build
+ * bullet lists, tables, fenced blocks and the inline marks (code, bold, italic).
+ * Anything else fails the build
  * instead of shipping literal `**bold**` markers to a reader, and there is one
  * parser so two documents cannot disagree about what a table is.
  *
@@ -63,7 +64,7 @@ const isBlockStart = (line) => /^(#|\||- )/.test(line);
 /**
  * Turns the markdown into blocks of plain text.
  *
- * Inline marks (`code`, **bold**) are left in place here and handled per
+ * Inline marks (`code`, **bold**, _italic_) are left in place here and handled per
  * renderer: HTML turns them into tags, text strips them. Parsing twice instead
  * would be two chances to disagree about what the document says.
  */
@@ -167,33 +168,99 @@ export function parse(markdown) {
 }
 
 /**
- * Emphasis the subset cannot print.
+ * The emphasis patterns the renderer understands: `_text_` and `*text*`.
  *
- * The renderer understands `code` and **bold**; `_italic_` and *italic* would
- * come out with their markers intact, which is markup shipped to a reader. They
- * are reported rather than silently printed. An underscore inside a word
- * (`BILLING_PROVIDER`) and the asterisks in a glob (`*.jks`) are not emphasis
- * and are left alone, as are anything inside a code span or a fenced block.
+ * A marker has to sit at a word boundary, and the content may not begin or end
+ * with a space. That is what keeps an underscore inside an identifier
+ * (`BILLING_PROVIDER`) and the asterisks in a glob (`*.jks`) out of this: they
+ * are content, not emphasis. Single markers only, because the bold pass consumes
+ * `**` first.
  */
-export function literalEmphasis(markdown) {
+const EMPHASIS = [
+  /(?<![\w*])\*(?!\s)([^*\n]+?)(?<!\s)\*(?![\w*])/g,
+  /(?<![\w_])_(?!\s)([^_\n]+?)(?<!\s)_(?![\w_])/g,
+];
+
+/**
+ * Every emphasis pair the renderer should convert, counted on the markdown.
+ *
+ * Code spans and fenced blocks are removed first, because they are reproduced
+ * verbatim and a marker inside one is a literal character. Bold is unwrapped
+ * rather than dropped, so an italic nested in bold is still counted.
+ */
+export function emphasisPairs(markdown) {
   const prose = markdown
     .replace(/^```[\s\S]*?^```/gm, ' ')
     .replace(/`[^`\n]*`/g, ' ')
-    .replace(/\*\*[^*\n]+\*\*/g, ' ');
-  return [
-    ...prose.matchAll(/(?<![\w*])\*(?!\*)([^*\n]+?)\*(?![\w*])/g),
-    ...prose.matchAll(/(?<![\w_])_(?!_)([^_\n]+?)_(?![\w_])/g),
-  ]
-    .map((match) => match[0])
-    .filter((marker) => /[A-Za-z]/.test(marker));
+    .replace(/\*\*(?!\s)([^*\n]+?)(?<!\s)\*\*/g, ' $1 ');
+  return EMPHASIS.flatMap((pattern) => [...prose.matchAll(pattern)].map((match) => match[0]));
 }
 
-/** Escapes HTML, then applies the two inline marks these documents use. */
+/**
+ * A marker left without its partner, which would print as itself.
+ *
+ * An underscore touching a letter on one side only, or an asterisk touching
+ * one, is the signature of emphasis whose second marker is somewhere the
+ * renderer cannot reach — the next block, the next cell. An underscore between
+ * two letters is an identifier (`BILLING_PROVIDER`), an asterisk before a dot is
+ * a glob (`*.jks`), and `**` is bold: none of those are reported.
+ */
+const UNPAIRED = [
+  /(?<![\w*])\*(?=[A-Za-z])/g,
+  /(?<=[A-Za-z])\*(?![\w*])/g,
+  /(?<![\w_])_(?=[A-Za-z])/g,
+  /(?<=[A-Za-z])_(?![\w_])/g,
+];
+
+export function unpairedEmphasis(text) {
+  // Pairs are unwrapped first: their markers are about to become tags, so only
+  // what is left after that is a marker without a partner.
+  const bare = text
+    .replace(/`[^`\n]*`/g, ' ')
+    .replace(/\*\*(?!\s)([^*\n]+?)(?<!\s)\*\*/g, '$1')
+    .replace(EMPHASIS[0], '$1')
+    .replace(EMPHASIS[1], '$1');
+  return UNPAIRED.flatMap((pattern) => [...bare.matchAll(pattern)].map((match) => match[0]));
+}
+
+const escapeHtml = (text) =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** Bold first, so an italic nested inside it is converted within the tag. */
+const marksIn = (html) =>
+  html
+    .replace(/\*\*(?!\s)([^*\n]+?)(?<!\s)\*\*/g, '<strong>$1</strong>')
+    .replace(EMPHASIS[0], '<em>$1</em>')
+    .replace(EMPHASIS[1], '<em>$1</em>');
+
+/** Drops the markers a reader never sees, in the same order as `marksIn`. */
+const stripMarks = (text) =>
+  text
+    .replace(/\*\*(?!\s)([^*\n]+?)(?<!\s)\*\*/g, '$1')
+    .replace(EMPHASIS[0], '$1')
+    .replace(EMPHASIS[1], '$1');
+
+/**
+ * Hides code spans behind placeholders, so a marker inside one is never a mark
+ * and bold can still match across one: `**the `key` field**` is one bold run.
+ */
+function maskCode(text, codes) {
+  return text.replace(/`([^`]+)`/g, (_, inner) => {
+    codes.push(inner);
+    return `\u0000${codes.length - 1}\u0000`;
+  });
+}
+
+const CODE_PLACEHOLDER = /\u0000(\d+)\u0000/g;
+
+/** Escapes HTML, then applies the inline marks these documents use. */
 function inlineHtml(text) {
-  const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  return escaped
-    .replace(/`([^`]+)`/g, '<code>$1</code>')
-    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  const codes = [];
+  const masked = escapeHtml(maskCode(text, codes));
+  return marksIn(masked).replace(
+    CODE_PLACEHOLDER,
+    (_, index) => `<code>${escapeHtml(codes[Number(index)])}</code>`,
+  );
 }
 
 export function renderHtml(blocks, { title }) {
@@ -242,8 +309,10 @@ export function renderHtml(blocks, { title }) {
 }
 
 /** Drops the inline marks that only mean something to a renderer. */
-function inlineText(text) {
-  return text.replace(/`([^`]+)`/g, '$1').replace(/\*\*([^*]+)\*\*/g, '$1');
+export function inlineText(text) {
+  const codes = [];
+  const masked = maskCode(text, codes);
+  return stripMarks(masked).replace(CODE_PLACEHOLDER, (_, index) => codes[Number(index)]);
 }
 
 /** Greedy word wrap; a word longer than the column is split rather than allowed to run on. */
@@ -413,15 +482,51 @@ export function assertNothingLost(markdown, html, text, blocks) {
     );
   }
   if (bodyHtml.includes('```')) throw new Error('Unrendered ``` fence left in the HTML');
-  for (const marker of ['**', '`']) {
-    if (proseHtml.includes(marker)) throw new Error(`Unrendered ${marker} marker left in the HTML`);
+  // Not a blanket scan for `**`: a glob such as `docs/**/*.md` is text, and
+  // banning it would fail a document that prints correctly. A bold pair that
+  // did not become a tag is what has to be reported.
+  if (proseHtml.includes('`')) throw new Error('Unrendered ` marker left in the HTML');
+  const boldLeft = proseHtml.match(/\*\*(?!\s)[^*\n]+?(?<!\s)\*\*/);
+  if (boldLeft) {
+    throw new Error(`Unrendered ** pair left in the HTML: ${boldLeft[0].slice(0, 40)}`);
   }
-  const emphasis = literalEmphasis(markdown);
-  if (emphasis.length > 0) {
+  // Every emphasis pair has to have become a tag, and none may survive as itself.
+  // The count is taken per block, on the text the renderer is handed: a paragraph
+  // is wrapped in the source and joined before it is printed, so counting the raw
+  // markdown would miss exactly those pairs.
+  const pairs = blocks.reduce((total, block) => {
+    if (block.type === 'code') return total;
+    const texts =
+      block.type === 'table'
+        ? [block.header, ...block.rows].flat()
+        : block.type === 'list'
+          ? block.items
+          : [block.text];
+    return total + texts.reduce((count, text) => count + emphasisPairs(text).length, 0);
+  }, 0);
+  const rendered = (proseHtml.match(/<em>/g) ?? []).length;
+  const survived = emphasisPairs(proseHtml);
+  const unpaired = blocks.flatMap((block) => {
+    if (block.type === 'code') return [];
+    const texts =
+      block.type === 'table'
+        ? [block.header, ...block.rows].flat()
+        : block.type === 'list'
+          ? block.items
+          : [block.text];
+    return texts.flatMap((text) => unpairedEmphasis(text));
+  });
+  if (rendered !== pairs || survived.length > 0) {
     throw new Error(
-      `Italic emphasis is not in the subset and would print literally: ${emphasis
-        .slice(0, 3)
-        .join(', ')}${emphasis.length > 3 ? `, and ${emphasis.length - 3} more` : ''}`,
+      `Emphasis did not render: the HTML has ${rendered} <em> for ${pairs} pair(s) in the markdown` +
+        (survived.length > 0
+          ? `, and ${survived.length} pair(s) survived: ${survived.slice(0, 3).join(', ')}`
+          : ''),
+    );
+  }
+  if (unpaired.length > 0) {
+    throw new Error(
+      `A marker has no partner and would print as itself: ${unpaired.slice(0, 3).join(', ')}`,
     );
   }
   if (bodyHtml.split('<ul>').length !== bodyHtml.split('</ul>').length) {
@@ -438,8 +543,11 @@ export function assertNothingLost(markdown, html, text, blocks) {
       block.level === 3 ? inlineText(block.text) : inlineText(block.text).toUpperCase();
     if (!text.includes(expected)) throw new Error(`The text copy is missing "${expected}"`);
   }
-  if (text.includes('**') || text.includes('`')) {
-    throw new Error('Unrendered inline marker left in the text copy');
+  // The same pair-shaped test as the HTML: a glob in the prose is not a mark.
+  if (text.includes('`')) throw new Error('Unrendered ` marker left in the text copy');
+  const boldInText = text.match(/\*\*(?!\s)[^*\n]+?(?<!\s)\*\*/);
+  if (boldInText) {
+    throw new Error(`Unrendered ** pair left in the text copy: ${boldInText[0].slice(0, 40)}`);
   }
   if (text.includes('```')) throw new Error('Unrendered ``` fence left in the text copy');
   const overlong = text

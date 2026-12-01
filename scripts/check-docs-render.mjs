@@ -21,7 +21,13 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { assertNothingLost, parse, renderHtml, renderText } from './lib/markdown-doc.mjs';
+import {
+  assertNothingLost,
+  inlineText,
+  parse,
+  renderHtml,
+  renderText,
+} from './lib/markdown-doc.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const docsRoot = join(root, 'docs');
@@ -35,9 +41,6 @@ function markdownFiles(directory) {
     })
     .sort();
 }
-
-/** Drops the inline marks a renderer consumes, so cells can be compared with text. */
-const plain = (text) => text.replace(/`([^`]+)`/g, '$1').replace(/\*\*([^*]+)\*\*/g, '$1');
 
 const unescapeHtml = (text) =>
   text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
@@ -83,7 +86,7 @@ function checkOne(path) {
   const visible = collapse(htmlText(html));
   for (const table of blocks.filter((each) => each.type === 'table')) {
     for (const cell of [table.header, ...table.rows].flat()) {
-      if (!visible.includes(collapse(plain(cell)))) {
+      if (!visible.includes(collapse(inlineText(cell)))) {
         problems.push(`a table cell is missing from the HTML: "${cell.slice(0, 60)}"`);
         break;
       }

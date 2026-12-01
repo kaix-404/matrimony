@@ -182,7 +182,7 @@ Built:
   who complained.
 - `IDENTITY_VERIFIED` and `IDENTITY_VERIFICATION_FAILED`, written when a
   DigiLocker webhook moves a check to a new outcome. Announcing is keyed on the
-  status before the update, so a replayed delivery says nothing twice, and the
+  status _before_ the update, so a replayed delivery says nothing twice, and the
   failure notice does not repeat the vendor's reason string — it is a message
   about a document, and the member's next step is the same whatever it says.
 - `PAYMENT_SUCCESSFUL` and `SETUP_FEE_PAID`, both written after the payment
