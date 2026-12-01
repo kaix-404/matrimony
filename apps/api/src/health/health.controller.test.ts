@@ -461,7 +461,7 @@ describe('HealthController (section 46 readiness)', () => {
       payments: false,
       paymentWebhooks: false,
       billingProvider: 'NONE',
-      billingDisabledReason: 'Checkout is switched off in this build (BILLING_PROVIDER=NONE).',
+      billingDisabledReason: 'Nothing can be paid for in this build.',
     }).then((ref) => ref.get(HealthController));
 
     const report = await controller.ready();
@@ -472,7 +472,7 @@ describe('HealthController (section 46 readiness)', () => {
     expect(report.checks.paymentWebhooks).toBe('off');
     expect(report.checkout).toEqual({
       provider: 'NONE',
-      disabledReason: 'Checkout is switched off in this build (BILLING_PROVIDER=NONE).',
+      disabledReason: 'Nothing can be paid for in this build.',
     });
     // `off` is not a failure: the API is ready to serve, it just cannot charge.
     expect(report.status).toBe('ok');

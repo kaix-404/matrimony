@@ -64,7 +64,9 @@ describe('createPaymentGateway', () => {
     expect(gateway).toBeInstanceOf(DisabledPaymentGateway);
     expect(gateway.provider).toBe('NONE');
     expect(gateway.configured).toBe(false);
-    expect(gateway.disabledReason).toContain('BILLING_PROVIDER=NONE');
+    // The reason is the consequence; naming the setting again is the boot
+    // line's job, and doing both there read as a stutter.
+    expect(gateway.disabledReason).toBe('Nothing can be paid for in this build.');
   });
 
   it('builds the Play provider for PLAY', () => {
@@ -73,7 +75,7 @@ describe('createPaymentGateway', () => {
     expect(gateway).toBeInstanceOf(PlayBillingPaymentGateway);
     expect(gateway.provider).toBe('PLAY');
     expect(gateway.configured).toBe(false);
-    expect(gateway.disabledReason).toContain('not implemented');
+    expect(gateway.disabledReason).toContain('verification is not implemented');
   });
 
   it('never reports Razorpay credentials as usable in a build that does not sell', () => {

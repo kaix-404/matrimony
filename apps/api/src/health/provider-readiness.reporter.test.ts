@@ -104,7 +104,7 @@ describe('describeProviderReadiness', () => {
   it('never files payments under awaiting credentials in a build that does not sell', () => {
     const off: CheckoutOffState = {
       provider: 'NONE',
-      reason: 'Checkout is switched off in this build (BILLING_PROVIDER=NONE).',
+      reason: 'Nothing can be paid for in this build.',
     };
 
     const line = describeProviderReadiness(ALL_OFF, off);
@@ -112,20 +112,23 @@ describe('describeProviderReadiness', () => {
     expect(line).not.toContain('payments');
     expect(line).toBe(
       'Providers awaiting credentials: identity verification, sms, email, push. ' +
-        'Checkout switched off (BILLING_PROVIDER=NONE): Checkout is switched off in this build (BILLING_PROVIDER=NONE).',
+        'Checkout switched off (BILLING_PROVIDER=NONE): Nothing can be paid for in this build.',
     );
+    // The setting is named once. Repeating it in the reason is the stutter this
+    // pins: "Checkout switched off (NONE): Checkout is switched off (NONE)".
+    expect(line.match(/switched off/gi)).toHaveLength(1);
   });
 
   it('names the provider and its reason when everything else is configured', () => {
     const off: CheckoutOffState = {
       provider: 'PLAY',
       reason:
-        'Play Billing is selected but server-side purchase verification is not implemented yet.',
+        'Play Billing purchase verification is not implemented, so nothing can be paid for yet.',
     };
 
     expect(describeProviderReadiness(ALL_ON, off)).toBe(
       'Providers all configured: identity verification, sms, email, push. ' +
-        'Checkout switched off (BILLING_PROVIDER=PLAY): Play Billing is selected but server-side purchase verification is not implemented yet.',
+        'Checkout switched off (BILLING_PROVIDER=PLAY): Play Billing purchase verification is not implemented, so nothing can be paid for yet.',
     );
   });
 });
@@ -167,7 +170,7 @@ describe('ProviderReadinessReporter', () => {
         payments: false,
         paymentWebhooks: false,
         provider: 'NONE',
-        disabledReason: 'Checkout is switched off in this build (BILLING_PROVIDER=NONE).',
+        disabledReason: 'Nothing can be paid for in this build.',
       },
       flagService(false),
     ).onApplicationBootstrap();

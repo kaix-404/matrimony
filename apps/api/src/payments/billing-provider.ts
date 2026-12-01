@@ -54,7 +54,10 @@ export class DisabledPaymentGateway extends PaymentGateway {
   readonly provider = 'NONE' as const;
   readonly configured = false;
   readonly webhookConfigured = false;
-  readonly disabledReason = 'Checkout is switched off in this build (BILLING_PROVIDER=NONE).';
+  // A consequence, not a restatement: the boot line already names the setting,
+  // and repeating it there read as "Checkout switched off (NONE): Checkout is
+  // switched off (NONE)".
+  readonly disabledReason = 'Nothing can be paid for in this build.';
 
   publishableKeyId(): string {
     return '';
@@ -86,7 +89,7 @@ export class PlayBillingPaymentGateway extends PaymentGateway {
   readonly configured = false;
   readonly webhookConfigured = false;
   readonly disabledReason =
-    'Play Billing is selected but server-side purchase verification is not implemented yet.';
+    'Play Billing purchase verification is not implemented, so nothing can be paid for yet.';
 
   publishableKeyId(): string {
     return '';

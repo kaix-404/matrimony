@@ -64,7 +64,7 @@ from its log:
 
 ```
 Providers configured: identity verification, sms, push. Awaiting credentials: email.
-Checkout switched off (BILLING_PROVIDER=NONE): Checkout is switched off in this build (BILLING_PROVIDER=NONE).
+Checkout switched off (BILLING_PROVIDER=NONE): Nothing can be paid for in this build.
 ```
 
 Payments never appear under "awaiting credentials" in those builds: there is no
