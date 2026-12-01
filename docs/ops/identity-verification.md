@@ -94,12 +94,12 @@ same state: the row is `VERIFIED`, `identityVerifiedAt` is set, and an account i
 `PENDING_VERIFICATION` moves to `AWAITING_SETUP_FEE`, exactly as a DigiLocker
 success does.
 
-- **Member side.** The verification screen offers *Upload your Aadhaar instead*.
+- **Member side.** The verification screen offers Upload your Aadhaar instead.
   The file is a JPEG/PNG/WebP or PDF up to 10 MB (the website posts it through
   the API, for the same CORS reason the other uploads do). Submitting records an
   `AADHAAR_PROCESSING` consent with `manual-document-v1` and writes the row as
   `PENDING` with the object key. Nothing is verified by submitting.
-- **Console side.** **Identity checks** shows the row with *Open document* — a
+- **Console side.** **Identity checks** shows the row with Open document — a
   signed link that expires in minutes, never a stored URL — plus **Approve
   identity** and **Reject** with a reason. Both are behind `identity_verify:review`
   (Moderation Admin holds it; support's `identity_verify:read` does not) and both

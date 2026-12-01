@@ -6,13 +6,13 @@ traced to the code they change. Brand is **Networth Matrimony**.
 > **Superseded in part on 2026-10-01.** Supplier choices (Razorpay, Cashfree, Cloudflare
 > R2, Firebase) and the resulting **GAP-11** residency conflict are recorded in
 > [`client-provider-decisions-2026-10-01.md`](client-provider-decisions-2026-10-01.md).
-> That file is authoritative for _which_ supplier; this one stays authoritative for
+> That file is authoritative for which supplier; this one stays authoritative for
 > product behaviour, and nothing here has been rewritten.
 >
 > **Superseded in part on 2026-10-03.** Discovery visibility and unlock pricing are now
 > set by [`visibility-discoverability-2026-10-03.md`](visibility-discoverability-2026-10-03.md).
 > **B1** and **E1** no longer stand, and **GAP-5** is resolved. B1's rule that the user
-> cannot edit their own category _does_ still stand. The superseded rows are kept below
+> cannot edit their own category does still stand. The superseded rows are kept below
 > as written, marked, rather than deleted.
 
 ## Resolved answers
@@ -21,7 +21,7 @@ traced to the code they change. Brand is **Networth Matrimony**.
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A1  | Show full date of birth                                                                                                                                                                                                                                                                                                        | DOB leaves the hidden-before-payment list. Age is consequently visible; hiding it would be cosmetic.                                                                                                                                                                                                                                           |
 | A2  | Community hidden, religion visible                                                                                                                                                                                                                                                                                             | `community` added to the hidden list; `religion` explicitly preview-visible. Note: this combination was not one of the offered options.                                                                                                                                                                                                        |
-| A4  | No refund; account deleted immediately with no access; move user to the deleted-account database                                                                                                                                                                                                                               | See **GAP-1** — access stops _and_ no refund, which was not an offered option.                                                                                                                                                                                                                                                                 |
+| A4  | No refund; account deleted immediately with no access; move user to the deleted-account database                                                                                                                                                                                                                               | See **GAP-1** — access stops and no refund, which was not an offered option.                                                                                                                                                                                                                                                                   |
 | B1  | Discovery is strictly within the user's own category. Category cannot be edited by the user; only an admin may change it. Net worth must not appear in filters or preferences. **SUPERSEDED 2026-10-03 on discovery visibility, on preferences, and on whose category sets the price.** The category-immutability rule stands. | Net worth was a partition key, not a filter, which trivially settled the buyer's-price-vs-target-price question. Two-way preferences break that: the price is now the **target's** category, and `PricingConfig.category` always meant the target. See [`visibility-discoverability-2026-10-03.md`](visibility-discoverability-2026-10-03.md). |
 | B3  | Block duplicate purchases                                                                                                                                                                                                                                                                                                      | Re-charging for a live 24h unlock is refused before any gateway order is created.                                                                                                                                                                                                                                                              |
 | B5  | No refunds except technical glitches, by email request. Remove "view refund status"                                                                                                                                                                                                                                            | No self-serve refund surface at all. The only route is an emailed request handled by an admin.                                                                                                                                                                                                                                                 |
@@ -82,7 +82,7 @@ ties by location distance? Or a blend of the two? This changes the index design
 and the query, so it needs settling before discovery is built.
 
 **GAP-4 — Family photos.** D1 offered "single-person only" or "add a parent's
-photo and the user's own role". The answer is neither: single-person _and_
+photo and the user's own role". The answer is neither: single-person and
 family group photos. Undefined: is a family photo required or optional, which
 photo is the primary/cover image, and does a family photo count as visible
 before payment? Note that F1 automated screening has to detect faces in group
@@ -118,6 +118,6 @@ holding the full number, since some verification flows appear to require it.
 
 **GAP-10 — Do preferences filter at all?** E1 answers the "no preference set"
 case by returning everyone in the category. It does not say what happens when a
-preference _is_ set. If preferences filter, some profiles could become
+preference is set. If preferences filter, some profiles could become
 permanently undiscoverable by other means, which would undercut E1. Needs a
 yes/no.

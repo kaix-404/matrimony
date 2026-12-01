@@ -65,7 +65,7 @@ Idempotent, keyed on the user id, run once after the first successful reviewer s
 - A `Profile` row marked `APPROVED` with neutral, obviously-demo content, and `DiscoveryVisibilityPreference` rows covering all bands so the reviewer's own account can be seen by the seeded members and the two-way rule has something to match.
 - One audit row summarising the grant, with the fee amount and the reason.
 
-**Guardrail:** the whole block is a no-op unless the mobile is on the allowlist _and_ the env code is set. A test asserts that with either unset, an ordinary registration is byte-for-byte what it is today.
+**Guardrail:** the whole block is a no-op unless the mobile is on the allowlist and the env code is set. A test asserts that with either unset, an ordinary registration is byte-for-byte what it is today.
 
 ### 3.4 Seeded profiles so the reviewer sees something
 

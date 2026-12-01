@@ -35,7 +35,7 @@ not retain the document. That matches D9 and **GAP-9** without loosening the
 The supplier and the verification method are recorded separately:
 
 - `IdentityVerificationProvider` stays `DIGILOCKER` / `AADHAAR_UIDAI` — that is the
-  _method_ (DigiLocker flow versus direct UIDAI), which is what actually varies.
+  method (DigiLocker flow versus direct UIDAI), which is what actually varies.
 - `IdentityVerificationVendor` is new and records `CASHFREE`, for audit: which
   aggregator performed a given check.
 
@@ -87,7 +87,7 @@ is residency, below.
 **GAP-11 — Cloudflare R2 cannot guarantee India-only storage (this is new).**
 
 Answer H3 committed the platform to India-only data residency. R2's hard residency
-controls, called _jurisdictions_, are only:
+controls, called jurisdictions, are only:
 
 | Jurisdiction | Meaning        |
 | ------------ | -------------- |
@@ -96,7 +96,7 @@ controls, called _jurisdictions_, are only:
 | `fedramp`    | FedRAMP        |
 | `default`    | none           |
 
-**There is no India jurisdiction.** The only Asia-Pacific control is a _location hint_
+**There is no India jurisdiction.** The only Asia-Pacific control is a location hint
 (`apac`), and Cloudflare documents these as best-effort placement, explicitly **not** a
 residency guarantee. Location hints are also honoured only when a bucket is created.
 

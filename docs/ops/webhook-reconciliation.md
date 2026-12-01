@@ -35,7 +35,7 @@ delays readiness.
 
 ## Recorded deliveries (no vendor involved)
 
-`handleWebhook` writes the `WebhookEvent` row _before_ it settles anything, so a
+`handleWebhook` writes the `WebhookEvent` row before it settles anything, so a
 delivery that arrived and then lost its handler — a crash mid-transaction, a
 process killed during the boot window — leaves a retryable record with the
 already-verified payload. Before this, the only thing that retried it was

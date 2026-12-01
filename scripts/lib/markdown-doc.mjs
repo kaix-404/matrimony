@@ -166,6 +166,28 @@ export function parse(markdown) {
   return blocks;
 }
 
+/**
+ * Emphasis the subset cannot print.
+ *
+ * The renderer understands `code` and **bold**; `_italic_` and *italic* would
+ * come out with their markers intact, which is markup shipped to a reader. They
+ * are reported rather than silently printed. An underscore inside a word
+ * (`BILLING_PROVIDER`) and the asterisks in a glob (`*.jks`) are not emphasis
+ * and are left alone, as are anything inside a code span or a fenced block.
+ */
+export function literalEmphasis(markdown) {
+  const prose = markdown
+    .replace(/^```[\s\S]*?^```/gm, ' ')
+    .replace(/`[^`\n]*`/g, ' ')
+    .replace(/\*\*[^*\n]+\*\*/g, ' ');
+  return [
+    ...prose.matchAll(/(?<![\w*])\*(?!\*)([^*\n]+?)\*(?![\w*])/g),
+    ...prose.matchAll(/(?<![\w_])_(?!_)([^_\n]+?)_(?![\w_])/g),
+  ]
+    .map((match) => match[0])
+    .filter((marker) => /[A-Za-z]/.test(marker));
+}
+
 /** Escapes HTML, then applies the two inline marks these documents use. */
 function inlineHtml(text) {
   const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -393,6 +415,14 @@ export function assertNothingLost(markdown, html, text, blocks) {
   if (bodyHtml.includes('```')) throw new Error('Unrendered ``` fence left in the HTML');
   for (const marker of ['**', '`']) {
     if (proseHtml.includes(marker)) throw new Error(`Unrendered ${marker} marker left in the HTML`);
+  }
+  const emphasis = literalEmphasis(markdown);
+  if (emphasis.length > 0) {
+    throw new Error(
+      `Italic emphasis is not in the subset and would print literally: ${emphasis
+        .slice(0, 3)
+        .join(', ')}${emphasis.length > 3 ? `, and ${emphasis.length - 3} more` : ''}`,
+    );
   }
   if (bodyHtml.split('<ul>').length !== bodyHtml.split('</ul>').length) {
     throw new Error('Unbalanced list tags');
