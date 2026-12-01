@@ -103,6 +103,14 @@ jobs:
       - name: Test the alert probe
         run: npm run test:health-alert
 
+      # The PDF build only sees the document it is handed, so a construct the
+      # subset does not support stays invisible until somebody prints that
+      # document — which is how both store documents reached client review with
+      # no PDF at all. This renders every docs/**/*.md the same way the build
+      # does, and needs no dependencies, so it runs before `npm ci`.
+      - name: Check docs render to PDF
+        run: npm run docs:check
+
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
 
