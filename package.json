@@ -29,6 +29,7 @@
     "prisma:migrate": "npm run prisma:migrate -w @matrimony/api",
     "prisma:deploy": "npm run prisma:deploy -w @matrimony/api",
     "prisma:seed": "npm run prisma:seed -w @matrimony/api",
+    "review:readiness": "npm run review:readiness -w @matrimony/api",
     "prisma:studio": "npm run prisma:studio -w @matrimony/api",
     "dev": "docker compose -f infra/docker/docker-compose.yml up -d",
     "dev:storage": "docker compose -f infra/docker/docker-compose.yml --profile storage up -d",
