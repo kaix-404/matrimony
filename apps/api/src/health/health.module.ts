@@ -6,7 +6,8 @@ import {
 import { SmsModule } from '../sms/sms.module';
 import { EmailModule } from '../email/email.module';
 import { PushModule } from '../push/push.module';
-import { PaymentGateway, RazorpayPaymentGateway } from '../payments/payment.gateway';
+import { createPaymentGateway } from '../payments/billing-provider';
+import { PaymentGateway } from '../payments/payment.gateway';
 import { HealthController } from './health.controller';
 import { HealthService } from './health.service';
 import { ProviderReadinessReporter } from './provider-readiness.reporter';
@@ -69,12 +70,7 @@ import type { Env } from '../config/env';
       // exists to answer whether the credentials are present; it never charges.
       provide: PaymentGateway,
       inject: ['ENV'],
-      useFactory: (env: Env): PaymentGateway =>
-        new RazorpayPaymentGateway(
-          env.RAZORPAY_KEY_ID,
-          env.RAZORPAY_KEY_SECRET,
-          env.RAZORPAY_WEBHOOK_SECRET,
-        ),
+      useFactory: (env: Env): PaymentGateway => createPaymentGateway(env),
     },
   ],
 })

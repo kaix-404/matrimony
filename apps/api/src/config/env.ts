@@ -126,6 +126,15 @@ export function createEnvSchema(isProduction: boolean) {
     S3_CORS_ORIGINS: z.string().default('https://networth-matrimony.onrender.com'),
 
     // -- payments (section 14) --------------------------------------------
+    /**
+     * Which checkout provider this build sells through.
+     *
+     * `NONE` is a free-directory build and `PLAY` is Google Play Billing, whose
+     * server-side purchase verification is not implemented yet — either refuses
+     * every charge rather than granting on an unverified token. Defaulting to
+     * RAZORPAY keeps every existing deployment on the behaviour it has today.
+     */
+    BILLING_PROVIDER: z.enum(['RAZORPAY', 'PLAY', 'NONE']).default('RAZORPAY'),
     RAZORPAY_KEY_ID: z.string().default(''),
     RAZORPAY_KEY_SECRET: z.string().default(''),
     RAZORPAY_WEBHOOK_SECRET: z.string().default(''),

@@ -37,6 +37,9 @@ export const TEST_ENV = {
   API_CORS_ORIGINS: [],
   RATE_LIMIT_TTL: 60,
   RATE_LIMIT_MAX: 100,
+  // The checkout provider every booted graph runs with; the keys below it are
+  // deliberately absent, so payments is legitimately unconfigured at boot.
+  BILLING_PROVIDER: 'RAZORPAY',
   // `OtpService` refuses to be built without the SMS budget keys.
   OTP_REQUEST_WINDOW_SECONDS: 3600,
   OTP_MAX_REQUESTS_PER_NUMBER: 10,

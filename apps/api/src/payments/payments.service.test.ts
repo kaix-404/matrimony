@@ -373,6 +373,8 @@ class FakePrisma {
 
 /** Records what the service asked the gateway for. */
 class FakeGateway extends PaymentGateway {
+  readonly provider = 'RAZORPAY' as const;
+  readonly disabledReason = null;
   created: CreateGatewayOrderInput[] = [];
   failNext = false;
   /** Mutable so a test can pin the unconfigured path without a second class. */

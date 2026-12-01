@@ -68,6 +68,12 @@ services:
       #
       # `paymentWebhooks` in `/health/ready` reports the third separately, because
       # keys without a webhook secret means charges that are never confirmed.
+      # Which checkout provider this build sells through. Not a secret: it is a
+      # build identity, not a credential, so it is declared with its value to
+      # make the choice visible here. `PLAY` and `NONE` boot and refuse every
+      # charge; only `RAZORPAY` can take money today.
+      - key: BILLING_PROVIDER
+        value: RAZORPAY
       - key: RAZORPAY_KEY_ID
         sync: false
       - key: RAZORPAY_KEY_SECRET

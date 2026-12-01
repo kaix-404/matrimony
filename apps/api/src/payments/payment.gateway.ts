@@ -96,7 +96,33 @@ export const GATEWAY_EVENTS = {
   failed: 'payment.failed',
 } as const;
 
+/**
+ * Which checkout provider a build is running.
+ *
+ * Chosen by `BILLING_PROVIDER` and turned into an implementation in
+ * `billing-provider.ts`, so the commercial decision about billing is a setting
+ * rather than a branch in the service.
+ */
+export type BillingProviderId = 'RAZORPAY' | 'PLAY' | 'NONE';
+
 export abstract class PaymentGateway {
+  /**
+   * The provider this instance is.
+   *
+   * Every write that names a provider reads this rather than a literal, so a
+   * build cannot record one vendor's name on the other's order.
+   */
+  abstract readonly provider: BillingProviderId;
+
+  /**
+   * Why checkout is not available at all, when that is a property of the build
+   * rather than of a missing credential. Null for a provider that can charge.
+   *
+   * `configured` says a key is missing; this says the build does not sell
+   * anything — a free directory, or Play Billing before its verification exists.
+   */
+  abstract readonly disabledReason: string | null;
+
   /**
    * Whether an order can be created: the key pair is present.
    *
@@ -184,6 +210,8 @@ export function rupeesToMinor(rupees: Parameters<typeof toDecimal>[0]): number {
 
 @Injectable()
 export class RazorpayPaymentGateway extends PaymentGateway {
+  readonly provider = 'RAZORPAY' as const;
+  readonly disabledReason = null;
   private readonly logger = new Logger(RazorpayPaymentGateway.name);
   private readonly client: Razorpay | null;
   readonly configured: boolean;

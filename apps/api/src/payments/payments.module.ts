@@ -4,7 +4,8 @@ import { ClockModule } from '../common/clock/clock.module';
 import { AuthModule } from '../auth/auth.module';
 import { DiscoveryModule } from '../discovery/discovery.module';
 import { NotificationsModule } from '../notifications/notifications.module';
-import { PaymentGateway, RazorpayPaymentGateway } from './payment.gateway';
+import { createPaymentGateway } from './billing-provider';
+import { PaymentGateway } from './payment.gateway';
 import { PaymentsService } from './payments.service';
 import { PaymentsController } from './payments.controller';
 import type { Env } from '../config/env';
@@ -33,17 +34,13 @@ import type { Env } from '../config/env';
   providers: [
     PaymentsService,
     {
-      // Bound to the abstract class rather than to RazorpayPaymentGateway so
-      // PaymentsService cannot reach the vendor SDK directly, and so a test can
-      // substitute a gateway without the network.
+      // Bound to the abstract class rather than to a concrete provider so
+      // PaymentsService cannot reach a vendor SDK directly, and so a test can
+      // substitute a gateway without the network. Which provider it is comes
+      // from BILLING_PROVIDER; see `billing-provider.ts`.
       provide: PaymentGateway,
       inject: ['ENV'],
-      useFactory: (env: Env): PaymentGateway =>
-        new RazorpayPaymentGateway(
-          env.RAZORPAY_KEY_ID,
-          env.RAZORPAY_KEY_SECRET,
-          env.RAZORPAY_WEBHOOK_SECRET,
-        ),
+      useFactory: (env: Env): PaymentGateway => createPaymentGateway(env),
     },
   ],
   // Exported for the unlock guard that section 17 requires on every protected
