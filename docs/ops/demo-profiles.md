@@ -81,9 +81,9 @@ administrator suspended, nor a user suspended for testing moderation.
    contact stay hidden until unlock.
 5. Unlock to exercise the payment flow. The price is quoted from the **target's**
    band (₹116.82 / ₹293.82 / ₹588.82 / ₹1,178.82 including GST), not the viewer's.
-   Pay through Cashfree sandbox — the app never marks a payment successful
-   itself, it waits for the verified webhook — and the contact section reveals the
-   fixture's fake number for 24 hours.
+   Pay through the Razorpay sheet (its test keys begin `rzp_test_`) — the app
+   never marks a payment successful itself, it waits for the verified webhook —
+   and the contact section reveals the fixture's fake number for 24 hours.
 
 ## If something does not appear
 
