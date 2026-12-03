@@ -11,6 +11,31 @@ name does not match the one we fill. A mismatch is the quiet failure: the messag
 arrives with the code's slot empty, the member is stranded on the code screen,
 and nothing reports an error.
 
+## 0. Setting up the sending address, in MSG91's own steps
+
+1. **Subscribe to an Email plan.** Until the account has one, the Email section
+   stays disabled.
+2. **Email → Domains → Add Domain.** Enter a subdomain such as
+   `mail.networthmatrimony.com`. You do not have to create it at your registrar
+   first — entering it in MSG91 is enough. A subdomain is what MSG91 recommends:
+   its DNS records cannot collide with your main domain's other mail.
+3. **Click Verify → Domain Settings** lists the records to copy into your
+   domain's DNS: two TXT records (SPF and DKIM) and one MX record. Add all three.
+   The MX is for bounced mail; receivers may refuse a domain that has none.
+4. **Wait for propagation — 30 minutes to 24 hours**, depending on the DNS
+   provider — then click Verify until the domain shows a green tick.
+5. **Email → Templates → Create Template.** Name it, set the subject, choose
+   HTML & Text Editor, and paste the copy from §2 and §3 with `{{otp}}` where
+   the code goes. Submit it for approval: 10 to 30 minutes, and it has to be a
+   transactional or OTP template — a promotional one can be rejected, and
+   promotional email is not what MSG91 will send.
+6. **Domain Settings → API Integration** holds the authkey, and the template
+   list shows the template id: those two are what the app needs, with the sender
+   address below.
+
+An approved template cannot be edited: "Copy as Version" makes a draft that has
+needs approving again.
+
 ## 1. What to create in MSG91
 
 One transactional email template, with **one variable, named exactly `otp`** —
@@ -28,9 +53,9 @@ empty. The API sends this:
 }
 ```
 
-The sender address has to sit on a domain verified in MSG91 — SPF, DKIM and
-DMARC all passed — because an unverified sender is refused, not merely
-deprioritised. `no-reply@networthmatrimony.com` is the obvious choice; anything
+The sender address has to sit on a domain verified in MSG91 — its SPF, DKIM and
+MX records in place, and a DMARC record published — because an unverified
+sender is refused, not merely deprioritised. `no-reply@networthmatrimony.com` is the obvious choice; anything
 on that domain works, and the address is what goes into `EMAIL_FROM_ADDRESS`.
 
 ## 2. Subject
