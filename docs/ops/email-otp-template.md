@@ -25,7 +25,7 @@ and nothing reports an error.
 4. **Wait for propagation — 30 minutes to 24 hours**, depending on the DNS
    provider — then click Verify until the domain shows a green tick.
 5. **Publish a DMARC record too.** At `_dmarc.networthmatrimony.com`, a TXT
-   record such as `v=DMARC1; p=none; rua=mailto:dmarc@networthmatrimony.com`
+   record such as `v=DMARC1; p=none; rua=mailto:founder@networthmatrimony.com`
    does two things: it tells the receiving server what to do when SPF or DKIM
    fails, and it sends reports to the address in `rua=`. Start at `p=none` and
    watch those reports; MSG91's advice is then `p=quarantine` with a small
