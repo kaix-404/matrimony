@@ -75,8 +75,8 @@ This is the option that fits the current Render deployment:
   spends the workspace's 750 shared instance hours on the API alone; GitHub Actions
   wakes it for one request per run instead.
 - **Email and SMS from inside the API** are not usable yet: `EMAIL_*` credentials
-  are still unset, and MSG91 SMS is bound to DLT-approved templates, so free-form
-  alert text cannot be sent.
+  are still unset, and MSG91 SMS sends only an approved template — the code goes in
+  its `var1` placeholder — so free-form alert text cannot be sent.
 
 If you later want the alert in Slack or a phone, add a step to the workflow that
 posts to a webhook secret — the trigger and the state machine do not change.

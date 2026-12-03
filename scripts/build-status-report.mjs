@@ -129,10 +129,16 @@ function measure() {
  * formatter.
  */
 function syncFacts(markdown, metrics) {
+  // A Windows checkout can hand us CRLF (Prettier is told to keep whichever
+  // endings a file already has), and a trailing `\r` would stop every line
+  // pattern here from matching. Split on the file's own ending and put it back
+  // the same way, so syncing the figures does not rewrite the line endings.
+  const eol = markdown.includes('\r\n') ? '\r\n' : '\n';
+
   const testsCell = `${metrics.tests} (${metrics.testsBreakdown.join(' + ')})`;
   const suitesCell = `${metrics.suites} (${metrics.suitesBreakdown.join(' + ')})`;
 
-  const lines = markdown.split('\n');
+  const lines = markdown.split(eol);
   const headerAt = lines.findIndex((line) => /^\| Metric\s+\| Value\s+\|$/.test(line));
   if (headerAt === -1) throw new Error('Could not find the Key Metrics table');
 
@@ -166,7 +172,7 @@ function syncFacts(markdown, metrics) {
     ...data.map(render),
   );
 
-  let synced = lines.join('\n');
+  let synced = lines.join(eol);
 
   const sentence = /All gates are green with \d+ automated tests passing\./;
   if (!sentence.test(synced)) {

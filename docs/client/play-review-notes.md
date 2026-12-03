@@ -37,10 +37,13 @@ Verification code: `<REVIEW_CODE>`
    the contact-unlock purchase; the payment sheet is the last step we could not
    pre-grant, and it opens without any further sign-in.
 
-Leave step 6 out of the paste text if the submitted build is not `RAZORPAY`.
-Neither `BILLING_PROVIDER=NONE` nor `PLAY` can complete a charge, so the button
-answers `503`; say instead that this build does not disclose contact details,
-rather than sending the reviewer to a screen that cannot work.
+Leave step 6 out of the paste text if the submitted build is not `RAZORPAY`. A
+`PLAY` build can complete the purchase through Google's own sheet, but only once
+its products exist in Play Console and the reviewer's account can buy them — if
+that is not true of the build being submitted, say that this build does not
+disclose contact details rather than sending the reviewer to a sheet that cannot
+open. A `BILLING_PROVIDER=NONE` build answers `503` on that button for the same
+reason.
 
 <!-- paste to here -->
 

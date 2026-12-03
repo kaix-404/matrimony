@@ -8,9 +8,9 @@ the shared contracts in `packages/shared/src/contracts`, and `apps/mobile/packag
 Anything marked **TODO** needs a decision or a value from the client. Nothing here is invented:
 where the repository has no support address, privacy-policy URL or demo account, the field says so.
 
-**One copy per build.** A `RAZORPAY` build can sell, a `NONE` build sells nothing,
-and a `PLAY` build does not sell until purchase verification exists
-(`docs/ops/billing-provider.md`). The answers below describe the `RAZORPAY`
+**One copy per build.** A `RAZORPAY` build sells through Razorpay's sheet, a `NONE`
+build sells nothing, and a `PLAY` build buys through Google's own sheet with the
+purchase verified server-side (`docs/ops/billing-provider.md`). The answers below describe the `RAZORPAY`
 build, and every place a `NONE` or `PLAY` build answers differently says so:
 Play's form has to match the build that is uploaded, not the app in general.
 
@@ -50,8 +50,10 @@ crash-reporting SDKs.
 one that can sell today. With `BILLING_PROVIDER=NONE` nothing is bought, so
 **Financial info → Purchase history** is neither collected nor shared, nothing is
 sent to Razorpay, and the content-rating answer for digital purchases is **no**.
-A `PLAY` build answers the same as `NONE` until purchase verification exists,
-because it refuses every charge. Every other row is identical in all three builds.
+A `PLAY` build answers the same as `RAZORPAY` on this row: Google processes the
+payment, so what we hold is a purchase token and Play's order id, and no card,
+UPI or bank credential reaches us. Every other row is identical in all three
+builds.
 
 **Data types**
 
@@ -136,12 +138,14 @@ not arrange, negotiate or take part in any marriage.
 ```
 
 **Then make the payment paragraph true for the build.** The paragraph above is a
-`RAZORPAY` build's. Neither a `PLAY` build (no purchase verification yet) nor a
-`NONE` build can complete a charge — every unlock attempt fails closed with a
-`503` — so for either replace it with the sentence that is true: "Profiles and
-photographs are free to browse. Contact details are not disclosed, because this
-build does not sell them." Do not promise a price, a checkout or a 24-hour unlock
-anywhere in a listing for those builds, because none of it can happen.
+`RAZORPAY` build's. A `PLAY` build's differs in one way that matters to a review:
+the payment happens inside Google's own sheet, so say that the unlock is bought
+through Google Play rather than naming a gateway. A `NONE` build completes no
+charge at all — every unlock attempt fails closed with a `503` — so replace the
+paragraph with the sentence that is true: "Profiles and photographs are free to
+browse. Contact details are not disclosed, because this build does not sell
+them." Do not promise a price, a checkout or a 24-hour unlock anywhere in a
+listing for that build, because none of it can happen.
 
 **Category:** Dating (Play's closest match; Lifestyle is the alternative if the client prefers)
 **Tags:** matrimony, marriage, verified profiles, Indian families

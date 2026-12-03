@@ -29,7 +29,7 @@ No new authentication code at all. The client supplies **one Indian mobile numbe
 - 3\. Approve the reviewer's own profile and set its visibility to all bands.
 - 4\. Put the number and sign-in instructions in the Play Console review notes.
 
-**Cost:** roughly half a day of console work and a docs page. **Risk:** depends on the client producing a number and on DLT-approved SMS reaching it, which the checklist's A4 is already waiting on.
+**Cost:** roughly half a day of console work and a docs page. **Risk:** depends on the client producing a number they can receive an SMS on, so the registration is proven rather than assumed.
 
 ### Option B — an allowlisted reviewer number with a fixed code
 
