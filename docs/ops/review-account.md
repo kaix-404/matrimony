@@ -126,7 +126,7 @@ fails at verify, before anything is written.
 2. The old code stops working immediately, because the comparison is against the
    running environment and not against anything stored on the row. A code request
    issued before the rotation still answers — to the **new** code — until it
-   expires (`OTP_TTL_SECONDS`, five minutes by default) or is consumed.
+   expires (`OTP_TTL_SECONDS`, 5 minutes by default) or is consumed.
 3. Update the store review notes in the same cycle. A submission whose notes carry
    the previous code is a reviewer stuck at the code screen.
 4. Rotating the number list works the same way: remove the number, redeploy, and
@@ -160,7 +160,8 @@ fails at verify, before anything is written.
   (`OTP_MAX_ATTEMPTS`, five by default), requests are capped at
   `OTP_MAX_REQUESTS_PER_NUMBER` per hour for the number and
   `OTP_MAX_REQUESTS_PER_SOURCE` per hour for the caller, and a resend waits out
-  `OTP_RESEND_COOLDOWN_SECONDS`. That is the same budget a member's sign-in gets;
+  `OTP_RESEND_COOLDOWN_SECONDS` (60 seconds by default). That is the same budget
+  a member's sign-in gets;
   the reviewer is not exempt from it.
 - **Every use is greppable.** `review_account.sign_in` and
   `review_account.provision` are the two actions to watch; the second should
