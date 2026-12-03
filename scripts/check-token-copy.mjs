@@ -88,8 +88,20 @@ const NUMBER =
   '\\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|' +
   'thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|' +
   'thirty|forty|fifty|sixty|seventy|eighty|ninety';
-const DURATION = new RegExp(
-  `\\b(?:${NUMBER})(?:-|\\s)*(?:seconds?|minutes?|hours?|days?)\\b|\\b\\d+[smhd]\\b`,
+const DURATION_SOURCE = `\\b(?:${NUMBER})(?:-|\\s)*(?:seconds?|minutes?|hours?|days?)\\b|\\b\\d+[smhd]\\b`;
+
+/**
+ * Whether the sentence itself says how long an access token lives — "lives 15
+ * minutes", "stays valid for up to 15 minutes", "a 15-minute access token" —
+ * as opposed to using the token next to a duration that belongs to something
+ * else, such as a 60-second clock skew or the refresh token's 30 days. That
+ * second kind of sentence is not a claim about the token's life at all.
+ */
+const LIFETIME = new RegExp(
+  `access tokens?(?:\\s+can)?[^.]{0,40}?` +
+    `(?:lives?|lasts?|expires?|stays? valid|valid for|outlives?|is replaced|is refreshed)` +
+    `[^.]{0,40}?(?:${DURATION_SOURCE})` +
+    `|(?:${DURATION_SOURCE})\\s+access tokens?`,
   'i',
 );
 
@@ -232,9 +244,7 @@ for (const path of files) {
   for (const unit of unitsFor(content, path)) {
     for (const sentence of sentencesOf(unit.text)) {
       const names = sentence.includes('JWT_ACCESS_TTL');
-      const aboutAccess = /access tokens?/i.test(sentence);
-      if (!names && !aboutAccess) continue;
-      if (!names && !DURATION.test(sentence)) continue;
+      if (!names && !LIFETIME.test(sentence)) continue;
 
       guarded += 1;
       anywhere = true;

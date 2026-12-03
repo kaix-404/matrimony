@@ -16,8 +16,8 @@ const REFRESH_TOKEN_BYTES = 32;
  * tokens." The two halves do different jobs and this class is where that
  * difference lives:
  *
- *   access  — a signed JWT, stateless, 15 minutes. Verified on every request
- *             without a database round trip.
+ *   access token — a signed JWT, stateless, valid for 15 minutes. Verified on
+ *                  every request without a database round trip.
  *   refresh — an opaque random string. Not a JWT at all: if it were, it would
  *             be replayable until expiry, because the server could not know
  *             whether it had already been used.

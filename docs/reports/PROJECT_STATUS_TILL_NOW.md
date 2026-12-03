@@ -13,7 +13,7 @@ The platform is feature-complete end to end, and the client's first feedback rou
 | Automated Tests       | 1559 (1066 API + 125 Admin + 299 Shared + 69 Mobile) |
 | Test Suites           | 109 (66 API + 15 Admin + 16 Shared + 12 Mobile)      |
 | Admin Permission Keys | 27                                                   |
-| Current Commit        | f7398ec                                              |
+| Current Commit        | 18614f6                                              |
 | Status                | All Gates Green                                      |
 
 ## Implementation Status by Phase
@@ -35,7 +35,7 @@ The platform is feature-complete end to end, and the client's first feedback rou
 
 ### Client Feedback Round
 
-- **Sign-in persistence.** A member stays signed in for 30 days, because the refresh token carries the long lifetime. The access token is refreshed transparently on the first 401, and `expo-secure-store` keeps the pair across restarts, so the app opens on the signed-in screen instead of the login screen.
+- **Sign-in persistence.** A member stays signed in for 30 days: the refresh token carries the long lifetime, the access token is refreshed transparently on the first 401, and `expo-secure-store` keeps the pair across restarts, so the app opens on the signed-in screen instead of the login screen.
 - **Registration in the client's order.** Mobile plus OTP, then the net-worth band, then profile setup, then review, then identity verification, then the one-time setup fee. The API enforces the same sequence through `UserStatus`, so a client cannot skip a step by calling the endpoints out of order.
 - **Settings, and only what was asked for.** Partner preferences, discovery and visibility filters, blocked members, data export/deletion requests, change mobile number, identity verification, delete account, pricing and help. Pause/resume lives on the profile screen as the visibility toggle, which is the same control the API exposes.
 - **Partner preferences from the client's lists.** Religion, sub-caste, education and profession are picked from the client's datapoint lists rather than typed. Sub-castes are offered only for the religion the member prefers (a Hindu and a Muslim sub-caste list share not a single value), and changing the religion clears a sub-caste that no longer applies. Education and profession preferences reference the same list ids a profile uses, so "Manager" under two industries stays two distinct choices.
