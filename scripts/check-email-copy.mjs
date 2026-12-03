@@ -22,23 +22,15 @@
  * document with a `## 3. Body` block, unless the block states both.
  * `docs:check` proves the documents print; this proves they tell the truth.
  */
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { markdownFiles, markdownParagraphs } from './lib/source-units.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const docsRoot = join(root, 'docs');
 const envPath = join(root, 'apps/api/src/config/env.ts');
-
-function markdownFiles(directory) {
-  return readdirSync(directory, { withFileTypes: true })
-    .flatMap((entry) => {
-      const path = join(directory, entry.name);
-      if (entry.isDirectory()) return markdownFiles(path);
-      return entry.isFile() && entry.name.toLowerCase().endsWith('.md') ? [path] : [];
-    })
-    .sort();
-}
 
 const documents = markdownFiles(docsRoot);
 const env = readFileSync(envPath, 'utf8');
@@ -74,24 +66,6 @@ const stanza = [
   { name: 'OTP_TTL_SECONDS', seconds: ttl, text: ttlText },
   { name: 'OTP_RESEND_COOLDOWN_SECONDS', seconds: cooldown, text: cooldownText },
 ];
-
-/** The document's paragraphs, each joined from its wrapped lines. */
-function paragraphsOf(text) {
-  const paragraphs = [];
-  let current = null;
-  text.split('\n').forEach((line, index) => {
-    if (line.trim() === '') {
-      current = null;
-      return;
-    }
-    if (current === null) {
-      current = { line: index + 1, text: '' };
-      paragraphs.push(current);
-    }
-    current.text += (current.text ? ' ' : '') + line.trim();
-  });
-  return paragraphs;
-}
 
 /** The fenced body under "## 3. Body", with the line its contents start on. */
 function bodyBlock(text) {
@@ -140,7 +114,7 @@ for (const path of documents) {
     }
   }
 
-  for (const paragraph of paragraphsOf(doc)) {
+  for (const paragraph of markdownParagraphs(doc)) {
     const namedSettings = stanza.filter((setting) => paragraph.text.includes(setting.name));
     if (namedSettings.length === 0) continue;
     named += 1;

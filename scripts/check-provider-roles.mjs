@@ -21,6 +21,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { unitsFor } from './lib/source-units.mjs';
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const SKIPPED_DIRECTORIES = new Set([
@@ -118,90 +120,6 @@ function claims(text) {
     .split(/(?<=[.!?])\s+/)
     .map((sentence) => sentence.trim())
     .filter((sentence) => sentence.length > 0);
-}
-
-const lineAt = (content, index) => content.slice(0, index).split('\n').length;
-
-/** A block comment's text, with the leading `*` of each line removed. */
-function blockComments(content) {
-  return [...content.matchAll(/\/\*([\s\S]*?)\*\//g)].map((match) => ({
-    line: lineAt(content, match.index),
-    text: match[1]
-      .split('\n')
-      .map((line) => line.replace(/^\s*\*?\s?/, ''))
-      .join(' '),
-  }));
-}
-
-/** Runs of consecutive full-line comments, so a wrapped sentence stays whole. */
-function lineComments(content, marker) {
-  const units = [];
-  let start = null;
-  let buffer = [];
-  const flush = () => {
-    if (start !== null) units.push({ line: start, text: buffer.join(' ') });
-    start = null;
-    buffer = [];
-  };
-  content.split('\n').forEach((text, index) => {
-    const trimmed = text.trimStart();
-    if (trimmed.startsWith(marker)) {
-      if (start === null) start = index + 1;
-      buffer.push(trimmed.slice(marker.length));
-    } else {
-      flush();
-    }
-  });
-  flush();
-  return units;
-}
-
-/** `//` comments, including a trailing one, without mistaking `https://` for one. */
-function slashComments(content) {
-  const units = lineComments(content, '//');
-  content.split('\n').forEach((text, index) => {
-    const marker = text.indexOf('//');
-    if (marker > 0 && text[marker - 1] !== ':' && text.slice(0, marker).trim() !== '') {
-      units.push({ line: index + 1, text: text.slice(marker + 2) });
-    }
-  });
-  return units;
-}
-
-/** A markdown paragraph, joined so a wrapped sentence is still one sentence. */
-function markdownParagraphs(content) {
-  const units = [];
-  let start = null;
-  let buffer = [];
-  const flush = () => {
-    if (start !== null) units.push({ line: start, text: buffer.join(' ') });
-    start = null;
-    buffer = [];
-  };
-  content.split('\n').forEach((text, index) => {
-    if (text.trim() === '') {
-      flush();
-      return;
-    }
-    if (start === null) start = index + 1;
-    buffer.push(text.trim());
-  });
-  flush();
-  return units;
-}
-
-function unitsFor(content, path) {
-  const name = path.split(/[\\/]/).pop();
-  const extension = extname(name).toLowerCase();
-
-  if (extension === '.md') return markdownParagraphs(content);
-  if (name === '.env.example' || extension === '.yml' || extension === '.yaml') {
-    return lineComments(content, '#');
-  }
-  if (extension === '.sql') {
-    return [...blockComments(content), ...lineComments(content, '--')];
-  }
-  return [...blockComments(content), ...slashComments(content)];
 }
 
 function* filesIn(directory) {
