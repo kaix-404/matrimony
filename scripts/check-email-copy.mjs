@@ -17,24 +17,30 @@
  * rather than free text.
  *
  * This reads the defaults in `apps/api/src/config/env.ts`, turns them into the
- * words a document should use, and fails unless the email's body and every
- * paragraph in either document that names a setting states that setting's
- * figure and no other. `docs:check` proves the documents print; this proves
- * they tell the truth.
+ * words a document should use, and fails unless every paragraph under `docs/`
+ * that names a setting states that setting's figure, and no other — and, for a
+ * document with a `## 3. Body` block, unless the block states both.
+ * `docs:check` proves the documents print; this proves they tell the truth.
  */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const docsRoot = join(root, 'docs');
 const envPath = join(root, 'apps/api/src/config/env.ts');
 
-/** Documents that say how long a code lives; only the email has a body. */
-const documents = [
-  { name: 'docs/ops/email-otp-template.md', body: true },
-  { name: 'docs/ops/review-account.md', body: false },
-];
+function markdownFiles(directory) {
+  return readdirSync(directory, { withFileTypes: true })
+    .flatMap((entry) => {
+      const path = join(directory, entry.name);
+      if (entry.isDirectory()) return markdownFiles(path);
+      return entry.isFile() && entry.name.toLowerCase().endsWith('.md') ? [path] : [];
+    })
+    .sort();
+}
 
+const documents = markdownFiles(docsRoot);
 const env = readFileSync(envPath, 'utf8');
 
 /** The zod default of `name`, or null when the line is not shaped as expected. */
@@ -104,13 +110,20 @@ function bodyBlock(text) {
 const durations = /\b\d+ (?:seconds?|minutes?)\b/g;
 const failures = [];
 const passed = [];
+let described = 0;
+let bodies = 0;
 
-for (const document of documents) {
-  const doc = readFileSync(join(root, document.name), 'utf8');
+for (const path of documents) {
+  const name = relative(root, path).split('\\').join('/');
+  const doc = readFileSync(path, 'utf8');
   const before = failures.length;
-  const fail = (line, problem) => failures.push({ name: document.name, line, problem });
+  const fail = (line, problem) => failures.push({ name, line, problem });
+  let named = 0;
 
-  if (document.body) {
+  // The email's fenced body is what MSG91 delivers, so only a document that
+  // actually has that block is held to stating both figures in it.
+  if (doc.includes('## 3. Body')) {
+    bodies += 1;
     const body = bodyBlock(doc);
     if (body === null) {
       fail(1, 'the body is not a fenced block under "## 3. Body"');
@@ -127,18 +140,20 @@ for (const document of documents) {
     }
   }
 
-  let tied = 0;
   for (const paragraph of paragraphsOf(doc)) {
-    const named = stanza.filter((setting) => paragraph.text.includes(setting.name));
-    if (named.length === 0) continue;
-    tied += 1;
+    const namedSettings = stanza.filter((setting) => paragraph.text.includes(setting.name));
+    if (namedSettings.length === 0) continue;
+    named += 1;
 
-    const missing = named.filter((setting) => !paragraph.text.includes(setting.text));
+    const missing = namedSettings.filter((setting) => !paragraph.text.includes(setting.text));
     if (missing.length > 0) {
       fail(
         paragraph.line,
-        `a note tied to ${named.map((setting) => setting.name).join(' and ')} ` +
-          `must state ${missing.map((setting) => `"${setting.text}"`).join(' and ')}`,
+        `a note tied to ${namedSettings
+          .map((setting) => setting.name)
+          .join(' and ')} must state ${missing
+          .map((setting) => `"${setting.text}"`)
+          .join(' and ')}`,
       );
       continue;
     }
@@ -150,20 +165,32 @@ for (const document of documents) {
     }
   }
 
-  if (tied === 0) {
-    fail(
-      1,
-      'no note ties a figure to OTP_TTL_SECONDS or OTP_RESEND_COOLDOWN_SECONDS, ' +
-        'so this check proved nothing',
-    );
-  }
+  if (named > 0) described += 1;
 
-  if (failures.length === before) {
+  if (failures.length === before && (named > 0 || doc.includes('## 3. Body'))) {
     passed.push(
-      `ok   ${document.name} states ${ttlText} and ${cooldownText}, as ` +
+      `ok   ${name} states ${ttlText} and ${cooldownText}, as ` +
         `${ttl}s and ${cooldown}s enforce.`,
     );
   }
+}
+
+if (described === 0) {
+  failures.push({
+    name: 'docs',
+    line: 1,
+    problem:
+      'no document ties a figure to OTP_TTL_SECONDS or ' +
+      'OTP_RESEND_COOLDOWN_SECONDS, so this check proved nothing',
+  });
+}
+
+if (bodies === 0) {
+  failures.push({
+    name: 'docs',
+    line: 1,
+    problem: 'no document has a "## 3. Body" block, so the body rule proved nothing',
+  });
 }
 
 if (failures.length === 0) {
