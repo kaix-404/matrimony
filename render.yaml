@@ -130,6 +130,9 @@ services:
         value: otp
       - key: EMAIL_FROM_NAME
         value: Networth Matrimony
+      # A reply to a verification email reaches a person, not the no-reply sender.
+      - key: EMAIL_REPLY_TO
+        value: founder@networthmatrimony.com
       # AI recommendations (client answer 7): `false`, `true`, or a percentage
       # 0-100. Declared here rather than left to the code default, so the
       # blueprint and the running service cannot disagree about whether For You

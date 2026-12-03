@@ -15,6 +15,7 @@ const CONFIG = {
   fromName: 'Networth Matrimony',
   templateId: 'otp_template',
   templateVariable: 'otp',
+  replyTo: 'founder@example.com',
   sendUrl: 'https://email.test/send',
 };
 
@@ -52,7 +53,7 @@ describe('Msg91EmailGateway', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('sends the template, the sender and the code as a recipient variable', async () => {
+  it('sends the template, the sender, the reply address and the code as a variable', async () => {
     fetchMock.mockResolvedValue(respond({ message: 'req_123' }));
     const gateway = new Msg91EmailGateway(CONFIG);
 
@@ -65,8 +66,20 @@ describe('Msg91EmailGateway', () => {
     expect(JSON.parse(String(init.body))).toEqual({
       template_id: 'otp_template',
       from: { email: 'no-reply@example.com', name: 'Networth Matrimony' },
+      // A reply to a no-reply sender is otherwise a message nobody reads.
+      reply_to: [{ email: 'founder@example.com' }],
       recipients: [{ to: [{ email: 'a@b.com' }], variables: { otp: '123456' } }],
     });
+  });
+
+  it('leaves out the reply address when none is configured', async () => {
+    fetchMock.mockResolvedValue(respond({ message: 'req_123' }));
+    const gateway = new Msg91EmailGateway({ ...CONFIG, replyTo: '' });
+
+    await gateway.sendOtp({ email: 'a@b.com', code: '123456' });
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).not.toHaveProperty('reply_to');
   });
 
   it('treats an HTTP 200 with hasError as a failure', async () => {

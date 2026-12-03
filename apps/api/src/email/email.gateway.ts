@@ -46,6 +46,12 @@ export interface Msg91EmailConfig {
   templateId: string;
   /** Template variable holding the code, e.g. `otp`. Case-sensitive. */
   templateVariable: string;
+  /**
+   * Where a reply goes (`EMAIL_REPLY_TO`). The sender is a no-reply address, so
+   * without this a member's answer lands in a mailbox nobody reads. Left out of
+   * the send when empty.
+   */
+  replyTo?: string;
   /** Overridable for tests. */
   sendUrl?: string;
   /** Overridable for tests. */
@@ -102,6 +108,9 @@ export class Msg91EmailGateway extends EmailGateway {
     const payload = {
       template_id: this.config.templateId,
       from: { email: this.config.fromEmail, name: this.config.fromName },
+      // MSG91's reply_to is a list; one address is enough, and it is what keeps
+      // an answer to the code out of the no-reply mailbox.
+      ...(this.config.replyTo ? { reply_to: [{ email: this.config.replyTo }] } : {}),
       recipients: [
         {
           to: [{ email }],

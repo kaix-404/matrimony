@@ -49,6 +49,7 @@ empty. The API sends this:
 {
   "template_id": "<the id MSG91 gives the template>",
   "from": { "email": "<the verified sender>", "name": "Networth Matrimony" },
+  "reply_to": [{ "email": "founder@networthmatrimony.com" }],
   "recipients": [{ "to": [{ "email": "member@example.com" }], "variables": { "otp": "123456" } }]
 }
 ```
@@ -108,6 +109,10 @@ Notes that are not decoration:
 5. If `OTP_TTL_SECONDS` or `OTP_RESEND_COOLDOWN_SECONDS` is not left at its
    default, say the values: the body's "5 minutes" and "60 seconds" have to be
    reapproved with them.
+6. `EMAIL_REPLY_TO` is optional and already defaults to
+   `founder@networthmatrimony.com`, so a member replying to the email reaches a
+   person instead of the no-reply sender. Give another address only if replies
+   should go elsewhere.
 
 Send the key through Render's environment rather than a message: anything pasted
 into a chat stays in that chat's history. `EMAIL_FROM_NAME` already defaults to

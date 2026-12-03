@@ -198,6 +198,10 @@ export function createEnvSchema(isProduction: boolean) {
     EMAIL_FROM_ADDRESS: z.string().default(''),
     EMAIL_FROM_NAME: z.string().default('Networth Matrimony'),
     EMAIL_TEMPLATE_ID: z.string().default(''),
+    // Where a reply to the verification email goes. The sender is a no-reply
+    // address, so without this a member's "I did not ask for this code" lands in
+    // a mailbox nobody reads.
+    EMAIL_REPLY_TO: z.string().default('founder@networthmatrimony.com'),
     // The template variable that holds the code, as named in the MSG91 email
     // template. Case-sensitive on their side, hence configurable.
     EMAIL_OTP_TEMPLATE_VAR: z.string().default('otp'),

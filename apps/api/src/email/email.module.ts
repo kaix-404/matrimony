@@ -23,6 +23,7 @@ import type { Env } from '../config/env';
           fromName: env.EMAIL_FROM_NAME,
           templateId: env.EMAIL_TEMPLATE_ID,
           templateVariable: env.EMAIL_OTP_TEMPLATE_VAR,
+          replyTo: env.EMAIL_REPLY_TO,
         }),
     },
   ],
