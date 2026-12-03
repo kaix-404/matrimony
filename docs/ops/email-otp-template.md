@@ -24,12 +24,20 @@ and nothing reports an error.
    The MX is for bounced mail; receivers may refuse a domain that has none.
 4. **Wait for propagation — 30 minutes to 24 hours**, depending on the DNS
    provider — then click Verify until the domain shows a green tick.
-5. **Email → Templates → Create Template.** Name it, set the subject, choose
+5. **Publish a DMARC record too.** At `_dmarc.networthmatrimony.com`, a TXT
+   record such as `v=DMARC1; p=none; rua=mailto:dmarc@networthmatrimony.com`
+   does two things: it tells the receiving server what to do when SPF or DKIM
+   fails, and it sends reports to the address in `rua=`. Start at `p=none` and
+   watch those reports; MSG91's advice is then `p=quarantine` with a small
+   `pct=`, raised over time, and finally `p=reject` once every sender you know
+   passes. Without one, the receiver decides for itself — which is how a phishing
+   message sent from your name still lands.
+6. **Email → Templates → Create Template.** Name it, set the subject, choose
    HTML & Text Editor, and paste the copy from §2 and §3 with `{{otp}}` where
    the code goes. Submit it for approval: 10 to 30 minutes, and it has to be a
    transactional or OTP template — a promotional one can be rejected, and
    promotional email is not what MSG91 will send.
-6. **Domain Settings → API Integration** holds the authkey, and the template
+7. **Domain Settings → API Integration** holds the authkey, and the template
    list shows the template id: those two are what the app needs, with the sender
    address below.
 
