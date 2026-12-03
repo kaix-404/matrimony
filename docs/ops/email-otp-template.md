@@ -14,8 +14,11 @@ and nothing reports an error.
 ## 1. What to create in MSG91
 
 One transactional email template, with **one variable, named exactly `otp`** —
-lower case, case-sensitive. Use MSG91's own variable insertion rather than
-typing the placeholder by hand; the API sends this:
+lower case, case-sensitive, and written the way MSG91's email templates read it:
+**Handlebars, `{{otp}}`**. MSG91's API reference states the rule plainly: the
+keys in `recipients[].variables` must match the variable names the template
+references, exactly. A name that differs still sends, and the code's slot arrives
+empty. The API sends this:
 
 ```json
 {
@@ -56,8 +59,11 @@ Networth Matrimony
 
 Notes that are not decoration:
 
-- **Five minutes** is what the API enforces (`OTP_TTL_SECONDS`), so the copy
-  cannot promise longer. A new code can be requested after 60 seconds.
+- **Five minutes** and **60 seconds** are not ours to choose: the API enforces
+  `OTP_TTL_SECONDS` (default 300) and `OTP_RESEND_COOLDOWN_SECONDS` (default
+  60). **The body has to change whenever either setting changes** — it says "5
+  minutes" and "60 seconds" in words, so a longer TTL would leave the email
+  lying about how long the code lives.
 - **One code, one use.** Saying so stops a member re-entering an old code and
   reading the refusal as a fault.
 - **"We will never ask you for it"** is the sentence that makes a phishing
@@ -74,6 +80,9 @@ Notes that are not decoration:
 3. `EMAIL_FROM_ADDRESS` — the verified sender above.
 4. If the variable could not be named `otp`, say what it is called; the API reads
    the name from `EMAIL_OTP_TEMPLATE_VAR` and logs the one it sends.
+5. If `OTP_TTL_SECONDS` or `OTP_RESEND_COOLDOWN_SECONDS` is not left at its
+   default, say the values: the body's "5 minutes" and "60 seconds" have to be
+   reapproved with them.
 
 Send the key through Render's environment rather than a message: anything pasted
 into a chat stays in that chat's history. `EMAIL_FROM_NAME` already defaults to
