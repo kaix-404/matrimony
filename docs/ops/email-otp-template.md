@@ -83,6 +83,8 @@ Your verification code is {{otp}}.
 Enter it in the app within 5 minutes. It can be used once, and we will never ask
 you for it by phone, email or message.
 
+If you need a new code, you can ask for one after 60 seconds.
+
 If you did not ask for this code, you can ignore this email — nothing changes on
 your account.
 
@@ -93,11 +95,13 @@ Networth Matrimony
 
 Notes that are not decoration:
 
-- **Five minutes** and **60 seconds** are not ours to choose: the API enforces
+- **5 minutes** and **60 seconds** are not ours to choose: the API enforces
   `OTP_TTL_SECONDS` (default 300) and `OTP_RESEND_COOLDOWN_SECONDS` (default
-  60). **The body has to change whenever either setting changes** — it says "5
-  minutes" and "60 seconds" in words, so a longer TTL would leave the email
-  lying about how long the code lives.
+  60). **Both have to change whenever either setting changes** —
+  `npm run email-copy:check` reads the defaults and fails until the body, this
+  note and §4 say the new figures. A longer TTL would otherwise leave the
+  email lying about how long the code lives, and a longer cooldown would sell
+  a wait the API refuses.
 - **One code, one use.** Saying so stops a member re-entering an old code and
   reading the refusal as a fault.
 - **"We will never ask you for it"** is the sentence that makes a phishing

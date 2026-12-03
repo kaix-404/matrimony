@@ -21,6 +21,7 @@
     "report:build": "node scripts/build-status-report.mjs",
     "docs:pdf": "node scripts/build-doc-pdf.mjs",
     "docs:check": "node scripts/check-docs-render.mjs",
+    "email-copy:check": "node scripts/check-email-copy.mjs",
     "providers:check": "node scripts/check-provider-roles.mjs",
     "smoke:api": "node scripts/smoke-api.mjs",
     "smoke:api:local": "node scripts/smoke-api.mjs --base http://localhost:4000/api/v1",
@@ -38,7 +39,7 @@
     "dev:down": "docker compose -f infra/docker/docker-compose.yml down",
     "dev:logs": "docker compose -f infra/docker/docker-compose.yml logs -f",
     "setup": "npm install && npm run prisma:generate && npm run prisma:migrate && npm run prisma:seed",
-    "verify": "npm run prisma:validate && npm run prisma:generate && npm run typecheck && npm run lint && npm run test && npm run test:health-alert && npm run docs:check && npm run providers:check && npm run build && npm run report:build"
+    "verify": "npm run prisma:validate && npm run prisma:generate && npm run typecheck && npm run lint && npm run test && npm run test:health-alert && npm run docs:check && npm run email-copy:check && npm run providers:check && npm run build && npm run report:build"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
