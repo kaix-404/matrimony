@@ -53,6 +53,7 @@ import {
   type PaymentWebhookAck,
   type PricingQuote,
   type UnlockPrice,
+  type VerifyPlayPurchaseRequest,
 } from '@matrimony/shared';
 import { NotificationsService } from '../notifications/notifications.service';
 import {
@@ -61,6 +62,8 @@ import {
   rupeesToMinor,
   type GatewayPayment,
 } from './payment.gateway';
+import { asPlayBilling, type PlayBillingPaymentGateway } from './billing-provider';
+import { PLAY_PURCHASE_STATE, PlayPurchaseRejected, type PlayPurchase } from './play.purchases';
 
 type Tx = Prisma.TransactionClient;
 
@@ -83,6 +86,15 @@ const FAILURE = {
   targetUnavailable: 'TARGET_UNAVAILABLE',
   gatewayError: 'GATEWAY_ERROR',
 } as const;
+
+/**
+ * The event type recorded for a Play settlement.
+ *
+ * Play sends no webhook, so this row is the audit record rather than a delivery:
+ * it stores Google's own object beside the payment, and its unique event key is
+ * what stops one purchase being applied twice.
+ */
+const PLAY_PURCHASE_EVENT = 'play.purchase';
 
 /** What an ineligible caller is told, per user status. */
 const BLOCKED_PURCHASERS: Record<string, string> = {
@@ -162,6 +174,13 @@ interface CaptureEvidence {
   currency?: string;
   method?: string;
   gatewayPaymentId?: string;
+  /**
+   * Who settled it, when the row's default is not the answer.
+   *
+   * Set by Play, whose purchases never came through an order here; left absent
+   * by the Razorpay paths, which keep whatever the row was recorded with.
+   */
+  provider?: 'RAZORPAY' | 'PLAY';
   /** Where this came from, for the log line when it settles. */
   source: string;
 }
@@ -259,6 +278,7 @@ export class PaymentsService {
     }
 
     const quote = await this.quoteForCategory(profile.user.networthCategory);
+    this.assertPlayProduct('UNLOCK', profile.user.networthCategory);
 
     const payment = await this.prisma.payment.create({
       data: {
@@ -286,9 +306,9 @@ export class PaymentsService {
     return {
       payment_id: payment.id,
       purpose: 'UNLOCK',
-      gateway: 'RAZORPAY',
+      gateway: this.orderProvider(),
       gateway_order_id: gatewayOrder.gatewayOrderId,
-      key_id: this.gateway.publishableKeyId(),
+      ...this.checkoutTarget('UNLOCK', profile.user.networthCategory),
       amount: priceOf(quote),
       profile: { profile_id: profile.id, first_name: profile.firstName },
       unlock_window_hours: UNLOCK_WINDOW_HOURS,
@@ -336,6 +356,7 @@ export class PaymentsService {
     }
 
     const quote = quotePayment(ACCOUNT_SETUP_FEE, GST_PERCENT);
+    this.assertPlayProduct('SETUP_FEE', null);
 
     const payment = await this.prisma.payment.create({
       data: {
@@ -359,9 +380,9 @@ export class PaymentsService {
     return {
       payment_id: payment.id,
       purpose: 'SETUP_FEE',
-      gateway: 'RAZORPAY',
+      gateway: this.orderProvider(),
       gateway_order_id: gatewayOrder.gatewayOrderId,
-      key_id: this.gateway.publishableKeyId(),
+      ...this.checkoutTarget('SETUP_FEE', null),
       amount: priceOf(quote),
       created_at: payment.createdAt.toISOString(),
     };
@@ -447,6 +468,11 @@ export class PaymentsService {
     // deployment with payments switched off — and every test that boots the
     // module graph — does no work at all.
     if (!this.gateway.configured) return summary;
+
+    // Play has no order-payments read: a purchase is proven by its token, and
+    // an order nobody paid for is the member's own to retry or abandon. Returning
+    // early keeps the interval from logging one error per open Play order.
+    if (this.gateway.provider === 'PLAY') return summary;
 
     const now = this.clock.now();
     const candidates = await this.prisma.payment.findMany({
@@ -569,6 +595,11 @@ export class PaymentsService {
     // A delivery is only ever recorded after its signature verified, so a
     // deployment with no webhook secret has no rows: skip the query entirely.
     if (!this.gateway.webhookConfigured) return summary;
+
+    // Only Razorpay deliveries are recorded here as unprocessed work. A Play
+    // settlement is written already processed, so the query below would find
+    // nothing and this sweep has no job in a Play build.
+    if (this.gateway.provider !== 'RAZORPAY') return summary;
 
     const now = this.clock.now();
     const window = {
@@ -735,8 +766,247 @@ export class PaymentsService {
   }
 
   // -------------------------------------------------------------------------
+  // Play Billing — the purchase token
+  // -------------------------------------------------------------------------
+
+  /**
+   * Settle a Google Play purchase from its token.
+   *
+   * The analogue of `handleWebhook`, and the only Play-side entry point: Google
+   * does not call us, so the app does, and the token it presents is read back
+   * from the Play Developer API before anything is granted. What follows is the
+   * settlement a captured Razorpay payment goes through — `confirmCapture`
+   * compares the amount with the snapshot taken before the charge, moves the row
+   * exactly once, and creates the unlock or activates the account — because a
+   * verified Play purchase and a verified capture are the same event seen
+   * through different providers.
+   *
+   * A purchase that is already settled answers with its status rather than an
+   * error, and acknowledges again if Play says it is unacknowledged: a retry
+   * after a dropped response is exactly the case where the entitlement is
+   * already there and the acknowledgement may not be.
+   */
+  async verifyPlayPurchase(
+    userId: string,
+    request: VerifyPlayPurchaseRequest,
+  ): Promise<PaymentStatusResponse> {
+    const play = asPlayBilling(this.gateway);
+    if (!play) {
+      // 404 rather than 400: this route does not exist in a build that sells
+      // another way, and a 400 would advertise a checkout it cannot take.
+      throw new NotFoundException('Play Billing is not the checkout provider in this build');
+    }
+
+    const payment = await this.prisma.payment.findFirst({
+      where: { id: request.payment_id, userId },
+    });
+    if (!payment) throw new NotFoundException('Payment not found');
+
+    // The product is the server's to name, and comparing it here is what makes
+    // the price check mean anything: a token for a different product is a
+    // purchase of something else.
+    const productId = play.productIdFor(payment.purpose, payment.category);
+    if (productId === '') {
+      throw new ServiceUnavailableException(
+        'No Play Billing product is configured for this purchase.',
+      );
+    }
+    if (request.product_id !== productId) {
+      throw new BadRequestException('That product does not match this payment.');
+    }
+
+    // One purchase settles one payment. Checked before the vendor call so a
+    // token already spent elsewhere is refused without asking Google about it,
+    // and before the write so the unique index is a backstop rather than the
+    // first line of defence.
+    const claimedBy = await this.prisma.payment.findFirst({
+      where: { gatewayPaymentId: request.purchase_token },
+      select: { id: true },
+    });
+    if (claimedBy && claimedBy.id !== payment.id) {
+      throw new ConflictException('This purchase has already been applied to another payment.');
+    }
+
+    let purchase: PlayPurchase;
+    try {
+      purchase = await play.verifyPurchase(productId, request.purchase_token);
+    } catch (error) {
+      if (error instanceof PlayPurchaseRejected) {
+        // Google's refusal, not ours and not a retry: the token is not a
+        // purchase of this product.
+        throw new BadRequestException('Play does not recognise that purchase.');
+      }
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.error(`Play purchase read failed for payment ${payment.id}: ${message}`);
+      throw new ServiceUnavailableException('Play could not confirm the purchase. Try again.');
+    }
+
+    if (purchase.purchaseState !== PLAY_PURCHASE_STATE.purchased) {
+      throw new ConflictException('Play has not completed this purchase.');
+    }
+
+    if (payment.status === 'SUCCESS') {
+      if (payment.gatewayPaymentId !== request.purchase_token) {
+        throw new ConflictException('This payment was settled by a different purchase.');
+      }
+      await this.acknowledgePlay(play, productId, request.purchase_token, payment.id);
+      return this.getStatus(userId, payment.id);
+    }
+
+    if (payment.status !== 'CREATED' && payment.status !== 'PENDING') {
+      throw new ConflictException('This payment is closed and cannot be settled.');
+    }
+    if (!payment.gatewayOrderId) {
+      // `createOrder` always fills this in for a Play order, so a row without one
+      // is a Razorpay attempt from another build, or an order that never opened.
+      throw new ConflictException('This payment has no order to settle.');
+    }
+
+    const result = await this.confirmCapture({
+      orderId: payment.gatewayOrderId,
+      // Only ever compared, never written into the total (section 36).
+      amountMinor: purchase.amountMinor,
+      currency: purchase.currency,
+      method: 'play_billing',
+      gatewayPaymentId: request.purchase_token,
+      provider: 'PLAY',
+      source: `play purchase ${purchase.orderId ?? 'unnamed'}`,
+    });
+
+    if (!result.settled) {
+      // Two very different outcomes land here: an amount that did not match the
+      // snapshot — where the row is FAILED and, deliberately, left
+      // unacknowledged so Play refunds it — and losing a race to a concurrent
+      // verification of the same token, which is a success the caller should see
+      // as one.
+      const settled = await this.prisma.payment.findUnique({
+        where: { id: payment.id },
+        select: { status: true, gatewayPaymentId: true },
+      });
+      if (settled?.status === 'SUCCESS' && settled.gatewayPaymentId === request.purchase_token) {
+        await this.acknowledgePlay(play, productId, request.purchase_token, payment.id);
+        return this.getStatus(userId, payment.id);
+      }
+      this.logger.error(
+        `Play purchase for payment ${payment.id} did not match the order; nothing was granted.`,
+      );
+      throw new ConflictException('Play confirmed the purchase, but it did not match this order.');
+    }
+
+    await this.recordPlayPurchase(payment.id, purchase);
+    await this.acknowledgePlay(play, productId, request.purchase_token, payment.id);
+    return this.getStatus(userId, payment.id);
+  }
+
+  // -------------------------------------------------------------------------
   // Internals
   // -------------------------------------------------------------------------
+
+  /**
+   * Record a Play settlement in the table a delivery lands in.
+   *
+   * Play sends no webhook, so without this a Play payment would be the only
+   * settled money in the system with no provider-side object stored beside it.
+   * The unique event key is also a second guard on the token: one purchase
+   * cannot be recorded twice even if two requests race.
+   */
+  private async recordPlayPurchase(paymentId: string, purchase: PlayPurchase): Promise<void> {
+    const key = purchase.orderId ?? purchase.purchaseToken;
+    try {
+      await this.prisma.webhookEvent.create({
+        data: {
+          provider: 'PLAY',
+          eventId: `${PLAY_PURCHASE_EVENT}:${key}`,
+          eventType: PLAY_PURCHASE_EVENT,
+          payload: purchase.raw as Prisma.InputJsonValue,
+          paymentId,
+          processedAt: this.clock.now(),
+        },
+      });
+    } catch (error) {
+      // A unique violation means this purchase is already recorded, which is the
+      // outcome this call wants; anything else is a gap in the audit trail.
+      if (isUniqueViolation(error)) return;
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(`Could not record the Play purchase for ${paymentId}: ${message}`);
+    }
+  }
+
+  /**
+   * Acknowledge, without letting Play's answer undo a committed entitlement.
+   *
+   * The unlock or activation is already written, so a failure here is a log line
+   * rather than an error the member sees. It is not harmless, though: Play
+   * refunds an unacknowledged purchase after three days, which is why this line
+   * is worth grepping, and why a retry of the same token acknowledges again.
+   */
+  private async acknowledgePlay(
+    play: PlayBillingPaymentGateway,
+    productId: string,
+    purchaseToken: string,
+    paymentId: string,
+  ): Promise<void> {
+    try {
+      await play.acknowledgePurchase(productId, purchaseToken);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.error(
+        `Could not acknowledge Play purchase for payment ${paymentId}: ${message}. ` +
+          'Play refunds an unacknowledged purchase after three days.',
+      );
+    }
+  }
+
+  /**
+   * The provider a sellable order is recorded as.
+   *
+   * `NONE` never reaches a response: its gateway throws from `createOrder`, which
+   * is what turns the attempt into a recorded failure rather than an order.
+   */
+  private orderProvider(): 'RAZORPAY' | 'PLAY' {
+    return this.gateway.provider === 'PLAY' ? 'PLAY' : 'RAZORPAY';
+  }
+
+  /**
+   * Whichever half of the order contract this provider's checkout needs.
+   *
+   * Razorpay opens its sheet with a publishable key; Play opens Google's with a
+   * product id. One response carries exactly one of them, so an app cannot read
+   * a key that belongs to another build.
+   */
+  private checkoutTarget(
+    purpose: OrderRow['purpose'],
+    category: string | null,
+  ): { key_id: string } | { product_id: string } {
+    const play = asPlayBilling(this.gateway);
+    if (!play) return { key_id: this.gateway.publishableKeyId() };
+
+    const productId = play.productIdFor(purpose, category);
+    if (productId === '') {
+      throw new ServiceUnavailableException(
+        'No Play Billing product is configured for this purchase.',
+      );
+    }
+    return { product_id: productId };
+  }
+
+  /**
+   * Refuse before a Payment row exists when this build has no Play product for
+   * the purchase.
+   *
+   * Checked ahead of the insert because the alternative is an order the app
+   * cannot pay for: Play would have no product to buy, so the row would sit
+   * PENDING until it aged out of the sweep.
+   */
+  private assertPlayProduct(purpose: OrderRow['purpose'], category: string | null): void {
+    const play = asPlayBilling(this.gateway);
+    if (!play) return;
+    if (play.productIdFor(purpose, category) === '') {
+      throw new ServiceUnavailableException(
+        'No Play Billing product is configured for this purchase.',
+      );
+    }
+  }
 
   private assertCanPurchase(status: string): void {
     if (status === 'ACTIVE') return;
@@ -847,9 +1117,9 @@ export class PaymentsService {
     return {
       payment_id: existing.id,
       purpose: existing.purpose,
-      gateway: 'RAZORPAY',
+      gateway: this.orderProvider(),
       gateway_order_id: existing.gatewayOrderId,
-      key_id: this.gateway.publishableKeyId(),
+      ...this.checkoutTarget(existing.purpose, existing.category),
       amount: {
         base_amount: money(existing.baseAmount),
         gst_rate: toDecimal(existing.gstRate).toFixed(4),
@@ -1126,6 +1396,7 @@ export class PaymentsService {
           amountVerifiedAt: now,
           gatewayPaymentId: evidence.gatewayPaymentId ?? null,
           gatewayMethod: evidence.method ?? null,
+          ...(evidence.provider ? { provider: evidence.provider } : {}),
         },
       });
       if (claimed.count === 0) {

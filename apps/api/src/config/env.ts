@@ -129,15 +129,37 @@ export function createEnvSchema(isProduction: boolean) {
     /**
      * Which checkout provider this build sells through.
      *
-     * `NONE` is a free-directory build and `PLAY` is Google Play Billing, whose
-     * server-side purchase verification is not implemented yet — either refuses
-     * every charge rather than granting on an unverified token. Defaulting to
-     * RAZORPAY keeps every existing deployment on the behaviour it has today.
+     * `NONE` is a free-directory build and `PLAY` is Google Play Billing, which
+     * verifies a purchase token with the Play Developer API — a `PLAY` build with
+     * no service account refuses every charge rather than granting on a token it
+     * cannot prove. Defaulting to RAZORPAY keeps every existing deployment on
+     * the behaviour it has today.
      */
     BILLING_PROVIDER: z.enum(['RAZORPAY', 'PLAY', 'NONE']).default('RAZORPAY'),
     RAZORPAY_KEY_ID: z.string().default(''),
     RAZORPAY_KEY_SECRET: z.string().default(''),
     RAZORPAY_WEBHOOK_SECRET: z.string().default(''),
+
+    /**
+     * Play Billing (`BILLING_PROVIDER=PLAY`).
+     *
+     * `PLAY_PACKAGE_NAME` is the application id the products belong to, and
+     * `PLAY_SERVICE_ACCOUNT_JSON` is a service account with the Android
+     * Publisher API enabled, pasted as one line the way FCM's is. Both are
+     * needed before a purchase can be read; without them checkout refuses.
+     *
+     * One product id per thing that is sold, because Play prices a product and
+     * not an order: the setup fee is one, and each net-worth band is its own
+     * because each band has its own price. A band with no product id cannot be
+     * bought through Play, which is reported rather than guessed at.
+     */
+    PLAY_PACKAGE_NAME: z.string().default(''),
+    PLAY_SERVICE_ACCOUNT_JSON: z.string().default(''),
+    PLAY_PRODUCT_SETUP_FEE: z.string().default(''),
+    PLAY_PRODUCT_UNLOCK_BELOW_2CR: z.string().default(''),
+    PLAY_PRODUCT_UNLOCK_TWO_CR_TO_FIVE_CR: z.string().default(''),
+    PLAY_PRODUCT_UNLOCK_FIVE_CR_TO_TEN_CR: z.string().default(''),
+    PLAY_PRODUCT_UNLOCK_ABOVE_10CR: z.string().default(''),
 
     // -- identity verification (D9, client decision 2026-10-01) ----------
     // Cashfree Secure ID. Use the DigiLocker flow: consent-based, returns an

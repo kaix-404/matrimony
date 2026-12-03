@@ -6,6 +6,7 @@ import type { FullProfile, PreviewPhoto } from '@matrimony/shared';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { Screen } from '../../components/Screen';
 import { apiClient, type ViewedProfile } from '../../lib/api-client';
+import { checkoutParams } from '../../lib/checkout-params';
 import { useAuth } from '../../lib/auth-context';
 import { shareProfile } from '../../lib/share-profile';
 import { useRequireAuth } from '../../lib/use-require-auth';
@@ -145,7 +146,7 @@ export default function MemberScreen() {
     );
   }, [block]);
 
-  /** Open a Razorpay order for this member, then hand off to the checkout screen. */
+  /** Open a payment order, then hand off to the checkout screen. */
   const startUnlock = useCallback(async () => {
     if (!token || !id) return;
     setUnlocking(true);
@@ -155,10 +156,8 @@ export default function MemberScreen() {
       router.push({
         pathname: '/checkout',
         params: {
-          payment_id: order.payment_id,
-          order_id: order.gateway_order_id,
-          key_id: order.key_id,
-          amount_minor: String(Math.round(Number(order.amount.total_amount) * 100)),
+          // The order names the provider: a product for Play, a key for Razorpay.
+          ...checkoutParams(order),
           // The name is hidden before payment, so it is only known when the
           // caller is re-purchasing an expired unlock.
           name: profile && !profile.profile_locked ? profile.full_profile.first_name : '',

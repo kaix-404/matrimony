@@ -25,6 +25,8 @@ import {
   type GatewayOrder,
   type GatewayPayment,
 } from './payment.gateway';
+import { playOrderReference } from './billing-provider';
+import { PlayPurchaseRejected, type PlayPurchase } from './play.purchases';
 import { FrozenClock } from '../common/clock/clock.service';
 import { VisibilityPreferenceService } from '../discovery/visibility-preference.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -52,6 +54,7 @@ type PaymentRow = {
   id: string;
   userId: string;
   purpose: 'UNLOCK' | 'SETUP_FEE';
+  provider: string;
   category: string | null;
   targetProfileId: string | null;
   baseAmount: Decimal;
@@ -196,6 +199,7 @@ class FakePrisma {
         failureCode: null,
         failureReason: null,
         paidAt: null,
+        provider: 'RAZORPAY',
         status: 'CREATED',
         createdAt: new Date('2026-10-04T10:00:00.000Z'),
         ...data,
@@ -220,12 +224,24 @@ class FakePrisma {
       if (typeof where.gatewayOrderId === 'string') {
         return this.payments.find((p) => p.gatewayOrderId === where.gatewayOrderId) ?? null;
       }
+      if (typeof where.id === 'string') {
+        return this.payments.find((p) => p.id === where.id) ?? null;
+      }
       return null;
     },
     findFirst: async ({ where }: { where: Record<string, unknown> }) => {
       // Both shapes the service uses: by id, and the idempotency lookup that is
       // scoped by user as well as key. A fake that matched the key alone would
       // not catch a regression that let one user's order replay for another.
+      if (typeof where.gatewayPaymentId === 'string') {
+        return (
+          this.payments.find(
+            (p) =>
+              p.gatewayPaymentId === where.gatewayPaymentId &&
+              (where.userId === undefined || p.userId === where.userId),
+          ) ?? null
+        );
+      }
       if (typeof where.idempotencyKey === 'string') {
         return (
           this.payments.find(
@@ -1505,5 +1521,281 @@ describe('PaymentsService.replayRecordedWebhooks', () => {
     // no secret has no rows and gets no query.
     expect(summary).toEqual({ checked: 0, replayed: 0, skipped: 0, failed: 0 });
     expect(prisma.payments[0].status).toBe('PENDING');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Play Billing
+// ---------------------------------------------------------------------------
+
+/** The products a test build knows, keyed the way `productIdFor` reads them. */
+const PLAY_PRODUCTS: Record<string, string> = {
+  SETUP_FEE: 'setup_fee',
+  BELOW_2CR: 'unlock_below_2cr',
+  TWO_CR_TO_FIVE_CR: 'unlock_two_to_five',
+  FIVE_CR_TO_TEN_CR: 'unlock_five_to_ten',
+  ABOVE_10CR: 'unlock_above_ten',
+};
+
+/** A Play provider whose answer the test decides. */
+class FakePlayGateway extends PaymentGateway {
+  readonly provider = 'PLAY' as const;
+  readonly disabledReason = null;
+  readonly configured = true;
+  readonly webhookConfigured = true;
+  /** What Google would answer for the next read. */
+  purchase: PlayPurchase = {
+    productId: 'unlock_below_2cr',
+    purchaseToken: 'token_1',
+    orderId: 'GPA.1111-2222',
+    purchaseState: 0,
+    acknowledgementState: 0,
+    amountMinor: 11682,
+    currency: 'INR',
+    quantity: 1,
+    purchaseType: 0,
+    raw: { orderId: 'GPA.1111-2222' },
+  };
+  reads: { productId: string; token: string }[] = [];
+  acknowledged: { productId: string; token: string }[] = [];
+  failRead: 'refused' | 'down' | null = null;
+
+  productIdFor(purpose: string, category: string | null): string {
+    return purpose === 'SETUP_FEE'
+      ? PLAY_PRODUCTS.SETUP_FEE
+      : (PLAY_PRODUCTS[category ?? ''] ?? '');
+  }
+
+  async verifyPurchase(productId: string, purchaseToken: string): Promise<PlayPurchase> {
+    this.reads.push({ productId, token: purchaseToken });
+    if (this.failRead === 'refused') throw new PlayPurchaseRejected('no such purchase');
+    if (this.failRead === 'down') throw new Error('play unreachable');
+    return { ...this.purchase, productId, purchaseToken };
+  }
+
+  async acknowledgePurchase(productId: string, purchaseToken: string): Promise<void> {
+    this.acknowledged.push({ productId, token: purchaseToken });
+  }
+
+  verifyWebhookSignature(): boolean {
+    return false;
+  }
+
+  publishableKeyId(): string {
+    return '';
+  }
+
+  async createOrder(input: CreateGatewayOrderInput): Promise<GatewayOrder> {
+    // The same reference the real provider mints: our payment id, prefixed.
+    return {
+      gatewayOrderId: playOrderReference(input.receipt),
+      amountMinor: input.amountMinor,
+      currency: input.currency,
+    };
+  }
+
+  async fetchOrderPayments(): Promise<GatewayPayment[]> {
+    return [];
+  }
+}
+
+async function makePlayService() {
+  const prisma = new FakePrisma();
+  const gateway = new FakePlayGateway();
+  const clock = new FrozenClock(new Date('2026-10-04T12:00:00.000Z'));
+  const preferences = {
+    isDiscoverableBy: async () => true,
+  } as unknown as VisibilityPreferenceService;
+  const notifications = {
+    created: [] as Array<Parameters<NotificationsService['create']>[0]>,
+    create(input: Parameters<NotificationsService['create']>[0]) {
+      notifications.created.push(input);
+      return Promise.resolve({ id: `notif_${notifications.created.length}`, ...input });
+    },
+  };
+
+  const service = new PaymentsService(
+    prisma as never,
+    clock,
+    gateway,
+    preferences,
+    notifications as unknown as NotificationsService,
+  );
+  return { service, prisma, gateway, notifications };
+}
+
+describe('PaymentsService — Play Billing', () => {
+  it('opens a Play order without a vendor call, naming the product to buy', async () => {
+    const { service, prisma } = await makePlayService();
+    seed(prisma);
+
+    const order = await service.createUnlockOrder(BUYER, 'profile_target');
+
+    expect(order.gateway).toBe('PLAY');
+    // Nothing has been paid yet: the reference is ours, and it is what the
+    // purchase later settles against.
+    expect(order.gateway_order_id).toBe(playOrderReference(order.payment_id));
+    expect(order.product_id).toBe('unlock_below_2cr');
+    // A Play order carries no publishable key; that half belongs to Razorpay.
+    expect(order.key_id).toBeUndefined();
+    // The response still satisfies the contract the app validates against.
+    expect(() => PaymentOrderSchema.parse(order)).not.toThrow();
+  });
+
+  it('settles a verified purchase and grants the unlock', async () => {
+    const { service, prisma, gateway, notifications } = await makePlayService();
+    seed(prisma);
+    const order = await service.createUnlockOrder(BUYER, 'profile_target');
+
+    const status = await service.verifyPlayPurchase(BUYER, {
+      payment_id: order.payment_id,
+      product_id: 'unlock_below_2cr',
+      purchase_token: 'token_1',
+    });
+
+    expect(status.status).toBe('SUCCESS');
+    expect(status.unlock?.status).toBe('ACTIVE');
+    expect(prisma.unlocks).toHaveLength(1);
+    // The row records who took the money, which is the one thing support cannot
+    // reconstruct from the price alone.
+    expect(prisma.payments[0].provider).toBe('PLAY');
+    expect(prisma.payments[0].gatewayPaymentId).toBe('token_1');
+    // Acknowledged, or Play refunds it in three days.
+    expect(gateway.acknowledged).toEqual([{ productId: 'unlock_below_2cr', token: 'token_1' }]);
+    expect(notifications.created[0].event).toBe(NOTIFICATION_EVENTS.PAYMENT_SUCCESSFUL);
+  });
+
+  it('refuses a purchase Play priced differently from the snapshot', async () => {
+    const { service, prisma, gateway } = await makePlayService();
+    seed(prisma);
+    const order = await service.createUnlockOrder(BUYER, 'profile_target');
+    // ₹1.00, as Play's own number would report it.
+    gateway.purchase.amountMinor = 100;
+
+    await expect(
+      service.verifyPlayPurchase(BUYER, {
+        payment_id: order.payment_id,
+        product_id: 'unlock_below_2cr',
+        purchase_token: 'token_1',
+      }),
+    ).rejects.toBeInstanceOf(ConflictException);
+
+    expect(prisma.unlocks).toHaveLength(0);
+    expect(prisma.payments[0].status).toBe('FAILED');
+    expect(prisma.payments[0].failureCode).toBe('AMOUNT_MISMATCH');
+    // Deliberately unacknowledged: money we refused must go back, and Play only
+    // refunds a purchase nobody acknowledged.
+    expect(gateway.acknowledged).toHaveLength(0);
+  });
+
+  it('answers a replay of the same token with the settled status', async () => {
+    const { service, prisma, gateway } = await makePlayService();
+    seed(prisma);
+    const order = await service.createUnlockOrder(BUYER, 'profile_target');
+    const request = {
+      payment_id: order.payment_id,
+      product_id: 'unlock_below_2cr',
+      purchase_token: 'token_1',
+    };
+
+    await service.verifyPlayPurchase(BUYER, request);
+    const replay = await service.verifyPlayPurchase(BUYER, request);
+
+    // Idempotent in the way section 40 requires: one purchase, one unlock, and a
+    // retry after a dropped response still answers with the truth.
+    expect(replay.status).toBe('SUCCESS');
+    expect(prisma.unlocks).toHaveLength(1);
+    expect(gateway.acknowledged).toHaveLength(2);
+  });
+
+  it('refuses a product that is not the one this payment priced', async () => {
+    const { service, prisma, gateway } = await makePlayService();
+    seed(prisma);
+    const order = await service.createUnlockOrder(BUYER, 'profile_target');
+
+    await expect(
+      service.verifyPlayPurchase(BUYER, {
+        payment_id: order.payment_id,
+        // A cheaper band's product for a payment that bought this one.
+        product_id: 'unlock_above_ten',
+        purchase_token: 'token_1',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    // Refused before Google is even asked, so a wrong product cannot learn
+    // whether its token is real.
+    expect(gateway.reads).toHaveLength(0);
+    expect(prisma.unlocks).toHaveLength(0);
+  });
+
+  it('refuses a purchase Play has not completed', async () => {
+    const { service, prisma, gateway } = await makePlayService();
+    seed(prisma);
+    const order = await service.createUnlockOrder(BUYER, 'profile_target');
+    gateway.purchase.purchaseState = 2; // pending
+
+    await expect(
+      service.verifyPlayPurchase(BUYER, {
+        payment_id: order.payment_id,
+        product_id: 'unlock_below_2cr',
+        purchase_token: 'token_1',
+      }),
+    ).rejects.toBeInstanceOf(ConflictException);
+
+    expect(prisma.payments[0].status).toBe('PENDING');
+    expect(prisma.unlocks).toHaveLength(0);
+  });
+
+  it('tells a refused token apart from an unreachable Google', async () => {
+    const { service, prisma, gateway } = await makePlayService();
+    seed(prisma);
+    const order = await service.createUnlockOrder(BUYER, 'profile_target');
+    const request = {
+      payment_id: order.payment_id,
+      product_id: 'unlock_below_2cr',
+      purchase_token: 'token_1',
+    };
+
+    gateway.failRead = 'refused';
+    await expect(service.verifyPlayPurchase(BUYER, request)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+
+    // An outage is a retry, not a verdict: the row stays open and nothing is
+    // written, so the member can try again when Google answers.
+    gateway.failRead = 'down';
+    await expect(service.verifyPlayPurchase(BUYER, request)).rejects.toThrow(
+      /could not confirm the purchase/,
+    );
+    expect(prisma.payments[0].status).toBe('PENDING');
+    expect(prisma.unlocks).toHaveLength(0);
+  });
+
+  it('does not offer the route in a build that sells another way', async () => {
+    const { service, prisma } = await makeService();
+    seed(prisma);
+
+    await expect(
+      service.verifyPlayPurchase(BUYER, {
+        payment_id: 'pay_1',
+        product_id: 'unlock_below_2cr',
+        purchase_token: 'token_1',
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('leaves the reconciliation sweep with nothing to do', async () => {
+    const { service, prisma } = await makePlayService();
+    seed(prisma);
+    await service.createUnlockOrder(BUYER, 'profile_target');
+
+    // Play has no order-payments read, and an unpaid Play order is the member's
+    // own to retry: the sweep must not log an error for it every interval.
+    await expect(service.reconcilePending()).resolves.toEqual({
+      checked: 0,
+      settled: 0,
+      unpaid: 0,
+      failed: 0,
+    });
   });
 });

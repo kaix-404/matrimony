@@ -6,6 +6,7 @@ import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
 import { apiClient } from '../lib/api-client';
 import { useAuth } from '../lib/auth-context';
+import { checkoutParams } from '../lib/checkout-params';
 import { useRequireAuth } from '../lib/use-require-auth';
 import { colors, radii, spacing, typography } from '../theme/tokens';
 
@@ -37,16 +38,9 @@ export default function SetupFeeScreen() {
     setError(null);
     try {
       const order = await apiClient.createSetupFeeOrder(token);
-      router.push({
-        pathname: '/checkout',
-        params: {
-          payment_id: order.payment_id,
-          order_id: order.gateway_order_id,
-          key_id: order.key_id,
-          amount_minor: String(Math.round(Number(order.amount.total_amount) * 100)),
-          purpose: 'SETUP_FEE',
-        },
-      });
+      // The order says which provider will take the money — a Play build names a
+      // product, a Razorpay build a publishable key — and checkout follows it.
+      router.push({ pathname: '/checkout', params: checkoutParams(order) });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not start the payment.');
     } finally {

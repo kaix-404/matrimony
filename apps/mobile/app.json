@@ -10,6 +10,7 @@
     "userInterfaceStyle": "light",
     "plugins": [
       "expo-router",
+      "expo-iap",
       "expo-secure-store",
       "./plugins/with-secure-store-backup-rules",
       "./plugins/with-release-signing",

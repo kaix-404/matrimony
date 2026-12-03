@@ -9,6 +9,7 @@ import { PrimaryButton } from '../components/PrimaryButton';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { apiClient } from '../lib/api-client';
 import { useAuth } from '../lib/auth-context';
+import { purchaseWithPlay } from '../lib/play-billing';
 import { colors, spacing, typography } from '../theme/tokens';
 
 /**
@@ -79,20 +80,26 @@ function loadRazorpayScript(): Promise<boolean> {
 type Purpose = 'UNLOCK' | 'SETUP_FEE';
 
 /**
- * Razorpay checkout, hosted in a WebView.
+ * Checkout, for whichever provider the order named.
  *
  * The order is created by the API (`POST /payments/unlocks` or
- * `POST /payments/setup-fee`) and handed here with the publishable `key_id`;
- * this screen never sees the secret and never decides that a payment succeeded.
- * Its only job is to open checkout, then poll the server until it reports the
- * outcome — the server, fed by the signed webhook, is the sole authority
- * (section 40).
+ * `POST /payments/setup-fee`), and its response decides what happens here:
+ *
+ *   * a `product_id` is a Play order — Google's own sheet is opened, and the
+ *     purchase token it produces is sent to the API to be verified;
+ *   * a `key_id` is a Razorpay order — its checkout is hosted in a WebView.
+ *
+ * Neither path decides that a payment succeeded. The Razorpay half polls the
+ * server until the signed webhook has settled it, and the Play half waits for
+ * the server's verdict on the token before the purchase is acknowledged; the
+ * server is the sole authority either way (section 40).
  */
 export default function CheckoutScreen() {
   const params = useLocalSearchParams<{
     payment_id?: string;
     order_id?: string;
     key_id?: string;
+    product_id?: string;
     amount_minor?: string;
     name?: string;
     profile_id?: string;
@@ -107,11 +114,19 @@ export default function CheckoutScreen() {
   const amountMinor = params.amount_minor ? Number(params.amount_minor) : NaN;
   const profileId = params.profile_id;
   const purpose: Purpose = params.purpose === 'SETUP_FEE' ? 'SETUP_FEE' : 'UNLOCK';
+  const productId = params.product_id;
+
+  /** Which half of the contract this order carried. */
+  const viaPlay = typeof productId === 'string' && productId !== '';
 
   const [phase, setPhase] = useState<Phase>('checkout');
   const [message, setMessage] = useState<string | null>(null);
 
-  const missing = !paymentId || !orderId || !keyId || !Number.isFinite(amountMinor);
+  // A Play order needs the payment and the product; a Razorpay one needs the
+  // order, the publishable key and the amount. Asking for both halves would
+  // reject every order this build can actually take.
+  const missing =
+    !paymentId || (viaPlay ? false : !orderId || !keyId || !Number.isFinite(amountMinor));
 
   const description =
     purpose === 'SETUP_FEE'
@@ -119,14 +134,15 @@ export default function CheckoutScreen() {
       : `Unlock contact with ${params.name ?? ''}`.trim();
 
   const html = useMemo(() => {
-    if (missing) return '';
+    // Only Razorpay has a page to host; a Play purchase is Google's own sheet.
+    if (missing || viaPlay) return '';
     return checkoutHtml({
       keyId: keyId as string,
       orderId: orderId as string,
       amountMinor,
       description,
     });
-  }, [missing, keyId, orderId, amountMinor, description]);
+  }, [missing, viaPlay, keyId, orderId, amountMinor, description]);
 
   /**
    * Where a finished payment returns to. A setup fee is not tied to a member,
@@ -210,11 +226,71 @@ export default function CheckoutScreen() {
     }
   }, [missing]);
 
+  /**
+   * Play: buy through Google's sheet, then hand the token to the server.
+   *
+   * Nothing is granted here. The purchase is acknowledged on the device only
+   * after `/payments/play/verify` has read the token back from Google and settled
+   * the payment, so a refused purchase stays refundable.
+   */
+  const startedPlay = useRef(false);
+
+  const verifyPlay = useCallback(
+    async (purchase: { productId: string; purchaseToken: string }) => {
+      if (!token || !paymentId) throw new Error('This payment session is incomplete.');
+      const status = await apiClient.verifyPlayPurchase(
+        paymentId,
+        purchase.productId,
+        purchase.purchaseToken,
+        token,
+      );
+      if (status.status !== 'SUCCESS') {
+        // Pending at Google: the purchase exists but is not money yet, and the
+        // token will verify once it settles.
+        throw new Error('Google Play has not completed this purchase yet.');
+      }
+      // The setup-fee gate is decided by the account, so re-read it before the
+      // screen says the account is active.
+      if (purpose === 'SETUP_FEE') await refreshUser();
+    },
+    [token, paymentId, purpose, refreshUser],
+  );
+
+  useEffect(() => {
+    if (!viaPlay || missing || startedPlay.current) return;
+    startedPlay.current = true;
+    setPhase('verifying');
+    setMessage(null);
+
+    void (async () => {
+      try {
+        const outcome = await purchaseWithPlay({
+          productId: productId as string,
+          verify: verifyPlay,
+        });
+        if (outcome.status === 'cancelled') {
+          setPhase('failed');
+          setMessage('Checkout was closed before payment.');
+          return;
+        }
+        if (outcome.status === 'unavailable') {
+          setPhase('failed');
+          setMessage(outcome.reason);
+          return;
+        }
+        setPhase('confirmed');
+      } catch (error) {
+        setPhase('failed');
+        setMessage(error instanceof Error ? error.message : 'The payment did not go through.');
+      }
+    })();
+  }, [viaPlay, missing, productId, verifyPlay]);
+
   /** Opens the gateway in the page itself, the way a browser expects. */
   const openedInBrowser = useRef(false);
 
   useEffect(() => {
-    if (!isBrowser || missing || openedInBrowser.current) return;
+    if (!isBrowser || viaPlay || missing || openedInBrowser.current) return;
     openedInBrowser.current = true;
 
     let cancelled = false;
@@ -264,7 +340,7 @@ export default function CheckoutScreen() {
     return () => {
       cancelled = true;
     };
-  }, [missing, keyId, orderId, amountMinor, description, verify]);
+  }, [missing, viaPlay, keyId, orderId, amountMinor, description, verify]);
 
   return (
     <AppShell>
@@ -274,7 +350,12 @@ export default function CheckoutScreen() {
           onBack={() => router.back()}
         />
         {phase === 'checkout' && !missing ? (
-          isBrowser ? (
+          viaPlay ? (
+            <View style={styles.body}>
+              <ActivityIndicator color={colors.primary} />
+              <Text style={styles.text}>Opening Google Play…</Text>
+            </View>
+          ) : isBrowser ? (
             <View style={styles.body}>
               <ActivityIndicator color={colors.primary} />
               <Text style={styles.text}>Opening secure checkout…</Text>

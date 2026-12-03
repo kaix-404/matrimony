@@ -21,6 +21,7 @@
     "expo": "^57.0.0",
     "expo-constants": "~57.0.25",
     "expo-document-picker": "~57.0.3",
+    "expo-iap": "^6.7.2",
     "expo-image-picker": "~57.0.22",
     "expo-linear-gradient": "~57.0.2",
     "expo-linking": "~57.0.14",

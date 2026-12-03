@@ -130,7 +130,7 @@ export abstract class PaymentGateway {
    * rather than of a missing credential. Null for a provider that can charge.
    *
    * `configured` says a key is missing; this says the build does not sell
-   * anything — a free directory, or Play Billing before its verification exists.
+   * anything — a free directory, for instance.
    */
   abstract readonly disabledReason: string | null;
 

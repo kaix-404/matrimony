@@ -193,6 +193,11 @@ enum PaymentStatus {
 
 enum PaymentProvider {
   RAZORPAY
+  /// Google Play Billing. A Play purchase is proven by a purchase token rather
+  /// than by a Razorpay order, so the row has to say which provider took the
+  /// money: the two settle through different checks and support is asked to
+  /// tell them apart.
+  PLAY
   /// Reserved: section 29 references manual unlocks, which never create a
   /// Payment record — they create an AdminGrantAudit entry instead.
   ADMIN_GRANT

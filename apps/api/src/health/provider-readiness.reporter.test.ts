@@ -120,15 +120,16 @@ describe('describeProviderReadiness', () => {
   });
 
   it('names the provider and its reason when everything else is configured', () => {
+    // NONE is the one provider that can be switched off now that Play Billing
+    // verifies its purchases, so the wording is pinned against that build.
     const off: CheckoutOffState = {
-      provider: 'PLAY',
-      reason:
-        'Play Billing purchase verification is not implemented, so nothing can be paid for yet.',
+      provider: 'NONE',
+      reason: 'Nothing can be paid for in this build.',
     };
 
     expect(describeProviderReadiness(ALL_ON, off)).toBe(
       'Providers all configured: identity verification, sms, email, push. ' +
-        'Checkout switched off (BILLING_PROVIDER=PLAY): Play Billing purchase verification is not implemented, so nothing can be paid for yet.',
+        'Checkout switched off (BILLING_PROVIDER=NONE): Nothing can be paid for in this build.',
     );
   });
 });

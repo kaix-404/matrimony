@@ -16,11 +16,13 @@ import { AuthUser, JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe';
 import {
   CreateUnlockOrderSchema,
+  VerifyPlayPurchaseSchema,
   type AccessTokenClaims,
   type CreateUnlockOrderRequest,
   type PaymentOrderResponse,
   type PaymentStatusResponse,
   type PaymentWebhookAck,
+  type VerifyPlayPurchaseRequest,
 } from '@matrimony/shared';
 import { PaymentsService } from './payments.service';
 
@@ -34,6 +36,9 @@ import { PaymentsService } from './payments.service';
  *   * The webhook is unauthenticated — the gateway has no user session — and is
  *     authenticated instead by an HMAC over its raw body. It is the only writer
  *     of `ContactUnlock`.
+ *   * The Play purchase route is authenticated and *asks* rather than declares:
+ *     the token it carries is read back from Google, and only that answer
+ *     settles anything. It is the webhook's counterpart in a Play build.
  */
 @Controller('payments')
 export class PaymentsController {
@@ -60,6 +65,24 @@ export class PaymentsController {
     @Headers('idempotency-key') idempotencyKey?: string,
   ): Promise<PaymentOrderResponse> {
     return this.payments.createSetupFeeOrder(claims.sub, normalizeKey(idempotencyKey));
+  }
+
+  /**
+   * Prove a Google Play purchase (`BILLING_PROVIDER=PLAY`).
+   *
+   * The app opens Google's sheet, and hands back the token it was given. That
+   * token is a string the app could have made up, so it is not evidence on its
+   * own: the service reads it back from the Play Developer API and settles
+   * against that. Declared before the `:id` route so a GET-only read cannot be
+   * shadowed by it; they differ in method, but the order keeps the intent clear.
+   */
+  @Post('play/verify')
+  @UseGuards(JwtAuthGuard)
+  async verifyPlayPurchase(
+    @AuthUser() claims: AccessTokenClaims,
+    @Body(new ZodValidationPipe(VerifyPlayPurchaseSchema)) body: VerifyPlayPurchaseRequest,
+  ): Promise<PaymentStatusResponse> {
+    return this.payments.verifyPlayPurchase(claims.sub, body);
   }
 
   @Get(':id')

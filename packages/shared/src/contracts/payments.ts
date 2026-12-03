@@ -36,34 +36,66 @@ export const CreateUnlockOrderSchema = z
 
 export type CreateUnlockOrderRequest = z.infer<typeof CreateUnlockOrderSchema>;
 
+/**
+ * Prove a Google Play purchase (`BILLING_PROVIDER=PLAY`).
+ *
+ * The token is the only evidence there is of a Play payment, and it is a string
+ * the app sends, so nothing is granted here: the server reads the token back
+ * from the Play Developer API and settles against that answer. `product_id` is
+ * checked against the one this build configured for the payment, which is what
+ * stops a token for the cheapest band being presented for the dearest.
+ */
+export const VerifyPlayPurchaseSchema = z
+  .object({
+    payment_id: z.string().min(1),
+    product_id: z.string().min(1),
+    purchase_token: z.string().min(1).max(4096),
+  })
+  .strict();
+
+export type VerifyPlayPurchaseRequest = z.infer<typeof VerifyPlayPurchaseSchema>;
+
 // ---------------------------------------------------------------------------
 // Responses
 // ---------------------------------------------------------------------------
 
 export const PAYMENT_PURPOSES = ['UNLOCK', 'SETUP_FEE'] as const;
 
+/** The providers a sellable order can name. `NONE` never opens one. */
+export const PAYMENT_GATEWAYS = ['RAZORPAY', 'PLAY'] as const;
+
 /**
- * Everything the app needs to open the gateway's checkout, and nothing that
- * would let it skip it.
+ * Everything the app needs to start the purchase, and nothing that would let it
+ * skip it.
  *
- * `gateway_order_id` is the gateway's identifier, not ours: the app hands it
- * back to Razorpay to open the payment sheet. It grants no access — the
- * `payment_id` that does is only used for reconciliation queries.
+ * `gateway_order_id` is the provider's identifier, not ours. For Razorpay the app
+ * hands it back to open the payment sheet; for Play it is the local reference the
+ * purchase settles against. Neither grants access — the server decides that from
+ * a verified capture or a verified purchase token, never from this response.
+ *
+ * `key_id` and `product_id` are alternatives rather than companions: Razorpay
+ * needs its publishable key to open the sheet, Play needs the product id to put
+ * in Google's. A build sends exactly the one its provider uses.
  */
 export const PaymentOrderSchema = z
   .object({
     payment_id: z.string().min(1),
     purpose: z.enum(PAYMENT_PURPOSES),
-    gateway: z.literal('RAZORPAY'),
+    gateway: z.enum(PAYMENT_GATEWAYS),
     gateway_order_id: z.string().min(1),
     /**
      * The gateway's publishable key. It is safe to hand to a client — it
      * identifies the merchant and cannot sign or capture anything, unlike the
-     * secret half — and checkout cannot be opened without it. Serving it on the
-     * order (rather than baking it into the app) keeps one source of truth and
-     * lets a key rotation take effect without an app release.
+     * secret half — and Razorpay checkout cannot be opened without it. Serving it
+     * on the order (rather than baking it into the app) keeps one source of truth
+     * and lets a key rotation take effect without an app release.
      */
-    key_id: z.string().min(1),
+    key_id: z.string().min(1).optional(),
+    /**
+     * The Play product to buy, for a Play build. Server-chosen: a client naming
+     * its own product could pay one band's price for another band's contact.
+     */
+    product_id: z.string().min(1).optional(),
     amount: UnlockPriceSchema,
     /** Present on unlock orders only: which profile was bought. */
     profile: z

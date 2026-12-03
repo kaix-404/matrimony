@@ -29,28 +29,63 @@ export declare const CreateUnlockOrderSchema: z.ZodObject<{
     profile_id: string;
 }>;
 export type CreateUnlockOrderRequest = z.infer<typeof CreateUnlockOrderSchema>;
-export declare const PAYMENT_PURPOSES: readonly ["UNLOCK", "SETUP_FEE"];
 /**
- * Everything the app needs to open the gateway's checkout, and nothing that
- * would let it skip it.
+ * Prove a Google Play purchase (`BILLING_PROVIDER=PLAY`).
  *
- * `gateway_order_id` is the gateway's identifier, not ours: the app hands it
- * back to Razorpay to open the payment sheet. It grants no access — the
- * `payment_id` that does is only used for reconciliation queries.
+ * The token is the only evidence there is of a Play payment, and it is a string
+ * the app sends, so nothing is granted here: the server reads the token back
+ * from the Play Developer API and settles against that answer. `product_id` is
+ * checked against the one this build configured for the payment, which is what
+ * stops a token for the cheapest band being presented for the dearest.
+ */
+export declare const VerifyPlayPurchaseSchema: z.ZodObject<{
+    payment_id: z.ZodString;
+    product_id: z.ZodString;
+    purchase_token: z.ZodString;
+}, "strict", z.ZodTypeAny, {
+    payment_id: string;
+    product_id: string;
+    purchase_token: string;
+}, {
+    payment_id: string;
+    product_id: string;
+    purchase_token: string;
+}>;
+export type VerifyPlayPurchaseRequest = z.infer<typeof VerifyPlayPurchaseSchema>;
+export declare const PAYMENT_PURPOSES: readonly ["UNLOCK", "SETUP_FEE"];
+/** The providers a sellable order can name. `NONE` never opens one. */
+export declare const PAYMENT_GATEWAYS: readonly ["RAZORPAY", "PLAY"];
+/**
+ * Everything the app needs to start the purchase, and nothing that would let it
+ * skip it.
+ *
+ * `gateway_order_id` is the provider's identifier, not ours. For Razorpay the app
+ * hands it back to open the payment sheet; for Play it is the local reference the
+ * purchase settles against. Neither grants access — the server decides that from
+ * a verified capture or a verified purchase token, never from this response.
+ *
+ * `key_id` and `product_id` are alternatives rather than companions: Razorpay
+ * needs its publishable key to open the sheet, Play needs the product id to put
+ * in Google's. A build sends exactly the one its provider uses.
  */
 export declare const PaymentOrderSchema: z.ZodObject<{
     payment_id: z.ZodString;
     purpose: z.ZodEnum<["UNLOCK", "SETUP_FEE"]>;
-    gateway: z.ZodLiteral<"RAZORPAY">;
+    gateway: z.ZodEnum<["RAZORPAY", "PLAY"]>;
     gateway_order_id: z.ZodString;
     /**
      * The gateway's publishable key. It is safe to hand to a client — it
      * identifies the merchant and cannot sign or capture anything, unlike the
-     * secret half — and checkout cannot be opened without it. Serving it on the
-     * order (rather than baking it into the app) keeps one source of truth and
-     * lets a key rotation take effect without an app release.
+     * secret half — and Razorpay checkout cannot be opened without it. Serving it
+     * on the order (rather than baking it into the app) keeps one source of truth
+     * and lets a key rotation take effect without an app release.
      */
-    key_id: z.ZodString;
+    key_id: z.ZodOptional<z.ZodString>;
+    /**
+     * The Play product to buy, for a Play build. Server-chosen: a client naming
+     * its own product could pay one band's price for another band's contact.
+     */
+    product_id: z.ZodOptional<z.ZodString>;
     amount: z.ZodObject<{
         base_amount: z.ZodString;
         gst_rate: z.ZodString;
@@ -87,9 +122,8 @@ export declare const PaymentOrderSchema: z.ZodObject<{
 }, "strict", z.ZodTypeAny, {
     payment_id: string;
     purpose: "UNLOCK" | "SETUP_FEE";
-    gateway: "RAZORPAY";
+    gateway: "RAZORPAY" | "PLAY";
     gateway_order_id: string;
-    key_id: string;
     amount: {
         base_amount: string;
         gst_rate: string;
@@ -98,6 +132,8 @@ export declare const PaymentOrderSchema: z.ZodObject<{
         currency: "INR";
     };
     created_at: string;
+    product_id?: string | undefined;
+    key_id?: string | undefined;
     profile?: {
         profile_id: string;
         first_name: string;
@@ -106,9 +142,8 @@ export declare const PaymentOrderSchema: z.ZodObject<{
 }, {
     payment_id: string;
     purpose: "UNLOCK" | "SETUP_FEE";
-    gateway: "RAZORPAY";
+    gateway: "RAZORPAY" | "PLAY";
     gateway_order_id: string;
-    key_id: string;
     amount: {
         base_amount: string;
         gst_rate: string;
@@ -117,6 +152,8 @@ export declare const PaymentOrderSchema: z.ZodObject<{
         currency: "INR";
     };
     created_at: string;
+    product_id?: string | undefined;
+    key_id?: string | undefined;
     profile?: {
         profile_id: string;
         first_name: string;
@@ -185,13 +222,13 @@ export declare const PaymentStatusSchema: z.ZodObject<{
         status: z.ZodEnum<["ACTIVE", "EXPIRED", "REVOKED"]>;
     }, "strict", z.ZodTypeAny, {
         status: "ACTIVE" | "EXPIRED" | "REVOKED";
-        unlock_expires_at: string;
         unlocked_at: string;
+        unlock_expires_at: string;
         remaining_ms: number;
     }, {
         status: "ACTIVE" | "EXPIRED" | "REVOKED";
-        unlock_expires_at: string;
         unlocked_at: string;
+        unlock_expires_at: string;
         remaining_ms: number;
     }>>;
     created_at: z.ZodString;
@@ -211,8 +248,8 @@ export declare const PaymentStatusSchema: z.ZodObject<{
     paid_at: string | null;
     unlock?: {
         status: "ACTIVE" | "EXPIRED" | "REVOKED";
-        unlock_expires_at: string;
         unlocked_at: string;
+        unlock_expires_at: string;
         remaining_ms: number;
     } | undefined;
 }, {
@@ -230,8 +267,8 @@ export declare const PaymentStatusSchema: z.ZodObject<{
     paid_at: string | null;
     unlock?: {
         status: "ACTIVE" | "EXPIRED" | "REVOKED";
-        unlock_expires_at: string;
         unlocked_at: string;
+        unlock_expires_at: string;
         remaining_ms: number;
     } | undefined;
 }>;
@@ -252,19 +289,19 @@ export declare const UnlockSummarySchema: z.ZodObject<{
     unlock_expires_at: z.ZodString;
     remaining_ms: z.ZodNumber;
 }, "strict", z.ZodTypeAny, {
-    status: "ACTIVE" | "EXPIRED" | "REVOKED";
     profile_id: string;
-    unlock_expires_at: string;
-    display_name: string | null;
+    status: "ACTIVE" | "EXPIRED" | "REVOKED";
     unlocked_at: string;
+    unlock_expires_at: string;
     remaining_ms: number;
+    display_name: string | null;
 }, {
-    status: "ACTIVE" | "EXPIRED" | "REVOKED";
     profile_id: string;
-    unlock_expires_at: string;
-    display_name: string | null;
+    status: "ACTIVE" | "EXPIRED" | "REVOKED";
     unlocked_at: string;
+    unlock_expires_at: string;
     remaining_ms: number;
+    display_name: string | null;
 }>;
 export type UnlockSummary = z.infer<typeof UnlockSummarySchema>;
 export declare const UnlockListResponseSchema: z.ZodObject<{
@@ -276,37 +313,37 @@ export declare const UnlockListResponseSchema: z.ZodObject<{
         unlock_expires_at: z.ZodString;
         remaining_ms: z.ZodNumber;
     }, "strict", z.ZodTypeAny, {
-        status: "ACTIVE" | "EXPIRED" | "REVOKED";
         profile_id: string;
-        unlock_expires_at: string;
-        display_name: string | null;
+        status: "ACTIVE" | "EXPIRED" | "REVOKED";
         unlocked_at: string;
+        unlock_expires_at: string;
         remaining_ms: number;
+        display_name: string | null;
     }, {
-        status: "ACTIVE" | "EXPIRED" | "REVOKED";
         profile_id: string;
-        unlock_expires_at: string;
-        display_name: string | null;
+        status: "ACTIVE" | "EXPIRED" | "REVOKED";
         unlocked_at: string;
+        unlock_expires_at: string;
         remaining_ms: number;
+        display_name: string | null;
     }>, "many">;
 }, "strict", z.ZodTypeAny, {
     items: {
-        status: "ACTIVE" | "EXPIRED" | "REVOKED";
         profile_id: string;
-        unlock_expires_at: string;
-        display_name: string | null;
+        status: "ACTIVE" | "EXPIRED" | "REVOKED";
         unlocked_at: string;
+        unlock_expires_at: string;
         remaining_ms: number;
+        display_name: string | null;
     }[];
 }, {
     items: {
-        status: "ACTIVE" | "EXPIRED" | "REVOKED";
         profile_id: string;
-        unlock_expires_at: string;
-        display_name: string | null;
+        status: "ACTIVE" | "EXPIRED" | "REVOKED";
         unlocked_at: string;
+        unlock_expires_at: string;
         remaining_ms: number;
+        display_name: string | null;
     }[];
 }>;
 export type UnlockListResponse = z.infer<typeof UnlockListResponseSchema>;

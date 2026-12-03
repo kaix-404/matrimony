@@ -71,6 +71,7 @@ import {
   UpdateInterestsSchema,
   UpdateProfileSchema,
   VerifyOtpSchema,
+  VerifyPlayPurchaseSchema,
 } from '@matrimony/shared';
 
 /**
@@ -879,6 +880,31 @@ class ApiClient {
   /** Reconciles one of the caller's own payments (section 27). */
   async getPaymentStatus(paymentId: string, token: string): Promise<PaymentStatusResponse> {
     return this.fetchJson('payments/' + encodeURIComponent(paymentId), {
+      headers: authHeaders(token),
+    });
+  }
+
+  /**
+   * Settle a Google Play purchase (`BILLING_PROVIDER=PLAY`).
+   *
+   * The token is the only evidence a Play purchase leaves on the device, and it
+   * is a string, so this call asks rather than declares: the server reads it
+   * back from the Play Developer API and grants nothing on the app's word.
+   */
+  async verifyPlayPurchase(
+    paymentId: string,
+    productId: string,
+    purchaseToken: string,
+    token: string,
+  ): Promise<PaymentStatusResponse> {
+    const body = VerifyPlayPurchaseSchema.parse({
+      payment_id: paymentId,
+      product_id: productId,
+      purchase_token: purchaseToken,
+    });
+    return this.fetchJson('payments/play/verify', {
+      method: 'POST',
+      body: JSON.stringify(body),
       headers: authHeaders(token),
     });
   }

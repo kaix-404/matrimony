@@ -20,9 +20,9 @@ export interface ProviderReadiness {
 /**
  * A build that does not sell, and why.
  *
- * BILLING_PROVIDER=NONE is a free directory; PLAY is Play Billing before its
- * purchase verification exists. Neither is waiting for a credential, so neither
- * belongs in a list of credentials.
+ * BILLING_PROVIDER=NONE is a free directory. It is not waiting for a payment
+ * credential it would never use, so it gets a line of its own rather than a
+ * place in the list of credentials — which is what this object exists to carry.
  */
 export interface CheckoutOffState {
   provider: string;
