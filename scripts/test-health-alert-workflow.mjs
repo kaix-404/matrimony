@@ -9,11 +9,15 @@
  * than copied, so the assertions below always describe the code that actually
  * runs at the scheduled time.
  *
- * `curl` and `gh` are faked and answer from the case; `jq` is real, because the
- * probe's JSON gate is one of the parts that fails quietly. What is asserted is
- * the decision each status produces — one issue that names the down checks, an
- * already-open issue left alone, a close on recovery, and silence for a 404 —
- * because those are the branches that decide whether anyone hears about it.
+ * `curl` and `gh` are faked and answer from the case. The probe's JSON gate is
+ * one of the parts that fails quietly, so it is executed rather than asserted
+ * about: GitHub's runner ships jq and this machine may not, so a Node stand-in
+ * on the fake PATH implements exactly the expressions health-alert.yml uses and
+ * refuses any other, which makes a changed gate fail instead of passing
+ * untested. What is asserted is the decision each status produces — one issue
+ * that names the down checks, an already-open issue left alone, a close on
+ * recovery, and silence for a 404 — because those are the branches that decide
+ * whether anyone hears about it.
  *
  *   node scripts/test-health-alert-workflow.mjs
  */
@@ -106,12 +110,10 @@ const alertUrl = workflowEnv(yaml, 'ALERT_URL');
 const alertLabel = workflowEnv(yaml, 'ALERT_LABEL');
 const rolloutUntil = workflowEnv(yaml, 'ALERT_ROLLOUT_UNTIL');
 
-for (const tool of ['bash', 'jq']) {
-  const found = spawnSync(tool, ['--version'], { encoding: 'utf8' });
-  if (found.error !== undefined || found.status !== 0) {
-    console.error(`This test needs ${tool} on PATH; the probe runs in bash and parses with jq.`);
-    process.exit(1);
-  }
+const bash = spawnSync('bash', ['--version'], { encoding: 'utf8' });
+if (bash.error !== undefined || bash.status !== 0) {
+  console.error('This test needs bash on PATH; the probe it executes is a shell script.');
+  process.exit(1);
 }
 
 const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'health-alert-'));
@@ -184,6 +186,36 @@ case "$*" in
   *'+%Y-%m-%d'*) printf '%s' "\${FAKE_TODAY:-2026-11-23}" ;;
   *) exit 1 ;;
 esac
+`,
+);
+
+/**
+ * A jq stand-in for the probe's JSON gate.
+ *
+ * GitHub's runner ships jq; a developer's machine need not, and the gate is
+ * worth executing rather than asserting about. This implements exactly the two
+ * expressions health-alert.yml uses — the down-list test and the joined names —
+ * and exits non-zero on anything else, so a changed gate makes the probe's
+ * decision wrong and the checks below go red instead of this file quietly
+ * passing a workflow it no longer understands.
+ */
+stub(
+  'jq',
+  `#!/usr/bin/env node
+const fs = require('node:fs');
+const args = process.argv.slice(2);
+const expression = args.find((arg) => !arg.startsWith('--'));
+if (expression === '(.down | length) > 0') {
+  const body = JSON.parse(fs.readFileSync(args.at(-1), 'utf8'));
+  process.exit(Array.isArray(body.down) && body.down.length > 0 ? 0 : 1);
+}
+if (expression === '.down | join(", ")') {
+  const body = JSON.parse(fs.readFileSync(args.at(-1), 'utf8'));
+  process.stdout.write((Array.isArray(body.down) ? body.down : []).join(', '));
+  process.exit(0);
+}
+console.error('the health-alert jq stand-in does not implement: ' + args.join(' '));
+process.exit(2);
 `,
 );
 
