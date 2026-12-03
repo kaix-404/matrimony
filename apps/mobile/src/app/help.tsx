@@ -13,7 +13,7 @@ import { colors, spacing, typography } from '../theme/tokens';
  */
 
 /** The address the team answers from. Kept in one place so no surface drifts. */
-const SUPPORT_EMAIL = 'support@networthmatrimony.com';
+const SUPPORT_EMAIL = 'founder@networthmatrimony.com';
 
 /**
  * No phone line, by the client's answer on 3 December 2026: the page shows the

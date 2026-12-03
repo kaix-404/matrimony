@@ -52,7 +52,7 @@ you for it by phone, email or message.
 If you did not ask for this code, you can ignore this email — nothing changes on
 your account.
 
-Questions? Write to support@networthmatrimony.com.
+Questions? Write to founder@networthmatrimony.com.
 
 Networth Matrimony
 ```
