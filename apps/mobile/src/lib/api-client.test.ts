@@ -15,7 +15,8 @@ function response(status: number, body: unknown): Response {
   } as unknown as Response;
 }
 
-const unauthorized = () => response(401, { message: 'Access token has expired', code: 'UNAUTHENTICATED' });
+const unauthorized = () =>
+  response(401, { message: 'Access token has expired', code: 'UNAUTHENTICATED' });
 
 function lastAuthorization(): string | null {
   const calls = fetchMock.mock.calls;
@@ -26,7 +27,7 @@ function lastAuthorization(): string | null {
 /**
  * Redeeming a refused access token.
  *
- * The access token lives fifteen minutes; a member browsing profiles crosses
+ * The access token lives 15 minutes; a member browsing profiles crosses
  * that line mid-session. Before this, the refusal reached the screen as a failed
  * action and the member was signed out — so what matters here is that a refused
  * call is retried with a minted token, exactly once, and that a genuinely ended

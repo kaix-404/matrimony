@@ -688,7 +688,7 @@ describe('AdminService.getSession', () => {
   it('refuses a token whose administrator no longer exists', async () => {
     const { service } = setup();
 
-    // A deleted administrator's access token stays valid for up to fifteen
+    // A deleted administrator's access token stays valid for up to 15
     // minutes; answering 401 is what makes the console sign them out.
     await expect(
       service.getSession({ id: 'admin_gone', roles: ['SUPER_ADMIN'] }),
@@ -2086,9 +2086,9 @@ describe('AdminService.setAdminPhone', () => {
 
   it('reports a missing administrator', async () => {
     const { service } = setup();
-    await expect(service.setAdminPhone('nobody', '9876543210', 'admin_actor')).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(
+      service.setAdminPhone('nobody', '9876543210', 'admin_actor'),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('refuses to switch the factor on in production when SMS cannot be sent', async () => {

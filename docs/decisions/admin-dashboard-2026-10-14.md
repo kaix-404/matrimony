@@ -23,7 +23,7 @@ deliberately _not_ allowed to be.
 
 - **`proxy.ts` (Next's renamed middleware) is a gate, not an authoriser.** It
   redirects a request with no refresh token to `/login`, and, when the access token
-  is spent or within a 60-second skew of expiring, exchanges the refresh token for
+  is spent or within a minute of expiring, exchanges the refresh token for
   a new pair before the page renders. That is why the 15-minute access token is
   invisible to an administrator. The token is _decoded, never verified_ - the API
   checks every signature - so the gate is a UX and routing decision, not a security

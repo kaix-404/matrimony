@@ -26,8 +26,8 @@ export default async function DashboardLayout({ children }: { children: ReactNod
 
   const email = store.get(EMAIL_COOKIE)?.value ?? 'administrator';
   // Resolved by the API, not from the token: a grant revoked a moment ago has
-  // to disappear from the sidebar on the next page, and the token lives for
-  // fifteen minutes. A null answer draws the ungated links only.
+  // to disappear from the sidebar on the next page, and the access token lives
+  // for 15 minutes. A null answer draws the ungated links only.
   const session = await currentAdmin();
 
   return (

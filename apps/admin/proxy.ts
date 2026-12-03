@@ -15,8 +15,8 @@ import {
  *
  * Two jobs, both cheap: bounce a request with no refresh token to the login
  * page, and, when the access token is spent or about to be, quietly swap the
- * refresh token for a new pair before the page renders. That is why a fifteen
- * minute access token is invisible to an administrator - nothing in a page has
+ * refresh token for a new pair before the page renders. That is why a 15-minute
+ * access token is invisible to an administrator - nothing in a page has
  * to handle an expiry, because by the time the page runs the token is fresh.
  *
  * It runs on the Edge runtime, so it imports nothing from `next/headers` and
@@ -106,7 +106,11 @@ function toLogin(request: NextRequest): NextResponse {
 
 function writeSessionCookies(response: NextResponse, pair: TokenPair): void {
   response.cookies.set(ACCESS_COOKIE, pair.access_token, cookieOptions(ACCESS_TTL_SECONDS, true));
-  response.cookies.set(REFRESH_COOKIE, pair.refresh_token, cookieOptions(REFRESH_TTL_SECONDS, true));
+  response.cookies.set(
+    REFRESH_COOKIE,
+    pair.refresh_token,
+    cookieOptions(REFRESH_TTL_SECONDS, true),
+  );
 }
 
 function clearSessionCookies(response: NextResponse): void {

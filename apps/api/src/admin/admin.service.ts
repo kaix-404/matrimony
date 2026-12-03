@@ -755,7 +755,7 @@ export class AdminService {
    * database on every call — the same function the guard uses, for the same
    * reason: a grant revoked a moment ago must not still be offered as a link.
    *
-   * A token can outlive its administrator by up to fifteen minutes; that case
+   * An access token can outlive its administrator by up to 15 minutes; that case
    * answers 401 rather than a session with no name, which is what the console
    * already does with an expired session.
    */

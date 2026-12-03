@@ -171,7 +171,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       sessionRef.current = session;
       setState({ status: 'signedIn', session, user: null });
-      // A session restored after more than fifteen minutes is carrying a dead
+      // A session restored after more than 15 minutes is carrying a dead
       // access token. Refresh first so the first screen does not open on a 401.
       if (sessionExpiresAt(session) - Date.now() <= REFRESH_LEAD_MS) {
         await refreshTokens();
@@ -275,7 +275,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   /**
    * Push registration is keyed on the session, not on the access token: the
-   * token is replaced every fifteen minutes, and keying on it would re-register
+   * token is replaced every 15 minutes, and keying on it would re-register
    * the device on each refresh for no reason.
    */
   useEffect(() => {
