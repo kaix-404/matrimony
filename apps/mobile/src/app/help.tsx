@@ -13,12 +13,13 @@ import { colors, spacing, typography } from '../theme/tokens';
  */
 
 /** The address the team answers from. Kept in one place so no surface drifts. */
-const SUPPORT_EMAIL = 'tetflow2025@gmail.com';
+const SUPPORT_EMAIL = 'support@networthmatrimony.com';
 
 /**
- * Support numbers the business has not given us yet. Digits only, without the
- * country code — `9876543210`. While a value is null its row is absent, so the
- * page never offers a link that goes nowhere.
+ * No phone line, by the client's answer on 3 December 2026: the page shows the
+ * email alone. Digits only, without the country code — `9876543210` — and while
+ * a value is null its row is absent, so the page never offers a link that goes
+ * nowhere.
  */
 const SUPPORT_WHATSAPP: string | null = null;
 const SUPPORT_CARE_NUMBER: string | null = null;

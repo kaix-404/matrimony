@@ -15,6 +15,13 @@ decision must not decide which binary we can build, so it is a setting.
 `RAZORPAY` is the default in `env.ts`, and `render.yaml` declares it with its
 value, so every existing deployment keeps the behaviour it has today.
 
+**Decided on 3 December 2026: `RAZORPAY`.** Nothing changes in the deployment,
+and the question is closed. What it settles is where the unlock and the setup fee
+can be sold: not inside a build downloaded from Google Play, which requires its
+own billing for digital content, so those payments have to happen outside it — the
+web build, a sideloaded app, or a Play listing that sells nothing. `PLAY` stays
+built and reachable behind the same setting if the decision is ever revisited.
+
 ## 1. What each build does
 
 - **`RAZORPAY`** — `RazorpayPaymentGateway`, unchanged: orders are created here,
