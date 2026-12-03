@@ -24,6 +24,7 @@
  * `scripts/lib/markdown-doc.mjs`, shared with `build-doc-pdf.mjs` so a second
  * document cannot drift from this one in how it is laid out.
  */
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -84,6 +85,29 @@ function readResults({ label, dir }) {
 }
 
 /**
+ * The commit the report describes, read from git rather than typed.
+ *
+ * A short hash is exactly the kind of fact that goes stale, and this one did:
+ * the report kept naming a commit from weeks earlier while the tree moved on.
+ * It names the commit checked out when the report is built, so committing the
+ * report afterwards moves HEAD one past it — the cell is the code being
+ * described, not the commit that carries the description.
+ */
+function currentCommit() {
+  try {
+    return execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
+      cwd: root,
+      encoding: 'utf8',
+    }).trim();
+  } catch {
+    throw new Error(
+      'Could not read the current commit from git. The report names it, so it is ' +
+        'measured like the counts rather than typed.',
+    );
+  }
+}
+
+/**
  * How many permission keys exist, read from the catalogue itself.
  *
  * The API seeds the `Permission` table from `ADMIN_PERMISSIONS` and guards are
@@ -112,6 +136,7 @@ function measure() {
     tests: sum('tests'),
     suites: sum('suites'),
     permissionKeys: permissionKeyCount(),
+    commit: currentCommit(),
     testsBreakdown: workspaces.map((workspace) => `${workspace.tests} ${workspace.label}`),
     suitesBreakdown: workspaces.map((workspace) => `${workspace.suites} ${workspace.label}`),
     counts: workspaces,
@@ -158,6 +183,7 @@ function syncFacts(markdown, metrics) {
     ['Automated Tests', testsCell],
     ['Test Suites', suitesCell],
     ['Admin Permission Keys', String(metrics.permissionKeys)],
+    ['Current Commit', metrics.commit],
   ]);
   const data = rows.slice(2).map(([key, value]) => [key, measured.get(key) ?? value]);
   const width = (column) => Math.max(...[rows[0], ...data].map((row) => row[column].length));
