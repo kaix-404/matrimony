@@ -1,0 +1,87 @@
+# The verification email template (MSG91)
+
+**What this is:** the one email this app sends — the six-digit code that
+verifies an address when a member adds or moves it. The client asked us to write
+the template and to receive the API key; this is the text to create in MSG91,
+and what to send back.
+
+**Why it is a template rather than free text:** MSG91 sends an approved template,
+not an arbitrary body, and it bills the send even when the template's variable
+name does not match the one we fill. A mismatch is the quiet failure: the message
+arrives with the code's slot empty, the member is stranded on the code screen,
+and nothing reports an error.
+
+## 1. What to create in MSG91
+
+One transactional email template, with **one variable, named exactly `otp`** —
+lower case, case-sensitive. Use MSG91's own variable insertion rather than
+typing the placeholder by hand; the API sends this:
+
+```json
+{
+  "template_id": "<the id MSG91 gives the template>",
+  "from": { "email": "<the verified sender>", "name": "Networth Matrimony" },
+  "recipients": [{ "to": [{ "email": "member@example.com" }], "variables": { "otp": "123456" } }]
+}
+```
+
+The sender address has to sit on a domain verified in MSG91 — SPF, DKIM and
+DMARC all passed — because an unverified sender is refused, not merely
+deprioritised. `no-reply@networthmatrimony.com` is the obvious choice; anything
+on that domain works, and the address is what goes into `EMAIL_FROM_ADDRESS`.
+
+## 2. Subject
+
+```
+Your Networth Matrimony verification code
+```
+
+## 3. Body
+
+```
+Hello,
+
+Your verification code is {{otp}}.
+
+Enter it in the app within 5 minutes. It can be used once, and we will never ask
+you for it by phone, email or message.
+
+If you did not ask for this code, you can ignore this email — nothing changes on
+your account.
+
+Questions? Write to support@networthmatrimony.com.
+
+Networth Matrimony
+```
+
+Notes that are not decoration:
+
+- **Five minutes** is what the API enforces (`OTP_TTL_SECONDS`), so the copy
+  cannot promise longer. A new code can be requested after 60 seconds.
+- **One code, one use.** Saying so stops a member re-entering an old code and
+  reading the refusal as a fault.
+- **"We will never ask you for it"** is the sentence that makes a phishing
+  message recognisable as one.
+- No prices, no plan names and no login link: this email carries a code, and a
+  link in it would be a second thing to secure.
+- In HTML, keep the code as text rather than an image, so it can be copied.
+
+## 4. What to send back
+
+1. `EMAIL_PROVIDER_API_KEY` — an MSG91 authkey that may send email, not the SMS
+   one unless the same key carries both.
+2. `EMAIL_TEMPLATE_ID` — the template's id, as MSG91 names it.
+3. `EMAIL_FROM_ADDRESS` — the verified sender above.
+4. If the variable could not be named `otp`, say what it is called; the API reads
+   the name from `EMAIL_OTP_TEMPLATE_VAR` and logs the one it sends.
+
+Send the key through Render's environment rather than a message: anything pasted
+into a chat stays in that chat's history. `EMAIL_FROM_NAME` already defaults to
+`Networth Matrimony` and needs no answer unless the display name should differ.
+
+## 5. How it gets proven
+
+Set the three values, redeploy, and add an email address in the app. The code
+should arrive within a few seconds, and `GET /health/ready` should report email
+up — which means the credentials are present, not that MSG91 accepted the
+template. The proof is the message that arrives with a code in it.
