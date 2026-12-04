@@ -163,16 +163,22 @@ describe('PlayPurchasesClient', () => {
   });
 
   it('treats an already-acknowledged purchase as acknowledged', async () => {
-    // Play answers 400 for the state we were asking for, which is success.
-    global.fetch = jest.fn(async (url: string) => {
-      if (String(url).includes('token.test')) {
-        return new Response(JSON.stringify(TOKEN_LOG[0]), { status: 200 });
-      }
-      return new Response('{"error":{"message":"The product purchase is already acknowledged."}}', {
-        status: 400,
-      });
-    }) as unknown as typeof fetch;
+    // Play answers 400 for the state we were asking for, which is success. Its
+    // own sentence has "been" in it, so a match that only looked for "already
+    // acknowledged" logged the retry as a failure and made Play's refund clock
+    // look unstopped.
+    for (const message of [
+      'The purchase has already been acknowledged.',
+      'The product purchase is already acknowledged.',
+    ]) {
+      global.fetch = jest.fn(async (url: string) => {
+        if (String(url).includes('token.test')) {
+          return new Response(JSON.stringify(TOKEN_LOG[0]), { status: 200 });
+        }
+        return new Response(JSON.stringify({ error: { message } }), { status: 400 });
+      }) as unknown as typeof fetch;
 
-    await expect(client().acknowledge('p', 'token_abc')).resolves.toBeUndefined();
+      await expect(client().acknowledge('p', 'token_abc')).resolves.toBeUndefined();
+    }
   });
 });

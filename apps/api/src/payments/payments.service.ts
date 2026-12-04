@@ -63,7 +63,12 @@ import {
   type GatewayPayment,
 } from './payment.gateway';
 import { asPlayBilling, type PlayBillingPaymentGateway } from './billing-provider';
-import { PLAY_PURCHASE_STATE, PlayPurchaseRejected, type PlayPurchase } from './play.purchases';
+import {
+  PLAY_PURCHASE_STATE,
+  PLAY_PURCHASE_TYPE,
+  PlayPurchaseRejected,
+  type PlayPurchase,
+} from './play.purchases';
 
 type Tx = Prisma.TransactionClient;
 
@@ -83,6 +88,10 @@ type Granted = { kind: 'SETUP_FEE' } | { kind: 'UNLOCK'; profileId: string; unlo
  */
 const FAILURE = {
   amountMismatch: 'AMOUNT_MISMATCH',
+  // A capture in another currency is a different fact: the two amounts were
+  // never compared, so recording it as an amount mismatch said something the
+  // check had not established.
+  currencyMismatch: 'CURRENCY_MISMATCH',
   targetUnavailable: 'TARGET_UNAVAILABLE',
   gatewayError: 'GATEWAY_ERROR',
 } as const;
@@ -181,6 +190,16 @@ interface CaptureEvidence {
    * by the Razorpay paths, which keep whatever the row was recorded with.
    */
   provider?: 'RAZORPAY' | 'PLAY';
+  /**
+   * Why the amount was not compared with the snapshot, when it was not.
+   *
+   * Set only by the Play path, and only for a price that cannot be compared:
+   * Play charges a buyer outside India in their own currency, and a promo code
+   * leaves Play reporting zero for a purchase that is otherwise complete. The
+   * evidence for the entitlement there is the product id, which is what binds a
+   * Play token to the product it was bought from.
+   */
+  amountUncheckedReason?: string;
   /** Where this came from, for the log line when it settles. */
   source: string;
 }
@@ -862,14 +881,30 @@ export class PaymentsService {
       throw new ConflictException('This payment has no order to settle.');
     }
 
+    // The price Play reports is compared only when it is the same currency the
+    // order was priced in: a buyer outside India is charged in their own
+    // currency, and a promo code leaves the price at zero. Neither is evidence
+    // of a different price, and refusing them left a completed purchase
+    // unacknowledged, which Play refunds after three days.
+    const snapshotCurrency = payment.currency.trim().toUpperCase();
+    const billedCurrency = purchase.currency.trim().toUpperCase();
+    const amountUncheckedReason =
+      billedCurrency !== '' && billedCurrency !== snapshotCurrency
+        ? `Play billed the product in ${billedCurrency}, so its price is the local ` +
+          `price rather than comparable with the ${snapshotCurrency} snapshot`
+        : purchase.purchaseType === PLAY_PURCHASE_TYPE.promo
+          ? 'the purchase was completed with a promo code, so Play reports no price'
+          : undefined;
+
     const result = await this.confirmCapture({
       orderId: payment.gatewayOrderId,
       // Only ever compared, never written into the total (section 36).
-      amountMinor: purchase.amountMinor,
+      amountMinor: amountUncheckedReason === undefined ? purchase.amountMinor : undefined,
       currency: purchase.currency,
       method: 'play_billing',
       gatewayPaymentId: request.purchase_token,
       provider: 'PLAY',
+      ...(amountUncheckedReason === undefined ? {} : { amountUncheckedReason }),
       source: `play purchase ${purchase.orderId ?? 'unnamed'}`,
     });
 
@@ -1352,26 +1387,56 @@ export class PaymentsService {
 
     // Section 40: the amount must be verified against server-side order data.
     // The gateway's number is only ever compared, never written into the total.
-    const expectedMinor = rupeesToMinor(payment.totalAmount);
-    const currencyMismatch =
-      evidence.currency !== undefined && evidence.currency !== payment.currency;
-    if (
-      currencyMismatch ||
-      evidence.amountMinor === undefined ||
-      evidence.amountMinor !== expectedMinor
-    ) {
-      await this.prisma.payment.update({
-        where: { id: payment.id },
-        data: {
-          status: 'FAILED',
-          failureCode: FAILURE.amountMismatch,
-          failureReason:
-            `Gateway reported ${evidence.amountMinor ?? 'no amount'} ${evidence.currency ?? payment.currency}; ` +
-            `server snapshot is ${expectedMinor} ${payment.currency}.`,
-        },
-      });
-      this.logger.error(`Amount mismatch on payment ${payment.id}; no unlock granted.`);
-      return { paymentId: payment.id, settled: false };
+    //
+    // Two Play prices are not comparable and are named by the evidence instead
+    // of being turned into a refusal: a buyer outside India is charged in their
+    // own currency, and a promo code leaves Play reporting zero against a
+    // completed purchase of the product.
+    if (evidence.amountUncheckedReason !== undefined) {
+      this.logger.log(
+        `Payment ${payment.id} settles without an amount comparison: ${evidence.amountUncheckedReason}.`,
+      );
+    } else {
+      const expectedMinor = rupeesToMinor(payment.totalAmount);
+      const snapshotCurrency = payment.currency.trim().toUpperCase();
+      const reportedCurrency = (evidence.currency ?? '').trim().toUpperCase();
+
+      // A capture in another currency is its own failure rather than an amount
+      // mismatch: no two amounts were compared here, and the row should say
+      // what actually happened.
+      if (reportedCurrency !== '' && reportedCurrency !== snapshotCurrency) {
+        await this.prisma.payment.update({
+          where: { id: payment.id },
+          data: {
+            status: 'FAILED',
+            failureCode: FAILURE.currencyMismatch,
+            failureReason:
+              `Gateway took ${evidence.amountMinor ?? 'an unstated amount'} ${reportedCurrency}; ` +
+              `server snapshot is ${expectedMinor} ${snapshotCurrency}.`,
+          },
+        });
+        this.logger.error(
+          `Currency mismatch on payment ${payment.id} (${reportedCurrency} against ` +
+            `${snapshotCurrency}); no unlock granted.`,
+        );
+        return { paymentId: payment.id, settled: false };
+      }
+
+      if (evidence.amountMinor === undefined || evidence.amountMinor !== expectedMinor) {
+        await this.prisma.payment.update({
+          where: { id: payment.id },
+          data: {
+            status: 'FAILED',
+            failureCode: FAILURE.amountMismatch,
+            failureReason:
+              `Gateway reported ${evidence.amountMinor ?? 'no amount'} ` +
+              `${reportedCurrency !== '' ? reportedCurrency : snapshotCurrency}; ` +
+              `server snapshot is ${expectedMinor} ${snapshotCurrency}.`,
+          },
+        });
+        this.logger.error(`Amount mismatch on payment ${payment.id}; no unlock granted.`);
+        return { paymentId: payment.id, settled: false };
+      }
     }
 
     const now = this.clock.now();

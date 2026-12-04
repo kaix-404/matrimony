@@ -927,7 +927,9 @@ describe('PaymentsService — webhook', () => {
     await service.handleWebhook(body, signature);
 
     expect(prisma.unlocks).toHaveLength(0);
-    expect(prisma.payments[0].failureCode).toBe('AMOUNT_MISMATCH');
+    // Its own code, not AMOUNT_MISMATCH: no two amounts were compared here, so
+    // the row says what actually happened to it.
+    expect(prisma.payments[0].failureCode).toBe('CURRENCY_MISMATCH');
   });
 
   it('rejects an unsigned body and writes nothing at all', async () => {
@@ -1686,6 +1688,53 @@ describe('PaymentsService — Play Billing', () => {
     // Deliberately unacknowledged: money we refused must go back, and Play only
     // refunds a purchase nobody acknowledged.
     expect(gateway.acknowledged).toHaveLength(0);
+  });
+
+  it('settles a purchase Play billed in the buyer’s own currency', async () => {
+    const { service, prisma, gateway } = await makePlayService();
+    seed(prisma);
+    const order = await service.createUnlockOrder(BUYER, 'profile_target');
+    // Play charges a buyer outside India in their own currency, so the price it
+    // reports is a local price, not the ₹ snapshot the order was priced from.
+    // Refusing it left a completed purchase unacknowledged, which Play refunds
+    // after three days.
+    gateway.purchase.currency = 'USD';
+    gateway.purchase.amountMinor = 1416;
+
+    const status = await service.verifyPlayPurchase(BUYER, {
+      payment_id: order.payment_id,
+      product_id: 'unlock_below_2cr',
+      purchase_token: 'token_1',
+    });
+
+    expect(status.status).toBe('SUCCESS');
+    expect(prisma.unlocks).toHaveLength(1);
+    // The snapshot is what the product costs; the local number Play reported is
+    // never written into the total (section 36).
+    expect(prisma.payments[0].totalAmount.toString()).toBe('116.82');
+    expect(prisma.payments[0].currency).toBe('INR');
+    expect(gateway.acknowledged).toHaveLength(1);
+  });
+
+  it('settles a purchase a promo code paid for, which Play reports at zero', async () => {
+    const { service, prisma, gateway } = await makePlayService();
+    seed(prisma);
+    const order = await service.createUnlockOrder(BUYER, 'profile_target');
+    gateway.purchase.purchaseType = 1; // promo
+    gateway.purchase.amountMinor = 0;
+
+    const status = await service.verifyPlayPurchase(BUYER, {
+      payment_id: order.payment_id,
+      product_id: 'unlock_below_2cr',
+      purchase_token: 'token_1',
+    });
+
+    expect(status.status).toBe('SUCCESS');
+    expect(prisma.unlocks).toHaveLength(1);
+    // Written off by the code, not written into the snapshot: the payment still
+    // records what the product costs.
+    expect(prisma.payments[0].totalAmount.toString()).toBe('116.82');
+    expect(gateway.acknowledged).toHaveLength(1);
   });
 
   it('answers a replay of the same token with the settled status', async () => {

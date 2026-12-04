@@ -40,6 +40,19 @@ export const PLAY_ACKNOWLEDGEMENT_STATE = {
   acknowledged: 1,
 } as const;
 
+/**
+ * `purchaseType` as the API spells it.
+ *
+ * A promo-code purchase is a completed purchase of the product like any other,
+ * but the code is what paid for it: Play reports its price as zero, so the
+ * price cannot be compared with the snapshot the order was priced from.
+ */
+export const PLAY_PURCHASE_TYPE = {
+  test: 0,
+  promo: 1,
+  reward: 2,
+} as const;
+
 /** Micros in one paisa: the API prices in 1e-6, our snapshot in 1e-2. */
 const MICROS_PER_MINOR = 10_000;
 
@@ -161,7 +174,11 @@ export class PlayPurchasesClient {
       await this.request('POST', path, {});
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      if (/already acknowledged/i.test(message)) return;
+      // Play's own wording is "The purchase has already been acknowledged.",
+      // with "been" in it — matching only "already acknowledged" missed that
+      // sentence, so a retry of an acknowledged purchase was logged as a failed
+      // acknowledgement and Play's three-day refund clock looked unstopped.
+      if (/already (?:been )?acknowledged/i.test(message)) return;
       throw error;
     }
   }

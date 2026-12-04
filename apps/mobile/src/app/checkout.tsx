@@ -256,35 +256,47 @@ export default function CheckoutScreen() {
     [token, paymentId, purpose, refreshUser],
   );
 
-  useEffect(() => {
-    if (!viaPlay || missing || startedPlay.current) return;
-    startedPlay.current = true;
+  const startPlay = useCallback(async () => {
+    if (!viaPlay || missing) return;
     setPhase('verifying');
     setMessage(null);
 
-    void (async () => {
-      try {
-        const outcome = await purchaseWithPlay({
-          productId: productId as string,
-          verify: verifyPlay,
-        });
-        if (outcome.status === 'cancelled') {
-          setPhase('failed');
-          setMessage('Checkout was closed before payment.');
-          return;
-        }
-        if (outcome.status === 'unavailable') {
-          setPhase('failed');
-          setMessage(outcome.reason);
-          return;
-        }
-        setPhase('confirmed');
-      } catch (error) {
+    try {
+      const outcome = await purchaseWithPlay({
+        productId: productId as string,
+        verify: verifyPlay,
+      });
+      if (outcome.status === 'cancelled') {
         setPhase('failed');
-        setMessage(error instanceof Error ? error.message : 'The payment did not go through.');
+        setMessage('Checkout was closed before payment.');
+        return;
       }
-    })();
+      if (outcome.status === 'unavailable') {
+        setPhase('failed');
+        setMessage(outcome.reason);
+        return;
+      }
+      if (outcome.status === 'pending') {
+        // Google has the purchase but has not taken the money: the token
+        // verifies once it does, and reopening this purchase resumes it.
+        setPhase('pending');
+        setMessage(
+          'Google Play is still processing this payment. It completes when your bank confirms it.',
+        );
+        return;
+      }
+      setPhase('confirmed');
+    } catch (error) {
+      setPhase('failed');
+      setMessage(error instanceof Error ? error.message : 'The payment did not go through.');
+    }
   }, [viaPlay, missing, productId, verifyPlay]);
+
+  useEffect(() => {
+    if (!viaPlay || missing || startedPlay.current) return;
+    startedPlay.current = true;
+    void startPlay();
+  }, [viaPlay, missing, startPlay]);
 
   /** Opens the gateway in the page itself, the way a browser expects. */
   const openedInBrowser = useRef(false);
@@ -415,7 +427,12 @@ export default function CheckoutScreen() {
               />
             ) : null}
             {phase === 'pending' ? (
-              <PrimaryButton label="Check again" onPress={() => void verify()} />
+              <PrimaryButton
+                label="Check again"
+                // A Play purchase is resumed through Google rather than polled:
+                // the token verifies only once Play says the money is taken.
+                onPress={() => void (viaPlay ? startPlay() : verify())}
+              />
             ) : null}
             {phase === 'failed' ? (
               <PrimaryButton
