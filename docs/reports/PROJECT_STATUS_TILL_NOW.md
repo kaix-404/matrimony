@@ -1,6 +1,6 @@
 # Networth Matrimony - Project Status Report
 
-**Report Date:** November 13, 2026 | **Branch:** main (9351ddf) | **Repository:** D:\matrimony
+**Report Date:** December 4, 2026 | **Branch:** main (1be8f64) | **Repository:** D:\matrimony
 
 ## Executive Summary
 
@@ -13,7 +13,7 @@ The platform is feature-complete end to end, and the client's first feedback rou
 | Automated Tests       | 1560 (1067 API + 125 Admin + 299 Shared + 69 Mobile) |
 | Test Suites           | 109 (66 API + 15 Admin + 16 Shared + 12 Mobile)      |
 | Admin Permission Keys | 27                                                   |
-| Current Commit        | 08ef383                                              |
+| Current Commit        | 1be8f64                                              |
 | Status                | All Gates Green                                      |
 
 ## Implementation Status by Phase
@@ -45,7 +45,7 @@ The platform is feature-complete end to end, and the client's first feedback rou
 - Settings now has "Add or change email", and the address is verified by a code sent to it: the address is not stored until the code is typed back, so a typo cannot silently put account mail somewhere unreachable.
 - The code is bound to the exact mailbox it was issued for, so a code obtained for one address cannot be spent moving the account to another. It carries its own OTP purpose, so a mailbox code is never redeemable as a sign-in or as a mobile-number change.
 - No sessions are revoked. Email is not a login identity here, and losing a mailbox must not sign a member out of the app they are already using.
-- Delivery goes through MSG91's email API behind an `EmailGateway` seam, mirroring SMS: configured in production, or answered with a coded 503 (`EMAIL_UNAVAILABLE`); locally an unconfigured gateway echoes a development code. The deployment needs `EMAIL_PROVIDER_API_KEY`, `EMAIL_FROM_ADDRESS` and `EMAIL_TEMPLATE_ID`; until they are set the endpoint fails closed rather than claiming a send.
+- Delivery goes through MSG91's email API behind an `EmailGateway` seam, mirroring SMS: configured in production, or answered with a coded 503 (`EMAIL_UNAVAILABLE`); locally an unconfigured gateway echoes a development code. The deployment needs `EMAIL_PROVIDER_API_KEY` and `EMAIL_TEMPLATE_ID`; `EMAIL_FROM_ADDRESS` already defaults to the sender on the verified domain, `noreply@networthmatrimony.com`, so until those two are set the endpoint fails closed rather than claiming a send.
 
 ### Master List Console (Admin)
 
@@ -168,6 +168,6 @@ The platform is feature-complete end to end, and the client's first feedback rou
 - **Community values from the client.** The list is wired end to end but has no values because no community list was supplied; once they send one it can be entered in the console without a release.
 - **State spellings.** `Orissa`, `Pondicherry` and `Delhi / NCR` are exactly as the client's file spells them. If they want Odisha/Puducherry, the console can rename them (profiles follow the row) once they confirm.
 - Device-level QA of the Expo app (dev build); the store identifiers are already set (`com.networth.matrimony` on both platforms)
-- Live provider checks: a real Razorpay payment and webhook, a real FCM push, and a real MSG91 SMS/email round trip. SMS is fully configured — key, sender, template and the DLT entity and template ids — so what is missing there is a delivery test, not a credential; those two DLT settings are recorded rather than read, so the operator accepting one real SMS is what proves the registration. Razorpay's key pair and webhook secret are both present — readiness reports `payments` and `paymentWebhooks` configured on the live instance — so payments are blocked only on an end-to-end test with a real card and a real webhook delivery, not on a credential. Email is not configured and answers 503 until `EMAIL_PROVIDER_API_KEY`, `EMAIL_FROM_ADDRESS` and `EMAIL_TEMPLATE_ID` are set
+- Live provider checks: a real Razorpay payment and webhook, a real FCM push, and a real MSG91 SMS/email round trip. SMS is fully configured — key, sender, template and the DLT entity and template ids — so what is missing there is a delivery test, not a credential; those two DLT settings are recorded rather than read, so the operator accepting one real SMS is what proves the registration. Razorpay's key pair and webhook secret are both present — readiness reports `payments` and `paymentWebhooks` configured on the live instance — so payments are blocked only on an end-to-end test with a real card and a real webhook delivery, not on a credential. Email is not configured and answers 503 until `EMAIL_PROVIDER_API_KEY` and `EMAIL_TEMPLATE_ID` are set — `EMAIL_FROM_ADDRESS` already defaults to `noreply@networthmatrimony.com` on the verified domain, so the sender is not what is missing
 - Flip `FEATURE_AI_RECOMMENDATIONS` on after a gradual rollout decision. It is declared `false` in `render.yaml`, so For You is off in production and the endpoint answers `{ enabled: false }` rather than erroring; a rollout is that value set to a percentage (for example `"10"`) plus a redeploy, which is why it lives in the blueprint instead of in a dashboard-only setting.
 - Client clarifications all closed: GAP-2 (net-worth boundaries) resolved, GAP-11 privacy wording accepted (R2 best-effort APAC), GAP-12 email via MSG91
