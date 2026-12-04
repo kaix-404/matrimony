@@ -3,9 +3,9 @@
 **What this is:** the one email this app sends — the six-digit code that
 verifies an address when a member adds or moves it. The client asked us to write
 the template and to receive the API key; this is the text created in MSG91, and
-what is still to send back. The domain is purchased and set up, and the sender
-is `noreply@networthmatrimony.com`; the authkey and the template id are what
-remain (§4).
+what is still to send back. The domain is purchased and set up, the sender is
+`noreply@networthmatrimony.com`, and the template is created with its id set in
+the dashboard; the authkey is what remains (§4).
 
 **Why it is a template rather than free text:** MSG91 sends an approved template,
 not an arbitrary body, and it bills the send even when the template's variable
@@ -118,9 +118,9 @@ Notes that are not decoration:
 
 ## 4. What to send back
 
-1. `EMAIL_PROVIDER_API_KEY` — an MSG91 authkey that may send email, not the SMS
-   one unless the same key carries both.
-2. `EMAIL_TEMPLATE_ID` — the template's id, as MSG91 names it.
+1. `EMAIL_PROVIDER_API_KEY` — still to send: an MSG91 authkey that may send
+   email, not the SMS one unless the same key carries both.
+2. `EMAIL_TEMPLATE_ID` — received, and set in the dashboard as MSG91 names it.
 3. `EMAIL_FROM_ADDRESS` — nothing, unless the sender should be a different
    mailbox on the verified domain: it already defaults to
    `noreply@networthmatrimony.com`.
@@ -140,7 +140,7 @@ into a chat stays in that chat's history. `EMAIL_FROM_NAME` already defaults to
 
 ## 5. How it gets proven
 
-Set the key and the template id, redeploy, and add an email address in the app.
+Set the key, redeploy, and add an email address in the app.
 The code should arrive within a few seconds, and `GET /health/ready` should
 report email up — which means the credentials are present, not that MSG91
 accepted the template. The proof is the message that arrives with a code in it.
