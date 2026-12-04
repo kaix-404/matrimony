@@ -575,6 +575,18 @@ const BROWSER_CANDIDATES =
       ]
     : ['google-chrome', 'chromium', 'chromium-browser', 'microsoft-edge'];
 
+/** The throwaway profile a browser is given, so it cannot attach to a real one. */
+const PDF_PROFILE_DIR = join(tmpdir(), 'matrimony-doc-pdf');
+
+/**
+ * How long a browser gets to print the PDF.
+ *
+ * That profile is left behind in the temp directory, and one left half-written
+ * made the next run hang with no output and no exit for five minutes. A build
+ * that waits forever is worse than one that fails and says what to delete.
+ */
+const PDF_TIMEOUT_MS = 60_000;
+
 function isPathLike(command) {
   return command.includes('/') || command.includes('\\');
 }
@@ -619,12 +631,18 @@ export function writePdf(command, { markdownPath, htmlPath, pdfPath, title }) {
       '--headless=new',
       '--disable-gpu',
       '--no-pdf-header-footer',
-      `--user-data-dir=${join(tmpdir(), 'matrimony-doc-pdf')}`,
+      `--user-data-dir=${PDF_PROFILE_DIR}`,
       `--print-to-pdf=${pdfPath}`,
       pathToFileURL(htmlPath).href,
     ],
-    { stdio: 'inherit' },
+    { stdio: 'inherit', timeout: PDF_TIMEOUT_MS, killSignal: 'SIGKILL' },
   );
+  if (result.error?.code === 'ETIMEDOUT') {
+    throw new Error(
+      `${command} did not finish the PDF within ${PDF_TIMEOUT_MS / 1000}s, which a stale print ` +
+        `profile does: delete ${PDF_PROFILE_DIR} and run again.`,
+    );
+  }
   if (result.status !== 0 || !existsSync(pdfPath)) {
     throw new Error(`${command} failed to produce the PDF`);
   }
