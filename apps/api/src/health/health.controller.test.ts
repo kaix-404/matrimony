@@ -38,6 +38,7 @@ async function build(
     clock?: boolean;
     sms?: boolean;
     email?: boolean;
+    emailTemplate?: boolean;
     push?: boolean;
     identity?: boolean;
     twoFactorSigning?: 'off' | 'parsed' | 'unusable';
@@ -83,7 +84,13 @@ async function build(
         },
       },
       { provide: SmsGateway, useValue: { configured: options.sms ?? false } },
-      { provide: EmailGateway, useValue: { configured: options.email ?? false } },
+      {
+        provide: EmailGateway,
+        useValue: {
+          configured: options.email ?? false,
+          templateConfigured: options.emailTemplate ?? false,
+        },
+      },
       { provide: PushGateway, useValue: { configured: options.push ?? false } },
       {
         provide: PaymentGateway,
@@ -178,6 +185,7 @@ describe('HealthController (section 46 readiness)', () => {
       identityVerificationSignature: 'off',
       sms: 'up',
       email: 'down',
+      emailTemplate: 'down',
       push: 'down',
       payments: 'down',
       paymentWebhooks: 'down',
@@ -536,6 +544,31 @@ describe('HealthController (section 46 readiness)', () => {
     expect(report.checks.sms).toBe('down');
     expect(report.checks.email).toBe('down');
     expect(report.checks.push).toBe('down');
+  });
+
+  it('names which email value is missing, so a deploy says what to go and get', async () => {
+    const noTemplate = await build({ email: false }).then((ref) => ref.get(HealthController));
+
+    const noTemplateReport = await noTemplate.ready();
+
+    // Neither value: `email` says a send cannot be attempted, and the pair has
+    // to say which of the two the client still owes.
+    expect(noTemplateReport.checks.email).toBe('down');
+    expect(noTemplateReport.checks.emailTemplate).toBe('down');
+
+    const noKey = await build({ email: false, emailTemplate: true }).then((ref) =>
+      ref.get(HealthController),
+    );
+
+    const noKeyReport = await noKey.ready();
+
+    // The template is set and the gateway is still unconfigured, so the authkey
+    // is the value to fetch — the sender and the variable name are pinned.
+    expect(noKeyReport.checks.email).toBe('down');
+    expect(noKeyReport.checks.emailTemplate).toBe('up');
+    // Like every provider check, neither state takes a working API out of
+    // rotation: email is the only thing that does not work.
+    expect(noKeyReport.status).toBe('ok');
   });
 
   it("reports today's verification-code attempts and sends, so the caps can be tuned", async () => {

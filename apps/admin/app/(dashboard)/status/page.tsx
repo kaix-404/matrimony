@@ -137,6 +137,12 @@ const INTEGRATIONS: IntegrationRow[] = [
     consequence: 'an email address cannot be added or changed, and no email is sent',
   },
   {
+    key: 'emailTemplate',
+    label: 'Email template id (MSG91)',
+    consequence:
+      'the template id is not set, so no verification email is sent even once the authkey is in place - this row and the one above are never both waiting for a key',
+  },
+  {
     key: 'push',
     label: 'Push (Firebase)',
     consequence: 'notifications still appear in the app list, but nothing is pushed to a device',

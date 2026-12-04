@@ -29,6 +29,17 @@ export abstract class EmailGateway {
    */
   abstract readonly configured: boolean;
 
+  /**
+   * Whether the template id is set, apart from `configured`.
+   *
+   * `configured` needs four values at once, so `email: down` cannot say which
+   * one is missing. This is the one the client still sends; the authkey is the
+   * one an operator fetches, and is what is missing when this reads `true` and
+   * the gateway is still not configured — the sender and the variable name are
+   * blueprint pins, so they are not what a deploy is waiting for.
+   */
+  abstract readonly templateConfigured: boolean;
+
   abstract sendOtp(input: OtpEmailInput): Promise<EmailDeliveryResult>;
 }
 
@@ -68,11 +79,14 @@ interface Msg91EmailResponse {
 export class Msg91EmailGateway extends EmailGateway {
   private readonly logger = new Logger(Msg91EmailGateway.name);
   readonly configured: boolean;
+  readonly templateConfigured: boolean;
   private readonly sendUrl: string;
   private readonly timeoutMs: number;
 
   constructor(private readonly config: Msg91EmailConfig) {
     super();
+    this.templateConfigured =
+      typeof config.templateId === 'string' && config.templateId.trim() !== '';
     this.configured = [
       config.authKey,
       config.fromEmail,

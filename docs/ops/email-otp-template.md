@@ -144,3 +144,10 @@ Set the key, redeploy, and add an email address in the app.
 The code should arrive within a few seconds, and `GET /health/ready` should
 report email up — which means the credentials are present, not that MSG91
 accepted the template. The proof is the message that arrives with a code in it.
+
+`checks.emailTemplate` names which of the two values is missing while
+`checks.email` is `down`: `down` is the template id, and `up` means the authkey,
+because the sender and the variable name are pinned in `render.yaml` and so are
+not what a deploy is waiting for. It was added for the reason
+`identityVerificationSignature` exists: "email down" alone sent an operator
+looking for a key that may already be set.

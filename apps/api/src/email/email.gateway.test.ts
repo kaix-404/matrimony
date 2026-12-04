@@ -45,6 +45,18 @@ describe('Msg91EmailGateway', () => {
     expect(new Msg91EmailGateway(CONFIG).configured).toBe(true);
   });
 
+  it('reports the template id apart from the rest, so readiness can name it', () => {
+    // `configured` is false for any of the four values, so on its own it sends
+    // an operator looking for the authkey when the template is what is missing.
+    const noTemplate = new Msg91EmailGateway({ ...CONFIG, templateId: '  ' });
+    expect(noTemplate.templateConfigured).toBe(false);
+    expect(noTemplate.configured).toBe(false);
+
+    const noKey = new Msg91EmailGateway({ ...CONFIG, authKey: '' });
+    expect(noKey.templateConfigured).toBe(true);
+    expect(noKey.configured).toBe(false);
+  });
+
   it('refuses to send when unconfigured', async () => {
     const gateway = new Msg91EmailGateway({ ...CONFIG, authKey: '  ' });
     await expect(gateway.sendOtp({ email: 'a@b.com', code: '123456' })).rejects.toThrow(

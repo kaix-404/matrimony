@@ -164,7 +164,17 @@ for (const check of checks) {
 const ready = await request('/health/ready');
 const healthChecks = ready.body?.checks ?? {};
 const providers = Object.entries(healthChecks).filter(([key]) =>
-  ['identityVerification', 'sms', 'email', 'push', 'payments', 'paymentWebhooks'].includes(key),
+  [
+    'identityVerification',
+    'sms',
+    // `email` and `emailTemplate` are printed together on purpose: the pair is
+    // what names the missing value, and either one alone only says "down".
+    'email',
+    'emailTemplate',
+    'push',
+    'payments',
+    'paymentWebhooks',
+  ].includes(key),
 );
 const awaiting = providers.filter(([, value]) => value === 'down').map(([key]) => key);
 
