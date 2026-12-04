@@ -31,6 +31,8 @@ interface GatewayState {
   identityVerification: boolean;
   sms: boolean;
   email: boolean;
+  /** Whether the template id is set, apart from the gateway's own state. */
+  emailTemplate: boolean;
   push: boolean;
   payments: boolean;
   paymentWebhooks: boolean;
@@ -43,7 +45,7 @@ function makeReporter(state: GatewayState, flags: FeatureFlagsService): Provider
   return new ProviderReadinessReporter(
     { configured: state.identityVerification } as VerificationGateway,
     { configured: state.sms } as SmsGateway,
-    { configured: state.email } as EmailGateway,
+    { configured: state.email, templateConfigured: state.emailTemplate } as EmailGateway,
     { configured: state.push } as PushGateway,
     {
       configured: state.payments,
@@ -59,6 +61,7 @@ const MIXED: GatewayState = {
   identityVerification: true,
   sms: true,
   email: false,
+  emailTemplate: false,
   push: true,
   payments: true,
   paymentWebhooks: false,
@@ -67,6 +70,7 @@ const ALL_ON: GatewayState = {
   identityVerification: true,
   sms: true,
   email: true,
+  emailTemplate: true,
   push: true,
   payments: true,
   paymentWebhooks: true,
@@ -75,6 +79,7 @@ const ALL_OFF: GatewayState = {
   identityVerification: false,
   sms: false,
   email: false,
+  emailTemplate: false,
   push: false,
   payments: false,
   paymentWebhooks: false,
@@ -85,7 +90,24 @@ describe('describeProviderReadiness', () => {
     // A charge that cannot be confirmed is called out separately: it is the one
     // state where a deployment takes money and grants nothing.
     expect(describeProviderReadiness(MIXED)).toBe(
-      'Providers configured: identity verification, sms, push, payments. Awaiting credentials: email, payment webhooks.',
+      'Providers configured: identity verification, sms, push, payments. Awaiting credentials: email (template id), payment webhooks.',
+    );
+  });
+
+  it('names the email value that is missing, not just email', () => {
+    // The template id is the value the client still sends; the authkey is the
+    // one an operator fetches. Both printed as "email" before this, which sent
+    // the reader to the wrong half of the dashboard.
+    const noTemplate: GatewayState = { ...ALL_ON, email: false, emailTemplate: false };
+    expect(describeProviderReadiness(noTemplate)).toBe(
+      'Providers configured: identity verification, sms, push, payments, payment webhooks. ' +
+        'Awaiting credentials: email (template id).',
+    );
+
+    const noKey: GatewayState = { ...ALL_ON, email: false, emailTemplate: true };
+    expect(describeProviderReadiness(noKey)).toBe(
+      'Providers configured: identity verification, sms, push, payments, payment webhooks. ' +
+        'Awaiting credentials: email (authkey).',
     );
   });
 
@@ -97,7 +119,7 @@ describe('describeProviderReadiness', () => {
 
   it('says so plainly when nothing is configured', () => {
     expect(describeProviderReadiness(ALL_OFF)).toBe(
-      'Providers awaiting credentials: identity verification, sms, email, push, payments, payment webhooks.',
+      'Providers awaiting credentials: identity verification, sms, email (template id), push, payments, payment webhooks.',
     );
   });
 
@@ -111,7 +133,7 @@ describe('describeProviderReadiness', () => {
 
     expect(line).not.toContain('payments');
     expect(line).toBe(
-      'Providers awaiting credentials: identity verification, sms, email, push. ' +
+      'Providers awaiting credentials: identity verification, sms, email (template id), push. ' +
         'Checkout switched off (BILLING_PROVIDER=NONE): Nothing can be paid for in this build.',
     );
     // The setting is named once. Repeating it in the reason is the stutter this
@@ -143,6 +165,7 @@ describe('ProviderReadinessReporter', () => {
         identityVerification: true,
         sms: false,
         email: false,
+        emailTemplate: false,
         push: true,
         payments: false,
         paymentWebhooks: false,
@@ -153,7 +176,7 @@ describe('ProviderReadinessReporter', () => {
     expect(log).toHaveBeenCalledTimes(2);
     expect(log).toHaveBeenNthCalledWith(
       1,
-      'Providers configured: identity verification, push. Awaiting credentials: sms, email, payments, payment webhooks.',
+      'Providers configured: identity verification, push. Awaiting credentials: sms, email (template id), payments, payment webhooks.',
     );
     expect(log).toHaveBeenNthCalledWith(2, 'Feature flags: recommendations off.');
     log.mockRestore();
@@ -167,6 +190,7 @@ describe('ProviderReadinessReporter', () => {
         identityVerification: true,
         sms: true,
         email: false,
+        emailTemplate: false,
         push: true,
         payments: false,
         paymentWebhooks: false,
@@ -177,7 +201,7 @@ describe('ProviderReadinessReporter', () => {
     ).onApplicationBootstrap();
 
     const line = log.mock.calls[0]?.[0] as string;
-    expect(line).toContain('Awaiting credentials: email.');
+    expect(line).toContain('Awaiting credentials: email (template id).');
     expect(line).toContain('Checkout switched off (BILLING_PROVIDER=NONE)');
     // The one thing it must not say: that payments is waiting for a key.
     expect(line).not.toContain('payments');

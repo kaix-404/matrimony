@@ -81,9 +81,14 @@ The boot line says the same thing in words, so an old deploy can be identified
 from its log:
 
 ```
-Providers configured: identity verification, sms, push. Awaiting credentials: email.
+Providers configured: identity verification, sms, push. Awaiting credentials: email (template id).
 Checkout switched off (BILLING_PROVIDER=NONE): Nothing can be paid for in this build.
 ```
+
+The email entry names which of its two values is missing — `(template id)` or
+`(authkey)` — so the line does not send a reader looking for the one that is
+already set. `/health/ready` reports the same pair as `checks.email` and
+`checks.emailTemplate`.
 
 Payments never appear under "awaiting credentials" in those builds: there is no
 key to go and get, and the console's System status page shows the same

@@ -75,6 +75,11 @@ describe('provider readiness at boot', () => {
     // `sms` in that list is what tells an operator the OTP endpoint will answer
     // 503 before anybody tries to register.
     expect(printed).toMatch(/Providers awaiting credentials:[^.]*\bsms\b/);
+    // And which of email's two values is missing, not just that it is: this
+    // deployment has neither, so the template id is the one to send. Without
+    // this the boot line could lose the suffix again and only the pure-wording
+    // suite would notice, which is the class of silence this test exists for.
+    expect(printed).toMatch(/Providers awaiting credentials:[^.]*\bemail \(template id\)/);
   });
 
   it('reports the same sms state on the readiness route', async () => {
