@@ -29,7 +29,7 @@ On Render, service `matrimony-api` → Environment:
 | `CASHFREE_CLIENT_ID`      | client id from Secure ID                               |
 | `CASHFREE_CLIENT_SECRET`  | client secret                                          |
 | `CASHFREE_ENVIRONMENT`    | `sandbox`, then `production` once Cashfree approves it |
-| `CASHFREE_2FA_PUBLIC_KEY` | optional, the public key from section 3a                 |
+| `CASHFREE_2FA_PUBLIC_KEY` | optional, the public key from section 3a               |
 
 They are declared as secrets in `render.yaml`, so a Blueprint sync asks for them
 rather than carrying values in the repository. Leaving them empty is not a crash:
@@ -69,7 +69,7 @@ answer `403 IP not allowed` while sandbox worked.
    choose **Public Key** as the 2FA method and **Generate Public Key**. Only one
    key can be active, and it downloads once.
 2. Set `CASHFREE_2FA_PUBLIC_KEY` to the contents of that `.pem` file. It is the
-   *public* half: Cashfree keeps the private half, which is what decrypts the
+   _public_ half: Cashfree keeps the private half, which is what decrypts the
    signature, so there is no private key to copy here.
 3. Redeploy. The boot log says `Cashfree Secure ID 2FA signatures are enabled`
    when the key parsed, and names `CASHFREE_2FA_PUBLIC_KEY` as unusable when it
@@ -84,6 +84,35 @@ and sends the Base64 result as `x-cf-signature`, with `x-api-version`. A
 signature is valid for five minutes, so it is built per request rather than
 cached. Leaving the setting empty is the old behaviour: no signature, which
 works only while the dashboard has the host's IP whitelisted.
+
+## 3b. Moving to production once Cashfree approves
+
+Sandbox and production are two sets of credentials against two hosts, and
+`CASHFREE_ENVIRONMENT` is the setting that picks the host. `render.yaml` carries
+it as `value: sandbox`, so changing it in the dashboard alone lasts only until
+the next Blueprint sync, which puts the pinned value back. The switch is both
+places or it is not a switch: change `render.yaml`, commit it, and let the deploy
+carry it — the dashboard is then the record of what is running, not the source of
+it.
+
+The rest is section 2 with production values: the client id and secret from the
+production **Secure ID** app, and section 3a done again in that dashboard, since
+sandbox and production are separate dashboards and nothing generated in one is
+registered in the other.
+
+Re-register the webhook — this is not optional. Section 3's URL was registered
+in the sandbox dashboard, which production never reads, and the signature is an
+HMAC over the _client secret_, so a webhook left registered against the sandbox
+secret fails verification on every callback. Register the same URL in the
+production dashboard before the first real member reaches the consent screen.
+
+No code changes, and readiness will not tell you whether it took:
+`checks.identityVerification` answers from whether the two values are present,
+not from which host they are for, so `up` is equally true of a half-switched
+deployment. The boot log is the one place that names the host —
+`Cashfree Secure ID configured against https://api.cashfree.com/verification`
+instead of `https://sandbox.cashfree.com/verification` — so read it in the
+deploy log rather than inferring the environment from `/health/ready`.
 
 ## 4. Prove it
 
@@ -132,12 +161,12 @@ same state: the row is `VERIFIED`, `identityVerifiedAt` is set, and an account i
 `PENDING_VERIFICATION` moves to `AWAITING_SETUP_FEE`, exactly as a DigiLocker
 success does.
 
-- **Member side.** The verification screen offers *Upload your Aadhaar instead*.
+- **Member side.** The verification screen offers _Upload your Aadhaar instead_.
   The file is a JPEG/PNG/WebP or PDF up to 10 MB (the website posts it through
   the API, for the same CORS reason the other uploads do). Submitting records an
   `AADHAAR_PROCESSING` consent with `manual-document-v1` and writes the row as
   `PENDING` with the object key. Nothing is verified by submitting.
-- **Console side.** **Identity checks** shows the row with *Open document* — a
+- **Console side.** **Identity checks** shows the row with _Open document_ — a
   signed link that expires in minutes, never a stored URL — plus **Approve
   identity** and **Reject** with a reason. Both are behind `identity_verify:review`
   (Moderation Admin holds it; support's `identity_verify:read` does not) and both

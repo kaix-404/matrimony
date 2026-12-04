@@ -91,6 +91,9 @@ services:
       # `sandbox` until Cashfree approves production Secure ID. Sandbox and
       # production credentials are not interchangeable, and a sandbox secret on
       # the production host fails with a validation error that reads like a bug.
+      # This line is the pin, so moving to production is this value plus new
+      # credentials and a re-registered webhook, not a dashboard-only change:
+      # section 3b of docs/ops/identity-verification.md.
       - key: CASHFREE_ENVIRONMENT
         value: sandbox
       # Public Key 2FA for Secure ID: the public half of the key pair generated
