@@ -83,12 +83,52 @@ interface OtpBudgetDay {
   undelivered: number;
 }
 
+/**
+ * One row's wording for states that are not provider states.
+ *
+ * The table's default labels mean "the API holds this credential" and "this
+ * build does not sell"; the Secure ID signature row is neither, so it words
+ * all three itself rather than being mislabelled by them.
+ */
+interface StateText {
+  badge: string;
+  detail: string;
+}
+
+interface IntegrationRow {
+  key: string;
+  label: string;
+  /** What a state means; omitted by a row that words all three itself. */
+  consequence?: string;
+  states?: Partial<Record<'up' | 'down' | 'off', StateText>>;
+}
+
 /** What each integration means for a member, so "down" is not a dead end. */
-const INTEGRATIONS: { key: string; label: string; consequence: string }[] = [
+const INTEGRATIONS: IntegrationRow[] = [
   {
     key: 'identityVerification',
     label: 'Identity verification (Cashfree)',
     consequence: 'members cannot start an Aadhaar check, so nobody becomes discoverable',
+  },
+  {
+    key: 'identityVerificationSignature',
+    label: 'Identity verification signatures (Cashfree Secure ID)',
+    states: {
+      up: {
+        badge: 'Signed',
+        detail: 'every Secure ID call carries `x-cf-signature`',
+      },
+      off: {
+        badge: 'Not signed',
+        detail:
+          "the dashboard's IPv4 whitelist is the second factor, which a host whose addresses change cannot rely on",
+      },
+      down: {
+        badge: 'Key unusable',
+        detail:
+          'a key is set but cannot be read, so every call goes out unsigned and Public Key 2FA rejects it',
+      },
+    },
   },
   { key: 'sms', label: 'SMS (MSG91)', consequence: 'sign-in codes cannot be delivered' },
   {
@@ -168,14 +208,16 @@ export default async function StatusPage() {
             <h2>Integrations</h2>
             <p className="notice">
               &quot;Configured&quot; means the API holds the credentials for that provider. It does
-              not prove a send has ever been delivered, which only a real transaction shows.
+              not prove a send has ever been delivered, which only a real transaction shows. The
+              signature row is a deployment choice rather than a credential: it reports whether
+              Secure ID calls are signed with the 2FA key, not whether the account exists.
             </p>
             <table>
               <thead>
                 <tr>
                   <th>Integration</th>
                   <th>State</th>
-                  <th>What it means when off</th>
+                  <th>What it means</th>
                 </tr>
               </thead>
               <tbody>
@@ -186,21 +228,26 @@ export default async function StatusPage() {
                   // waiting for a key, and telling an operator the latter sends
                   // them to the dashboard for a value that does not exist.
                   const off = state === 'off';
+                  // A row that words its own states is not a provider: none of
+                  // the labels below is true of it, so they are not applied.
+                  const wording = state ? integration.states?.[state] : undefined;
+                  const badge =
+                    wording?.badge ??
+                    (on ? 'Configured' : off ? 'Switched off' : 'Awaiting credentials');
+                  const detail =
+                    wording?.detail ??
+                    (on
+                      ? '-'
+                      : off
+                        ? `not sold in this build (BILLING_PROVIDER=${report?.checkout.provider ?? '?'})`
+                        : (integration.consequence ?? ''));
                   return (
                     <tr key={integration.key}>
                       <td>{integration.label}</td>
                       <td>
-                        <span className={`pill ${on ? 'done' : 'wip'}`}>
-                          {on ? 'Configured' : off ? 'Switched off' : 'Awaiting credentials'}
-                        </span>
+                        <span className={`pill ${on ? 'done' : 'wip'}`}>{badge}</span>
                       </td>
-                      <td>
-                        {on
-                          ? '-'
-                          : off
-                            ? `not sold in this build (BILLING_PROVIDER=${report?.checkout.provider ?? '?'})`
-                            : integration.consequence}
-                      </td>
+                      <td>{detail}</td>
                     </tr>
                   );
                 })}

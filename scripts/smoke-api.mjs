@@ -162,17 +162,39 @@ for (const check of checks) {
 
 // Readiness detail that a person actually wants: which vendors are on.
 const ready = await request('/health/ready');
-const providers = Object.entries(ready.body?.checks ?? {}).filter(([key]) =>
+const healthChecks = ready.body?.checks ?? {};
+const providers = Object.entries(healthChecks).filter(([key]) =>
   ['identityVerification', 'sms', 'email', 'push', 'payments', 'paymentWebhooks'].includes(key),
 );
 const awaiting = providers.filter(([, value]) => value === 'down').map(([key]) => key);
+
+/**
+ * The Secure ID 2FA key in words.
+ *
+ * It has its own three states, and none of them is "awaiting a credential":
+ * `off` is the deployment that chose the dashboard's IP whitelist instead, and
+ * `down` is a key that is set and cannot be read. Printing either as a missing
+ * credential would send an operator to look for a value that is already there.
+ */
+function describeSignature(state) {
+  if (state === 'up') return 'signed (x-cf-signature on every call)';
+  if (state === 'off') return 'not signed - the dashboard must whitelist this host';
+  return 'CASHFREE_2FA_PUBLIC_KEY is set but unreadable - calls will be rejected';
+}
+const signature = healthChecks.identityVerificationSignature;
 
 const failed = results.filter((result) => !result.ok);
 
 if (asJson) {
   console.log(
     JSON.stringify(
-      { base, ok: failed.length === 0, checks: results, awaitingCredentials: awaiting },
+      {
+        base,
+        ok: failed.length === 0,
+        checks: results,
+        awaitingCredentials: awaiting,
+        twoFactorSignature: signature ?? null,
+      },
       null,
       2,
     ),
@@ -182,6 +204,9 @@ if (asJson) {
   for (const result of results) {
     const mark = result.ok ? 'ok  ' : 'FAIL';
     console.log(`  ${mark} ${result.name.padEnd(24)} ${result.detail} (${result.ms}ms)`);
+  }
+  if (signature !== undefined) {
+    console.log(`  signature: ${describeSignature(signature)}`);
   }
   if (providers.length > 0) {
     const on = providers.filter(([, value]) => value === 'up').map(([key]) => key);

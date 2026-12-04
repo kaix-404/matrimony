@@ -383,6 +383,9 @@ const routes = {
         clock: 'up',
         clockGuard: 'up',
         identityVerification: 'up',
+        // A deployment with a client id and secret and no 2FA key: `off` is
+        // the whitelist, not a fault, and `down` would be an unreadable key.
+        identityVerificationSignature: 'off',
         sms: 'up',
         email: 'down',
         push: 'up',
