@@ -5,8 +5,8 @@ while it is off nobody can pass the gate and `can_discover` is false for every
 account — including a profile that has been approved. The API stays up and fails
 closed: every attempt to start a session answers `503`.
 
-This is the whole switch-on. It is four settings and one webhook URL; there is no
-code change.
+This is the whole switch-on. It is four settings, one optional 2FA key and one
+webhook URL; there is no code change.
 
 ## 1. Get the credentials
 
@@ -24,11 +24,12 @@ Aadhaar number is ever stored — the schema has no column that could hold one.
 
 On Render, service `matrimony-api` → Environment:
 
-| Key                      | Value                                                  |
-| ------------------------ | ------------------------------------------------------ |
-| `CASHFREE_CLIENT_ID`     | client id from Secure ID                               |
-| `CASHFREE_CLIENT_SECRET` | client secret                                          |
-| `CASHFREE_ENVIRONMENT`   | `sandbox`, then `production` once Cashfree approves it |
+| Key                       | Value                                                  |
+| ------------------------- | ------------------------------------------------------ |
+| `CASHFREE_CLIENT_ID`      | client id from Secure ID                               |
+| `CASHFREE_CLIENT_SECRET`  | client secret                                          |
+| `CASHFREE_ENVIRONMENT`    | `sandbox`, then `production` once Cashfree approves it |
+| `CASHFREE_2FA_PUBLIC_KEY` | optional, the public key from section 3a                 |
 
 They are declared as secrets in `render.yaml`, so a Blueprint sync asks for them
 rather than carrying values in the repository. Leaving them empty is not a crash:
@@ -55,6 +56,33 @@ this route and for the payment webhook.
 No `redirect_url` is sent when the session is created. The consent screen reports
 back through this webhook and the app re-reads `GET /verification/status` when it
 regains focus, so there is no web page to return to.
+
+## 3a. The 2FA public key, instead of IP whitelisting
+
+Secure ID wants one of two second factors on every call: the host's IPv4 address
+whitelisted in the dashboard, or a signature in `x-cf-signature`. Render's
+outbound addresses change, so the whitelist cannot be held there, and the
+signature is the one that fits this deployment — this is what made production
+answer `403 IP not allowed` while sandbox worked.
+
+1. In the Secure ID dashboard: **Developers → Two-Factor Authentication**,
+   choose **Public Key** as the 2FA method and **Generate Public Key**. Only one
+   key can be active, and it downloads once.
+2. Set `CASHFREE_2FA_PUBLIC_KEY` to the contents of that `.pem` file. It is the
+   *public* half: Cashfree keeps the private half, which is what decrypts the
+   signature, so there is no private key to copy here.
+3. Redeploy. The boot log says `Cashfree Secure ID 2FA signatures are enabled`
+   when the key parsed, and names `CASHFREE_2FA_PUBLIC_KEY` as unusable when it
+   did not.
+
+The value can be pasted three ways, all accepted: the PEM with real newlines, the
+same PEM as one line with `\n` escapes, or the whole file Base64-encoded.
+
+Each call encrypts `{client id}.{unix seconds}` with that key (RSA-OAEP, SHA-1)
+and sends the Base64 result as `x-cf-signature`, with `x-api-version`. A
+signature is valid for five minutes, so it is built per request rather than
+cached. Leaving the setting empty is the old behaviour: no signature, which
+works only while the dashboard has the host's IP whitelisted.
 
 ## 4. Prove it
 

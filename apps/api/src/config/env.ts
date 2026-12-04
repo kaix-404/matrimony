@@ -168,6 +168,13 @@ export function createEnvSchema(isProduction: boolean) {
     CASHFREE_ENVIRONMENT: z.enum(['sandbox', 'production']).default('sandbox'),
     CASHFREE_CLIENT_ID: z.string().default(''),
     CASHFREE_CLIENT_SECRET: z.string().default(''),
+    // The *public* half of the Secure ID 2FA key pair, downloaded from the
+    // dashboard. Cashfree's second factor is an RSA-OAEP encryption with this
+    // key, not a signature with a private one: the pair is generated in their
+    // dashboard, and this side only ever holds the public half. Set it when the
+    // deployment's outbound IPs change, as they do on Render, because the
+    // alternative — whitelisting the host — cannot be kept up to date there.
+    CASHFREE_2FA_PUBLIC_KEY: z.string().default(''),
 
     // -- notifications (section 42) ---------------------------------------
     // Firebase HTTP v1. The legacy FCM server key is deliberately not supported:

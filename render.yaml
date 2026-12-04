@@ -93,6 +93,12 @@ services:
       # the production host fails with a validation error that reads like a bug.
       - key: CASHFREE_ENVIRONMENT
         value: sandbox
+      # Public Key 2FA for Secure ID: the public half of the key pair generated
+      # in Cashfree's dashboard. Set it and every Secure ID call carries
+      # `x-cf-signature`, which lifts the dependency on this host's outbound
+      # IPv4 addresses — addresses that Render does not keep static.
+      - key: CASHFREE_2FA_PUBLIC_KEY
+        sync: false
       # - key: FCM_SERVICE_ACCOUNT_JSON
       #   sync: false
       # - key: SMS_PROVIDER_API_KEY

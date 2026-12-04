@@ -14,7 +14,14 @@
  * unlocking an account.
  */
 
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import {
+  constants,
+  createHmac,
+  createPublicKey,
+  publicEncrypt,
+  timingSafeEqual,
+  type KeyObject,
+} from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import type { Env } from '../config/env';
 
@@ -96,16 +103,28 @@ const DIGILOCKER_URL_TTL_MS = 10 * 60_000;
 /** Supplier call budget: a hung request must not hold an HTTP request open. */
 const VENDOR_TIMEOUT_MS = 15_000;
 
+/**
+ * The API version Cashfree asks for alongside a 2FA signature.
+ *
+ * Their guidance is explicit: a request carrying a signature also carries
+ * `x-api-version`, and a valid signature without it is still answered as a
+ * mismatch. This is the version their own example names.
+ */
+const SECURE_ID_API_VERSION = '2022-09-13';
+
 @Injectable()
 export class CashfreeVerificationGateway extends VerificationGateway {
   private readonly logger = new Logger(CashfreeVerificationGateway.name);
   private readonly baseUrl: string;
   readonly configured: boolean;
+  /** The public key 2FA signatures are encrypted with; null when unset. */
+  private readonly signatureKey: KeyObject | null;
 
   constructor(
     private readonly clientId: string,
     private readonly clientSecret: string,
     environment: 'sandbox' | 'production',
+    twoFactorPublicKey: string | undefined = '',
   ) {
     super();
     this.baseUrl =
@@ -118,6 +137,24 @@ export class CashfreeVerificationGateway extends VerificationGateway {
       this.clientId.trim() !== '' &&
       typeof this.clientSecret === 'string' &&
       this.clientSecret.trim() !== '';
+
+    // Parsed once, because the key is static and a call has a 15-second
+    // budget: re-reading a PEM per request would be work for no reason.
+    this.signatureKey = parseTwoFactorKey(twoFactorPublicKey);
+    const hasKeySetting =
+      typeof twoFactorPublicKey === 'string' && twoFactorPublicKey.trim() !== '';
+    if (this.signatureKey !== null) {
+      this.logger.log(
+        'Cashfree Secure ID 2FA signatures are enabled; every call carries x-cf-signature.',
+      );
+    } else if (hasKeySetting) {
+      // Set but unusable, which is the worse state: the operator believes the
+      // host no longer depends on whitelisting, while every call would be
+      // answered "x-cf-signature missing in the request header".
+      this.logger.error(
+        'CASHFREE_2FA_PUBLIC_KEY is not a usable public key — calls will carry no 2FA signature.',
+      );
+    }
 
     if (!this.configured) {
       // Loud, not fatal: the API must boot without KYC credentials so the rest
@@ -151,9 +188,8 @@ export class CashfreeVerificationGateway extends VerificationGateway {
     const response = await fetch(`${this.baseUrl}/digilocker`, {
       method: 'POST',
       headers: {
+        ...this.requestHeaders(),
         'content-type': 'application/json',
-        'x-client-id': this.clientId,
-        'x-client-secret': this.clientSecret,
       },
       body: JSON.stringify({
         verification_id: input.verificationId,
@@ -211,10 +247,7 @@ export class CashfreeVerificationGateway extends VerificationGateway {
     const query = new URLSearchParams({ verification_id: input.verificationId });
     const response = await fetch(`${this.baseUrl}/digilocker?${query.toString()}`, {
       method: 'GET',
-      headers: {
-        'x-client-id': this.clientId,
-        'x-client-secret': this.clientSecret,
-      },
+      headers: this.requestHeaders(),
       signal: AbortSignal.timeout(VENDOR_TIMEOUT_MS),
     });
 
@@ -249,6 +282,41 @@ export class CashfreeVerificationGateway extends VerificationGateway {
     if (typeof details.dob === 'string') userDetails.dob = details.dob;
 
     return { status: payload.status.toUpperCase(), userDetails };
+  }
+
+  /**
+   * The headers one Secure ID call carries.
+   *
+   * Cashfree's 2FA is an encryption with the *public* key the dashboard
+   * issued: `Base64(RSA-OAEP-SHA1("{client id}.{unix seconds}"))`, sent as
+   * `x-cf-signature`. There is no private key on this side — the pair is
+   * generated in their dashboard and only the public half is downloaded, so the
+   * vendor is the only holder of what decrypts the value.
+   *
+   * Built per call rather than cached: a signature is valid for five minutes,
+   * and a long-lived process would otherwise start presenting an expired one to
+   * every request.
+   */
+  private requestHeaders(): Record<string, string> {
+    const headers: Record<string, string> = {
+      'x-client-id': this.clientId,
+      'x-client-secret': this.clientSecret,
+    };
+    if (this.signatureKey === null) return headers;
+
+    const timestamp = Math.floor(Date.now() / 1000);
+    headers['x-cf-signature'] = publicEncrypt(
+      {
+        key: this.signatureKey,
+        padding: constants.RSA_PKCS1_OAEP_PADDING,
+        oaepHash: 'sha1',
+      },
+      Buffer.from(`${this.clientId}.${timestamp}`, 'utf8'),
+    ).toString('base64');
+    // A signature without the version header is still answered as a mismatch,
+    // which is why the two travel together.
+    headers['x-api-version'] = SECURE_ID_API_VERSION;
+    return headers;
   }
 
   verifyWebhookSignature(
@@ -291,5 +359,40 @@ export function createVerificationGateway(env: Env): VerificationGateway {
     env.CASHFREE_CLIENT_ID,
     env.CASHFREE_CLIENT_SECRET,
     env.CASHFREE_ENVIRONMENT,
+    env.CASHFREE_2FA_PUBLIC_KEY,
   );
+}
+
+/**
+ * The dashboard's public key, however it was pasted into the environment.
+ *
+ * Three shapes are accepted because each is what an operator actually ends up
+ * with: the PEM text with real newlines, the same text pasted as one line with
+ * `\n` escapes, and the whole file Base64-encoded, which is what a secret
+ * becomes when the file is copied through a shell.
+ *
+ * Null for an empty value or when none of them parse, so a bad key disables the
+ * signature instead of failing every Secure ID call with an unrelated error.
+ */
+function parseTwoFactorKey(value: string | undefined): KeyObject | null {
+  const raw = typeof value === 'string' ? value.trim() : '';
+  if (raw === '') return null;
+
+  const candidates = [raw, raw.replace(/\\n/g, '\n')];
+  if (!raw.includes('-----BEGIN')) {
+    try {
+      candidates.push(Buffer.from(raw, 'base64').toString('utf8'));
+    } catch {
+      // Not Base64: the two shapes above are all that is left to try.
+    }
+  }
+
+  for (const candidate of candidates) {
+    try {
+      return createPublicKey(candidate);
+    } catch {
+      // Try the next shape; only the last failure ends the search.
+    }
+  }
+  return null;
 }

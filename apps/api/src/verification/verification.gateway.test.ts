@@ -1,4 +1,4 @@
-import { createHmac } from 'node:crypto';
+import { constants, createHmac, generateKeyPairSync, privateDecrypt } from 'node:crypto';
 import { CashfreeVerificationGateway } from './verification.gateway';
 
 /**
@@ -24,11 +24,19 @@ function jsonResponse(body: unknown, status = 200): Response {
   } as unknown as Response;
 }
 
-function gateway(overrides: { id?: string; secret?: string; env?: 'sandbox' | 'production' } = {}) {
+function gateway(
+  overrides: {
+    id?: string;
+    secret?: string;
+    env?: 'sandbox' | 'production';
+    key?: string;
+  } = {},
+) {
   return new CashfreeVerificationGateway(
     overrides.id ?? 'client-id',
     overrides.secret ?? 'client-secret',
     overrides.env ?? 'sandbox',
+    overrides.key ?? '',
   );
 }
 
@@ -161,6 +169,114 @@ describe('CashfreeVerificationGateway.verifyWebhookSignature', () => {
     expect(
       gateway({ secret: '' }).verifyWebhookSignature(body, sign(body, timestamp), timestamp),
     ).toBe(false);
+  });
+});
+
+describe('CashfreeVerificationGateway 2FA request signatures', () => {
+  // The pair is generated here the way Cashfree generates it on their side:
+  // the public half goes into the environment, and only this test holds what
+  // decrypts the signature, standing in for the vendor.
+  const { privateKey, publicKey } = generateKeyPairSync('rsa', {
+    modulusLength: 2048,
+    publicKeyEncoding: { type: 'spki', format: 'pem' },
+    privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+  });
+
+  function decrypt(signature: string): string {
+    return privateDecrypt(
+      { key: privateKey, padding: constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha1' },
+      Buffer.from(signature, 'base64'),
+    ).toString('utf8');
+  }
+
+  it('signs every Secure ID call with the client id and a current timestamp', async () => {
+    const fetchMock = jest.fn(async () =>
+      jsonResponse({
+        reference_id: 1,
+        url: 'https://verification-test.cashfree.com/dgl/x',
+        status: 'PENDING',
+      }),
+    );
+    setFetch(fetchMock);
+    const before = Math.floor(Date.now() / 1000);
+
+    await gateway({ key: publicKey }).createDigiLockerSession({ verificationId: 'i1' });
+    await gateway({ key: publicKey }).fetchDigiLockerStatus({ verificationId: 'i1' });
+
+    const after = Math.floor(Date.now() / 1000);
+    // Both calls: the signature is not only on the one that creates the
+    // session, which is where a header added in a single place would show.
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    for (const call of fetchMock.mock.calls as unknown as [string, RequestInit][]) {
+      const headers = call[1].headers as Record<string, string>;
+      expect(headers['x-api-version']).toBe('2022-09-13');
+      const plain = decrypt(headers['x-cf-signature']);
+      expect(plain).toMatch(/^client-id\.\d+$/);
+      const seconds = Number(plain.split('.')[1]);
+      // Five minutes is the whole lifetime, so a timestamp that is off by a
+      // minute is still a bug a real call would never exercise.
+      expect(seconds).toBeGreaterThanOrEqual(before);
+      expect(seconds).toBeLessThanOrEqual(after);
+    }
+  });
+
+  it('accepts the key pasted as one line with escaped newlines', async () => {
+    const fetchMock = jest.fn(async () =>
+      jsonResponse({ reference_id: 1, url: 'https://x.test/u' }),
+    );
+    setFetch(fetchMock);
+
+    await gateway({ key: publicKey.replace(/\n/g, '\\n') }).createDigiLockerSession({
+      verificationId: 'i1',
+    });
+
+    const headers = fetchMock.mock.calls[0][1] as unknown as RequestInit;
+    const signature = (headers.headers as Record<string, string>)['x-cf-signature'];
+    expect(decrypt(signature)).toMatch(/^client-id\.\d+$/);
+  });
+
+  it('accepts the key stored Base64-encoded, as a copied secret file arrives', async () => {
+    const fetchMock = jest.fn(async () =>
+      jsonResponse({ reference_id: 1, url: 'https://x.test/u' }),
+    );
+    setFetch(fetchMock);
+
+    await gateway({
+      key: Buffer.from(publicKey, 'utf8').toString('base64'),
+    }).createDigiLockerSession({ verificationId: 'i1' });
+
+    const init = fetchMock.mock.calls[0][1] as unknown as RequestInit;
+    const signature = (init.headers as Record<string, string>)['x-cf-signature'];
+    expect(decrypt(signature)).toMatch(/^client-id\.\d+$/);
+  });
+
+  it('sends no signature when no key is configured, which is the whitelisted case', async () => {
+    const fetchMock = jest.fn(async () =>
+      jsonResponse({ reference_id: 1, url: 'https://x.test/u' }),
+    );
+    setFetch(fetchMock);
+
+    await gateway().createDigiLockerSession({ verificationId: 'i1' });
+
+    const init = fetchMock.mock.calls[0][1] as unknown as RequestInit;
+    const headers = init.headers as Record<string, string>;
+    expect(headers['x-cf-signature']).toBeUndefined();
+    expect(headers['x-api-version']).toBeUndefined();
+    expect(headers['x-client-secret']).toBe('client-secret');
+  });
+
+  it('does not fail a call over a key that does not parse', async () => {
+    const fetchMock = jest.fn(async () =>
+      jsonResponse({ reference_id: 1, url: 'https://x.test/u' }),
+    );
+    setFetch(fetchMock);
+
+    await expect(
+      gateway({ key: 'not a key' }).createDigiLockerSession({ verificationId: 'i1' }),
+    ).resolves.toBeDefined();
+
+    const init = fetchMock.mock.calls[0][1] as unknown as RequestInit;
+    expect((init.headers as Record<string, string>)['x-cf-signature']).toBeUndefined();
   });
 });
 
