@@ -2,8 +2,10 @@
 
 **What this is:** the one email this app sends — the six-digit code that
 verifies an address when a member adds or moves it. The client asked us to write
-the template and to receive the API key; this is the text to create in MSG91,
-and what to send back.
+the template and to receive the API key; this is the text created in MSG91, and
+what is still to send back. The domain is purchased and set up, and the sender
+is `noreply@networthmatrimony.com`; the authkey and the template id are what
+remain (§4).
 
 **Why it is a template rather than free text:** MSG91 sends an approved template,
 not an arbitrary body, and it bills the send even when the template's variable
@@ -15,10 +17,12 @@ and nothing reports an error.
 
 1. **Subscribe to an Email plan.** Until the account has one, the Email section
    stays disabled.
-2. **Email → Domains → Add Domain.** Enter a subdomain such as
-   `mail.networthmatrimony.com`. You do not have to create it at your registrar
-   first — entering it in MSG91 is enough. A subdomain is what MSG91 recommends:
-   its DNS records cannot collide with your main domain's other mail.
+2. **Email → Domains → Add Domain.** Enter `networthmatrimony.com`: this
+   sender is on the root domain, `noreply@networthmatrimony.com`, not on a
+   subdomain such as `mail.`, which is what MSG91 recommends when nothing else
+   sends from the root. You do not have to create it at your registrar first —
+   entering it in MSG91 is enough. What matters is that the sender in §4 sits on
+   the domain whose records are verified.
 3. **Click Verify → Domain Settings** lists the records to copy into your
    domain's DNS: two TXT records (SPF and DKIM) and one MX record. Add all three.
    The MX is for bounced mail; receivers may refuse a domain that has none.
@@ -64,8 +68,10 @@ empty. The API sends this:
 
 The sender address has to sit on a domain verified in MSG91 — its SPF, DKIM and
 MX records in place, and a DMARC record published — because an unverified
-sender is refused, not merely deprioritised. `no-reply@networthmatrimony.com` is the obvious choice; anything
-on that domain works, and the address is what goes into `EMAIL_FROM_ADDRESS`.
+sender is refused, not merely deprioritised. The sender is
+`noreply@networthmatrimony.com`, on the domain those records cover, and that
+is also the default of `EMAIL_FROM_ADDRESS`; another mailbox on that domain
+would work, but this one is what the deployment sends from.
 
 ## 2. Subject
 
@@ -115,7 +121,9 @@ Notes that are not decoration:
 1. `EMAIL_PROVIDER_API_KEY` — an MSG91 authkey that may send email, not the SMS
    one unless the same key carries both.
 2. `EMAIL_TEMPLATE_ID` — the template's id, as MSG91 names it.
-3. `EMAIL_FROM_ADDRESS` — the verified sender above.
+3. `EMAIL_FROM_ADDRESS` — nothing, unless the sender should be a different
+   mailbox on the verified domain: it already defaults to
+   `noreply@networthmatrimony.com`.
 4. If the variable could not be named `otp`, say what it is called; the API reads
    the name from `EMAIL_OTP_TEMPLATE_VAR` and logs the one it sends.
 5. If `OTP_TTL_SECONDS` or `OTP_RESEND_COOLDOWN_SECONDS` is not left at its
@@ -132,7 +140,7 @@ into a chat stays in that chat's history. `EMAIL_FROM_NAME` already defaults to
 
 ## 5. How it gets proven
 
-Set the three values, redeploy, and add an email address in the app. The code
-should arrive within a few seconds, and `GET /health/ready` should report email
-up — which means the credentials are present, not that MSG91 accepted the
-template. The proof is the message that arrives with a code in it.
+Set the key and the template id, redeploy, and add an email address in the app.
+The code should arrive within a few seconds, and `GET /health/ready` should
+report email up — which means the credentials are present, not that MSG91
+accepted the template. The proof is the message that arrives with a code in it.

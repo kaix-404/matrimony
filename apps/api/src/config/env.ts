@@ -195,7 +195,11 @@ export function createEnvSchema(isProduction: boolean) {
     // that carries SMS also carries this; the email template is a separate id
     // from the SMS template and has its own variable name.
     EMAIL_PROVIDER_API_KEY: z.string().default(''),
-    EMAIL_FROM_ADDRESS: z.string().default(''),
+    // The sender on the domain verified in MSG91, which is why it can carry a
+    // default: the domain is the client's, its SPF, DKIM, MX and DMARC records
+    // are in place, and the address is what a member sees rather than a secret.
+    // A build that needs a different mailbox on that domain sets it.
+    EMAIL_FROM_ADDRESS: z.string().default('noreply@networthmatrimony.com'),
     EMAIL_FROM_NAME: z.string().default('Networth Matrimony'),
     EMAIL_TEMPLATE_ID: z.string().default(''),
     // Where a reply to the verification email goes. The sender is a no-reply

@@ -115,14 +115,16 @@ services:
         value: var1
       - key: SMS_COUNTRY_CODE
         value: '91'
-      # Transactional email (client decision GAP-12). The key and the verified
-      # sender live in the dashboard, never in this repository; until they are set
-      # the API answers 503 to an email-verification request rather than pretending
-      # a message was sent.
+      # Transactional email (client decision GAP-12). The sending domain is
+      # verified in MSG91, and the sender is declared here with its value because
+      # it is not a secret — the same reason EMAIL_REPLY_TO and the display name
+      # below are. The key and the template id stay in the dashboard; until they
+      # are set the API answers 503 to an email-verification request rather than
+      # pretending a message was sent.
       - key: EMAIL_PROVIDER_API_KEY
         sync: false
       - key: EMAIL_FROM_ADDRESS
-        sync: false
+        value: noreply@networthmatrimony.com
       - key: EMAIL_TEMPLATE_ID
         sync: false
       # The template variable holding the code, as named in the MSG91 template.
