@@ -11,12 +11,7 @@ export interface ProviderReadiness {
   identityVerification: boolean;
   sms: boolean;
   email: boolean;
-  /**
-   * Whether the template id is set, apart from whether the gateway is.
-   *
-   * The gateway needs four values, so `email: false` alone cannot say which one
-   * is absent — and the two it can be are fetched by different people.
-   */
+  /** Whether the template id is set, apart from whether the gateway is. */
   emailTemplate: boolean;
   push: boolean;
   payments: boolean;
@@ -45,24 +40,6 @@ const PROVIDERS: { name: string; key: keyof ProviderReadiness }[] = [
   { name: 'payment webhooks', key: 'paymentWebhooks' },
 ];
 
-/**
- * A provider's name, spelled with the email value that is actually missing.
- *
- * "Awaiting credentials: email" is the line's remaining blind spot, for the
- * reason `/health/ready` needed a second check: the gateway is configured from
- * four values, so the bare name sends a reader looking for the authkey when the
- * template id — the value the client still owes — is the one that is absent. The
- * sender and the variable name are blueprint pins, so these are the only two
- * that can be missing.
- */
-function awaitingName(
-  entry: { name: string; key: keyof ProviderReadiness },
-  readiness: ProviderReadiness,
-): string {
-  if (entry.key !== 'email') return entry.name;
-  return readiness.emailTemplate ? 'email (authkey)' : 'email (template id)';
-}
-
 /** The two entries that describe selling something, in either half. */
 const PAYMENT_KEYS: (keyof ProviderReadiness)[] = ['payments', 'paymentWebhooks'];
 
@@ -87,9 +64,15 @@ export function describeProviderReadiness(
     ? PROVIDERS.filter(({ key }) => !PAYMENT_KEYS.includes(key))
     : PROVIDERS;
   const configured = providers.filter(({ key }) => readiness[key]).map(({ name }) => name);
+  // Email is spelled with the value that is actually missing: the gateway needs
+  // four, so the bare name sent a reader after the authkey when the template id
+  // was the one absent. The sender and the variable name are blueprint pins, so
+  // those are the only two it can be.
   const awaiting = providers
     .filter(({ key }) => !readiness[key])
-    .map((entry) => awaitingName(entry, readiness));
+    .map(({ name, key }) =>
+      key === 'email' ? `email (${readiness.emailTemplate ? 'authkey' : 'template id'})` : name,
+    );
 
   const parts: string[] = [];
   if (awaiting.length === 0) {

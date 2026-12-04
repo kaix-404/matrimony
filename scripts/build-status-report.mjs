@@ -85,26 +85,95 @@ function readResults({ label, dir }) {
 }
 
 /**
- * The commit the report describes, read from git rather than typed.
+ * The commit the report describes, read from git rather than typed — and it has
+ * to be a commit that changed code.
  *
  * A short hash is exactly the kind of fact that goes stale, and this one did:
  * the report kept naming a commit from weeks earlier while the tree moved on.
- * It names the commit checked out when the report is built, so committing the
- * report afterwards moves HEAD one past it — the cell is the code being
- * described, not the commit that carries the description.
+ * Then it went stale the other way. The cell is the code being described, not
+ * the commit that carries the description, so the docs-only bump that updates
+ * this report moved HEAD onto a commit that described itself — and HEAD was all
+ * this script read. Hence `--commit <sha>` where HEAD is the report by
+ * definition, and a refusal anywhere else. `--last-code` is the same request
+ * for a run that means "whatever code this tree contains" rather than a named
+ * commit, which is what `verify` is: it builds the report from the checkout.
+ *
+ * The refusal is about not guessing which commit that was; `--last-code` asks.
  */
 function currentCommit() {
+  if (process.argv.includes('--last-code')) {
+    const last = lastCodeCommit();
+    if (last === null) {
+      throw new Error(
+        'No commit in this history changes code, so there is no code commit to name.',
+      );
+    }
+    return last;
+  }
+
+  const flag = process.argv.indexOf('--commit');
+  const requested = flag === -1 ? 'HEAD' : (process.argv[flag + 1] ?? '');
+  if (requested === '' || requested.startsWith('--')) {
+    throw new Error('--commit needs a commit: `npm run report:build -- --commit <sha>`.');
+  }
+
+  const sha = resolveCommit(requested);
+  if (changesCode(sha)) return sha;
+
+  // A commit that changed nothing outside `docs/` is the report describing
+  // itself. Refusing is the point: a cell naming a docs commit looked exactly
+  // like one naming code, which is how it stayed wrong.
+  const last = lastCodeCommit();
+  throw new Error(
+    `${requested === 'HEAD' ? 'HEAD' : `\`${requested}\``} (${sha}) changes nothing outside ` +
+      'docs/, so it is the commit that carries the report, not the code it describes. ' +
+      (last === null
+        ? 'No commit in this history changes code, which cannot be right.'
+        : `Name the code commit: \`npm run report:build -- --commit ${last}\`, or pass ` +
+          '`--last-code` to describe the newest code in this tree.'),
+  );
+}
+
+/** The short hash the report shows, for any revision git accepts. */
+function resolveCommit(revision) {
   try {
-    return execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
+    return execFileSync('git', ['rev-parse', '--short', '--verify', `${revision}^{commit}`], {
       cwd: root,
       encoding: 'utf8',
     }).trim();
   } catch {
-    throw new Error(
-      'Could not read the current commit from git. The report names it, so it is ' +
-        'measured like the counts rather than typed.',
-    );
+    throw new Error(`Cannot resolve \`${revision}\` to a commit in this repository.`);
   }
+}
+
+/**
+ * Whether a commit changed anything outside `docs/`.
+ *
+ * Measured against the first parent, because a merge commit lists no paths of
+ * its own: reading that as "not code" would refuse every merge that brings code
+ * in.
+ */
+function changesCode(sha) {
+  return execFileSync('git', ['show', '--first-parent', '--name-only', '--format=', sha], {
+    cwd: root,
+    encoding: 'utf8',
+  })
+    .split('\n')
+    .map((path) => path.trim())
+    .filter(Boolean)
+    .some((path) => !path.startsWith('docs/'));
+}
+
+/** The last commit that changed code, so the refusal can name one. */
+function lastCodeCommit() {
+  const commits = execFileSync('git', ['log', '-n', '100', '--format=%h'], {
+    cwd: root,
+    encoding: 'utf8',
+  })
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+  return commits.find((sha) => changesCode(sha)) ?? null;
 }
 
 /**

@@ -167,8 +167,6 @@ const providers = Object.entries(healthChecks).filter(([key]) =>
   [
     'identityVerification',
     'sms',
-    // `email` and `emailTemplate` are printed together on purpose: the pair is
-    // what names the missing value, and either one alone only says "down".
     'email',
     'emailTemplate',
     'push',

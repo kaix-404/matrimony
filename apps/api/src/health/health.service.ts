@@ -277,14 +277,11 @@ export class HealthService {
         // from the environment, so the answer is the one delivery will use.
         sms: this.sms.configured ? 'up' : 'down',
         email: this.email.configured ? 'up' : 'down',
-        // The other half of the same question, for the same reason as
-        // `identityVerificationSignature`: `email` needs four values at once,
-        // so it cannot say which one is missing. With this one, `down` means
-        // the template id — the value the client still owes — and `up` while
-        // `email` is down means the authkey, since the sender and the variable
-        // name are pinned in `render.yaml`. Down rather than a third `off`
-        // state: an email with no template is never a deployment choice, the
-        // way the dashboard's IP whitelist is for the 2FA key.
+        // Which of email's values is missing, for the reason
+        // `identityVerificationSignature` sits beside its credential check:
+        // `down` names the template id, and `up` with `email` down names the
+        // authkey. Not a third `off` state — an email with no template is
+        // never a deployment choice, unlike the 2FA key's whitelist.
         emailTemplate: this.email.templateConfigured ? 'up' : 'down',
         push: this.push.configured ? 'up' : 'down',
         // Payments is two answers, because the two failures are different: no

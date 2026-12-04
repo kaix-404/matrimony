@@ -32,11 +32,9 @@ export abstract class EmailGateway {
   /**
    * Whether the template id is set, apart from `configured`.
    *
-   * `configured` needs four values at once, so `email: down` cannot say which
-   * one is missing. This is the one the client still sends; the authkey is the
-   * one an operator fetches, and is what is missing when this reads `true` and
-   * the gateway is still not configured — the sender and the variable name are
-   * blueprint pins, so they are not what a deploy is waiting for.
+   * `configured` needs four values at once, so its answer cannot say which one
+   * is missing. This is how readiness names the template id — the value the
+   * client still sends — rather than sending a reader after the authkey.
    */
   abstract readonly templateConfigured: boolean;
 

@@ -147,7 +147,5 @@ accepted the template. The proof is the message that arrives with a code in it.
 
 `checks.emailTemplate` names which of the two values is missing while
 `checks.email` is `down`: `down` is the template id, and `up` means the authkey,
-because the sender and the variable name are pinned in `render.yaml` and so are
-not what a deploy is waiting for. It was added for the reason
-`identityVerificationSignature` exists: "email down" alone sent an operator
-looking for a key that may already be set.
+because the sender and the variable name are pinned in `render.yaml`. The boot
+line spells the same pair out, as `email (template id)` or `email (authkey)`.

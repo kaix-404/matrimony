@@ -139,8 +139,7 @@ const INTEGRATIONS: IntegrationRow[] = [
   {
     key: 'emailTemplate',
     label: 'Email template id (MSG91)',
-    consequence:
-      'the template id is not set, so no verification email is sent even once the authkey is in place - this row and the one above are never both waiting for a key',
+    consequence: 'the template id is not set, so no verification email can be sent',
   },
   {
     key: 'push',

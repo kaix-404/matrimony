@@ -388,8 +388,7 @@ const routes = {
         identityVerificationSignature: 'off',
         sms: 'up',
         email: 'down',
-        // Email is down for a missing authkey, so the template row says the
-        // value that is not the problem — the pair is what names it.
+        // Email is down for the authkey, so the template row is up.
         emailTemplate: 'up',
         push: 'up',
         reconciliation: 'up',
