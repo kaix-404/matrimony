@@ -17,8 +17,8 @@
  * the key rather than only in the database.
  */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.AdminCreateMasterListValueSchema = exports.MASTER_LIST_VALUE_MAX_LENGTH = exports.AdminMasterListsResponseSchema = exports.AdminMasterListViewSchema = exports.AdminMasterListValueViewSchema = exports.AdminRejectProfileSchema = exports.AdminProfileUpdateSchema = exports.AdminProfileDetailSchema = exports.AdminProfileListResponseSchema = exports.AdminProfileViewSchema = exports.AdminSuspendProfileSchema = exports.AdminListProfilesQuerySchema = exports.AdminReviewPhotoSchema = exports.AdminPhotoListResponseSchema = exports.AdminPhotoViewSchema = exports.AdminListPhotosQuerySchema = exports.AdminReviewReportSchema = exports.AdminListReportsQuerySchema = exports.AdminResolveDataRequestSchema = exports.AdminListDataRequestsQuerySchema = exports.AdminGrantUnlockSchema = exports.AdminPublishPricingSchema = exports.AdminRestoreUserSchema = exports.AdminChangeCategorySchema = exports.AdminListAdminsQuerySchema = exports.AdminAssignRoleSchema = exports.AdminSetPhoneSchema = exports.AdminCreateSchema = exports.AdminReviewVerificationSchema = exports.AdminListVerificationsQuerySchema = exports.ADMIN_VERIFICATION_STATUSES = exports.AdminListUsersQuerySchema = exports.ADMIN_USER_STATUSES = exports.AdminSessionViewSchema = exports.AdminPrincipalSchema = exports.AdminMfaDisableViewSchema = exports.AdminMfaDisableSchema = exports.AdminMfaActivateViewSchema = exports.AdminMfaActivateSchema = exports.AdminMfaSetupViewSchema = exports.AdminMfaVerifySchema = exports.AdminLoginResponseSchema = exports.AdminMfaChallengeSchema = exports.AdminMfaCodeSchema = exports.AdminRefreshSchema = exports.AdminTokenPairSchema = exports.AdminLoginSchema = exports.AdminRoleSlugSchema = exports.AdminPermissionKeySchema = exports.ADMIN_PERMISSIONS = void 0;
-exports.AdminUpdateMasterListValueSchema = void 0;
+exports.MASTER_LIST_VALUE_MAX_LENGTH = exports.AdminMasterListsResponseSchema = exports.AdminMasterListViewSchema = exports.AdminMasterListValueViewSchema = exports.AdminRejectProfileSchema = exports.AdminProfileUpdateSchema = exports.AdminProfileDetailSchema = exports.AdminProfilePhotoSchema = exports.AdminProfileListResponseSchema = exports.AdminProfileViewSchema = exports.AdminSuspendProfileSchema = exports.AdminListProfilesQuerySchema = exports.AdminReviewPhotoSchema = exports.AdminPhotoListResponseSchema = exports.AdminPhotoViewSchema = exports.AdminListPhotosQuerySchema = exports.AdminReviewReportSchema = exports.AdminListReportsQuerySchema = exports.AdminResolveDataRequestSchema = exports.AdminListDataRequestsQuerySchema = exports.AdminGrantUnlockSchema = exports.AdminPublishPricingSchema = exports.AdminRestoreUserSchema = exports.AdminChangeCategorySchema = exports.AdminListAdminsQuerySchema = exports.AdminAssignRoleSchema = exports.AdminSetPhoneSchema = exports.AdminCreateSchema = exports.AdminReviewVerificationSchema = exports.AdminListVerificationsQuerySchema = exports.ADMIN_VERIFICATION_STATUSES = exports.AdminListUsersQuerySchema = exports.ADMIN_USER_STATUSES = exports.AdminSessionViewSchema = exports.AdminPrincipalSchema = exports.AdminMfaDisableViewSchema = exports.AdminMfaDisableSchema = exports.AdminMfaActivateViewSchema = exports.AdminMfaActivateSchema = exports.AdminMfaSetupViewSchema = exports.AdminMfaVerifySchema = exports.AdminLoginResponseSchema = exports.AdminMfaChallengeSchema = exports.AdminMfaCodeSchema = exports.AdminRefreshSchema = exports.AdminTokenPairSchema = exports.AdminLoginSchema = exports.AdminRoleSlugSchema = exports.AdminPermissionKeySchema = exports.ADMIN_PERMISSIONS = void 0;
+exports.AdminUpdateMasterListValueSchema = exports.AdminCreateMasterListValueSchema = void 0;
 exports.permissionCatalogueRows = permissionCatalogueRows;
 const zod_1 = require("zod");
 const auth_js_1 = require("./auth.js");
@@ -681,12 +681,33 @@ exports.AdminProfileListResponseSchema = zod_1.z
 // ---------------------------------------------------------------------------
 const nullableText = (max) => zod_1.z.string().max(max).nullable();
 /**
+ * One photo in the profile's read-only strip.
+ *
+ * `url` is a short-lived presigned GET, like the photo queue's, because the
+ * console holds no storage credentials and the bucket is not public. The status
+ * is shown so a photograph that is missing from discovery can be explained, not
+ * so it can be decided here — approving or rejecting one is section 9's queue.
+ */
+exports.AdminProfilePhotoSchema = zod_1.z
+    .object({
+    id: zod_1.z.string().min(1),
+    url: zod_1.z.string().min(1),
+    status: zod_1.z.enum(enums_js_1.PHOTO_STATUSES),
+    photo_type: zod_1.z.enum(enums_js_1.PHOTO_TYPES),
+    is_primary: zod_1.z.boolean(),
+    uploaded_at: zod_1.z.string().datetime(),
+    rejection_reason: zod_1.z.string().nullable(),
+})
+    .strict();
+/**
  * A member profile as the console's own page shows it.
  *
  * Wider than the review queue on purpose: an administrator correcting a member's
  * details has to see what is actually stored. `profile:read` already gates
  * profile content, and the account's contact details stay on the user view —
- * this is the profile, not the account.
+ * this is the profile, not the account. `photos` is the profile's own strip,
+ * read-only and signed at the moment of the read, so the in-depth view is not
+ * missing the images a member is found by.
  */
 exports.AdminProfileDetailSchema = zod_1.z
     .object({
@@ -694,6 +715,7 @@ exports.AdminProfileDetailSchema = zod_1.z
     user_id: zod_1.z.string().min(1),
     status: zod_1.z.enum(enums_js_1.PROFILE_STATUSES),
     visibility: zod_1.z.enum(enums_js_1.PROFILE_VISIBILITIES),
+    photos: zod_1.z.array(exports.AdminProfilePhotoSchema),
     first_name: zod_1.z.string(),
     last_name: zod_1.z.string().nullable(),
     gender: zod_1.z.enum(enums_js_1.GENDERS),

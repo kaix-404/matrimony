@@ -1039,12 +1039,35 @@ export type AdminProfileListResponse = z.infer<typeof AdminProfileListResponseSc
 const nullableText = (max: number) => z.string().max(max).nullable();
 
 /**
+ * One photo in the profile's read-only strip.
+ *
+ * `url` is a short-lived presigned GET, like the photo queue's, because the
+ * console holds no storage credentials and the bucket is not public. The status
+ * is shown so a photograph that is missing from discovery can be explained, not
+ * so it can be decided here — approving or rejecting one is section 9's queue.
+ */
+export const AdminProfilePhotoSchema = z
+  .object({
+    id: z.string().min(1),
+    url: z.string().min(1),
+    status: z.enum(PHOTO_STATUSES),
+    photo_type: z.enum(PHOTO_TYPES),
+    is_primary: z.boolean(),
+    uploaded_at: z.string().datetime(),
+    rejection_reason: z.string().nullable(),
+  })
+  .strict();
+export type AdminProfilePhoto = z.infer<typeof AdminProfilePhotoSchema>;
+
+/**
  * A member profile as the console's own page shows it.
  *
  * Wider than the review queue on purpose: an administrator correcting a member's
  * details has to see what is actually stored. `profile:read` already gates
  * profile content, and the account's contact details stay on the user view —
- * this is the profile, not the account.
+ * this is the profile, not the account. `photos` is the profile's own strip,
+ * read-only and signed at the moment of the read, so the in-depth view is not
+ * missing the images a member is found by.
  */
 export const AdminProfileDetailSchema = z
   .object({
@@ -1052,6 +1075,7 @@ export const AdminProfileDetailSchema = z
     user_id: z.string().min(1),
     status: z.enum(PROFILE_STATUSES),
     visibility: z.enum(PROFILE_VISIBILITIES),
+    photos: z.array(AdminProfilePhotoSchema),
     first_name: z.string(),
     last_name: z.string().nullable(),
     gender: z.enum(GENDERS),

@@ -31,6 +31,7 @@ import type {
   AdminPrincipal,
   AdminProfileDetail,
   AdminProfileListResponse,
+  AdminProfilePhoto,
   AdminProfileUpdateInput,
   AdminProfileView,
   AdminRejectProfileInput,
@@ -442,6 +443,22 @@ const PROFILE_DETAIL_SELECT = {
   userId: true,
   status: true,
   visibility: true,
+  // The in-depth page shows the profile's own photos beside its fields; the
+  // order is the one discovery lists them in, so the page shows what a member's
+  // card shows. The object key never leaves this service — the response carries
+  // a presigned URL instead.
+  photos: {
+    select: {
+      id: true,
+      objectKey: true,
+      status: true,
+      photoType: true,
+      isPrimary: true,
+      createdAt: true,
+      rejectionReason: true,
+    },
+    orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }, { createdAt: 'asc' }],
+  },
   firstName: true,
   lastName: true,
   gender: true,
@@ -1485,9 +1502,24 @@ export class AdminService {
     });
   }
 
-  private toProfileDetail(
+  private async toProfileDetail(
     row: NonNullable<Awaited<ReturnType<AdminService['loadProfileDetail']>>>,
-  ): AdminProfileDetail {
+  ): Promise<AdminProfileDetail> {
+    // Signed at the moment of the read, like the photo queue: the URL expires
+    // in minutes, and the profile page is `force-dynamic` for exactly that
+    // reason.
+    const photos = await Promise.all(
+      row.photos.map(async (photo) => ({
+        id: photo.id,
+        url: await this.storage.presignDownload(photo.objectKey),
+        status: photo.status as AdminProfilePhoto['status'],
+        photo_type: photo.photoType as AdminProfilePhoto['photo_type'],
+        is_primary: photo.isPrimary,
+        uploaded_at: photo.createdAt.toISOString(),
+        rejection_reason: photo.rejectionReason,
+      })),
+    );
+
     return {
       id: row.id,
       user_id: row.userId,
@@ -1550,6 +1582,7 @@ export class AdminService {
       rejected_at: row.rejectedAt ? row.rejectedAt.toISOString() : null,
       rejection_reason: row.rejectionReason,
       updated_at: row.updatedAt.toISOString(),
+      photos,
     };
   }
 

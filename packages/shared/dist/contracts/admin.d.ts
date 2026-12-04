@@ -457,16 +457,16 @@ export declare const AdminSessionViewSchema: z.ZodObject<{
     roles: z.ZodArray<z.ZodEnum<["SUPER_ADMIN", "ADMIN", "MODERATION_ADMIN", "FINANCE_ADMIN"]>, "many">;
     permissions: z.ZodArray<z.ZodEnum<["user:read" | "user:suspend" | "user:delete" | "user:change_category" | "user:restore" | "profile:read" | "profile:approve" | "profile:reject" | "profile:suspend" | "profile:update" | "photo:review" | "payment:read" | "payment:refund" | "unlock:read" | "unlock:grant" | "report:review" | "pricing:read" | "pricing:write" | "notification:send" | "audit:read" | "data_request:handle" | "identity_verify:read" | "identity_verify:review" | "master_data:read" | "master_data:write" | "system:read" | "admin:manage", ...("user:read" | "user:suspend" | "user:delete" | "user:change_category" | "user:restore" | "profile:read" | "profile:approve" | "profile:reject" | "profile:suspend" | "profile:update" | "photo:review" | "payment:read" | "payment:refund" | "unlock:read" | "unlock:grant" | "report:review" | "pricing:read" | "pricing:write" | "notification:send" | "audit:read" | "data_request:handle" | "identity_verify:read" | "identity_verify:review" | "master_data:read" | "master_data:write" | "system:read" | "admin:manage")[]]>, "many">;
 }, "strict", z.ZodTypeAny, {
-    name: string;
     email: string;
     id: string;
     roles: ("SUPER_ADMIN" | "ADMIN" | "MODERATION_ADMIN" | "FINANCE_ADMIN")[];
+    name: string;
     permissions: ("user:read" | "user:suspend" | "user:delete" | "user:change_category" | "user:restore" | "profile:read" | "profile:approve" | "profile:reject" | "profile:suspend" | "profile:update" | "photo:review" | "payment:read" | "payment:refund" | "unlock:read" | "unlock:grant" | "report:review" | "pricing:read" | "pricing:write" | "notification:send" | "audit:read" | "data_request:handle" | "identity_verify:read" | "identity_verify:review" | "master_data:read" | "master_data:write" | "system:read" | "admin:manage")[];
 }, {
-    name: string;
     email: string;
     id: string;
     roles: ("SUPER_ADMIN" | "ADMIN" | "MODERATION_ADMIN" | "FINANCE_ADMIN")[];
+    name: string;
     permissions: ("user:read" | "user:suspend" | "user:delete" | "user:change_category" | "user:restore" | "profile:read" | "profile:approve" | "profile:reject" | "profile:suspend" | "profile:update" | "photo:review" | "payment:read" | "payment:refund" | "unlock:read" | "unlock:grant" | "report:review" | "pricing:read" | "pricing:write" | "notification:send" | "audit:read" | "data_request:handle" | "identity_verify:read" | "identity_verify:review" | "master_data:read" | "master_data:write" | "system:read" | "admin:manage")[];
 }>;
 export type AdminSessionView = z.infer<typeof AdminSessionViewSchema>;
@@ -667,28 +667,28 @@ export declare const AdminCreateSchema: z.ZodEffects<z.ZodObject<{
      */
     phone: z.ZodOptional<z.ZodEffects<z.ZodEffects<z.ZodEffects<z.ZodString, string, string>, string, string>, string, string>>;
 }, "strict", z.ZodTypeAny, {
-    name: string;
     email: string;
     password: string;
     roles: ("SUPER_ADMIN" | "ADMIN" | "MODERATION_ADMIN" | "FINANCE_ADMIN")[];
+    name: string;
     phone?: string | undefined;
 }, {
-    name: string;
     email: string;
     password: string;
     roles: ("SUPER_ADMIN" | "ADMIN" | "MODERATION_ADMIN" | "FINANCE_ADMIN")[];
+    name: string;
     phone?: string | undefined;
 }>, {
-    name: string;
     email: string;
     password: string;
     roles: ("SUPER_ADMIN" | "ADMIN" | "MODERATION_ADMIN" | "FINANCE_ADMIN")[];
+    name: string;
     phone?: string | undefined;
 }, {
-    name: string;
     email: string;
     password: string;
     roles: ("SUPER_ADMIN" | "ADMIN" | "MODERATION_ADMIN" | "FINANCE_ADMIN")[];
+    name: string;
     phone?: string | undefined;
 }>;
 export type AdminCreateInput = z.infer<typeof AdminCreateSchema>;
@@ -1209,8 +1209,8 @@ export declare const AdminProfileViewSchema: z.ZodObject<{
     rejection_reason: z.ZodNullable<z.ZodString>;
 }, "strict", z.ZodTypeAny, {
     status: "SUSPENDED" | "DELETED" | "REJECTED" | "PENDING_REVIEW" | "APPROVED" | "DRAFT";
-    name: string;
     id: string;
+    name: string;
     reviewed_at: string | null;
     rejection_reason: string | null;
     user_id: string;
@@ -1220,8 +1220,8 @@ export declare const AdminProfileViewSchema: z.ZodObject<{
     submitted_at: string;
 }, {
     status: "SUSPENDED" | "DELETED" | "REJECTED" | "PENDING_REVIEW" | "APPROVED" | "DRAFT";
-    name: string;
     id: string;
+    name: string;
     reviewed_at: string | null;
     rejection_reason: string | null;
     user_id: string;
@@ -1245,8 +1245,8 @@ export declare const AdminProfileListResponseSchema: z.ZodObject<{
         rejection_reason: z.ZodNullable<z.ZodString>;
     }, "strict", z.ZodTypeAny, {
         status: "SUSPENDED" | "DELETED" | "REJECTED" | "PENDING_REVIEW" | "APPROVED" | "DRAFT";
-        name: string;
         id: string;
+        name: string;
         reviewed_at: string | null;
         rejection_reason: string | null;
         user_id: string;
@@ -1256,8 +1256,8 @@ export declare const AdminProfileListResponseSchema: z.ZodObject<{
         submitted_at: string;
     }, {
         status: "SUSPENDED" | "DELETED" | "REJECTED" | "PENDING_REVIEW" | "APPROVED" | "DRAFT";
-        name: string;
         id: string;
+        name: string;
         reviewed_at: string | null;
         rejection_reason: string | null;
         user_id: string;
@@ -1273,8 +1273,8 @@ export declare const AdminProfileListResponseSchema: z.ZodObject<{
     hasMore: boolean;
     profiles: {
         status: "SUSPENDED" | "DELETED" | "REJECTED" | "PENDING_REVIEW" | "APPROVED" | "DRAFT";
-        name: string;
         id: string;
+        name: string;
         reviewed_at: string | null;
         rejection_reason: string | null;
         user_id: string;
@@ -1288,8 +1288,8 @@ export declare const AdminProfileListResponseSchema: z.ZodObject<{
     hasMore: boolean;
     profiles: {
         status: "SUSPENDED" | "DELETED" | "REJECTED" | "PENDING_REVIEW" | "APPROVED" | "DRAFT";
-        name: string;
         id: string;
+        name: string;
         reviewed_at: string | null;
         rejection_reason: string | null;
         user_id: string;
@@ -1301,18 +1301,79 @@ export declare const AdminProfileListResponseSchema: z.ZodObject<{
 }>;
 export type AdminProfileListResponse = z.infer<typeof AdminProfileListResponseSchema>;
 /**
+ * One photo in the profile's read-only strip.
+ *
+ * `url` is a short-lived presigned GET, like the photo queue's, because the
+ * console holds no storage credentials and the bucket is not public. The status
+ * is shown so a photograph that is missing from discovery can be explained, not
+ * so it can be decided here — approving or rejecting one is section 9's queue.
+ */
+export declare const AdminProfilePhotoSchema: z.ZodObject<{
+    id: z.ZodString;
+    url: z.ZodString;
+    status: z.ZodEnum<["PENDING_REVIEW", "APPROVED", "REJECTED"]>;
+    photo_type: z.ZodEnum<["SINGLE", "FAMILY"]>;
+    is_primary: z.ZodBoolean;
+    uploaded_at: z.ZodString;
+    rejection_reason: z.ZodNullable<z.ZodString>;
+}, "strict", z.ZodTypeAny, {
+    status: "REJECTED" | "PENDING_REVIEW" | "APPROVED";
+    id: string;
+    photo_type: "SINGLE" | "FAMILY";
+    url: string;
+    uploaded_at: string;
+    rejection_reason: string | null;
+    is_primary: boolean;
+}, {
+    status: "REJECTED" | "PENDING_REVIEW" | "APPROVED";
+    id: string;
+    photo_type: "SINGLE" | "FAMILY";
+    url: string;
+    uploaded_at: string;
+    rejection_reason: string | null;
+    is_primary: boolean;
+}>;
+export type AdminProfilePhoto = z.infer<typeof AdminProfilePhotoSchema>;
+/**
  * A member profile as the console's own page shows it.
  *
  * Wider than the review queue on purpose: an administrator correcting a member's
  * details has to see what is actually stored. `profile:read` already gates
  * profile content, and the account's contact details stay on the user view —
- * this is the profile, not the account.
+ * this is the profile, not the account. `photos` is the profile's own strip,
+ * read-only and signed at the moment of the read, so the in-depth view is not
+ * missing the images a member is found by.
  */
 export declare const AdminProfileDetailSchema: z.ZodObject<{
     id: z.ZodString;
     user_id: z.ZodString;
     status: z.ZodEnum<["DRAFT", "PENDING_REVIEW", "APPROVED", "REJECTED", "SUSPENDED", "DELETED"]>;
     visibility: z.ZodEnum<["ACTIVE", "PAUSED", "HIDDEN"]>;
+    photos: z.ZodArray<z.ZodObject<{
+        id: z.ZodString;
+        url: z.ZodString;
+        status: z.ZodEnum<["PENDING_REVIEW", "APPROVED", "REJECTED"]>;
+        photo_type: z.ZodEnum<["SINGLE", "FAMILY"]>;
+        is_primary: z.ZodBoolean;
+        uploaded_at: z.ZodString;
+        rejection_reason: z.ZodNullable<z.ZodString>;
+    }, "strict", z.ZodTypeAny, {
+        status: "REJECTED" | "PENDING_REVIEW" | "APPROVED";
+        id: string;
+        photo_type: "SINGLE" | "FAMILY";
+        url: string;
+        uploaded_at: string;
+        rejection_reason: string | null;
+        is_primary: boolean;
+    }, {
+        status: "REJECTED" | "PENDING_REVIEW" | "APPROVED";
+        id: string;
+        photo_type: "SINGLE" | "FAMILY";
+        url: string;
+        uploaded_at: string;
+        rejection_reason: string | null;
+        is_primary: boolean;
+    }>, "many">;
     first_name: z.ZodString;
     last_name: z.ZodNullable<z.ZodString>;
     gender: z.ZodEnum<["MALE", "FEMALE", "OTHER", "PREFER_NOT_TO_SAY"]>;
@@ -1372,15 +1433,24 @@ export declare const AdminProfileDetailSchema: z.ZodObject<{
     updated_at: z.ZodString;
 }, "strict", z.ZodTypeAny, {
     status: "SUSPENDED" | "DELETED" | "REJECTED" | "PENDING_REVIEW" | "APPROVED" | "DRAFT";
-    gender: "MALE" | "FEMALE" | "OTHER" | "PREFER_NOT_TO_SAY";
     id: string;
     rejection_reason: string | null;
+    photos: {
+        status: "REJECTED" | "PENDING_REVIEW" | "APPROVED";
+        id: string;
+        photo_type: "SINGLE" | "FAMILY";
+        url: string;
+        uploaded_at: string;
+        rejection_reason: string | null;
+        is_primary: boolean;
+    }[];
     user_id: string;
     city: string | null;
     submitted_at: string;
     visibility: "ACTIVE" | "PAUSED" | "HIDDEN";
     first_name: string;
     last_name: string | null;
+    gender: "MALE" | "FEMALE" | "OTHER" | "PREFER_NOT_TO_SAY";
     date_of_birth: string;
     time_of_birth: string | null;
     place_of_birth: string | null;
@@ -1434,15 +1504,24 @@ export declare const AdminProfileDetailSchema: z.ZodObject<{
     updated_at: string;
 }, {
     status: "SUSPENDED" | "DELETED" | "REJECTED" | "PENDING_REVIEW" | "APPROVED" | "DRAFT";
-    gender: "MALE" | "FEMALE" | "OTHER" | "PREFER_NOT_TO_SAY";
     id: string;
     rejection_reason: string | null;
+    photos: {
+        status: "REJECTED" | "PENDING_REVIEW" | "APPROVED";
+        id: string;
+        photo_type: "SINGLE" | "FAMILY";
+        url: string;
+        uploaded_at: string;
+        rejection_reason: string | null;
+        is_primary: boolean;
+    }[];
     user_id: string;
     city: string | null;
     submitted_at: string;
     visibility: "ACTIVE" | "PAUSED" | "HIDDEN";
     first_name: string;
     last_name: string | null;
+    gender: "MALE" | "FEMALE" | "OTHER" | "PREFER_NOT_TO_SAY";
     date_of_birth: string;
     time_of_birth: string | null;
     place_of_birth: string | null;

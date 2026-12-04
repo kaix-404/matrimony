@@ -15,7 +15,9 @@ import { ProfileEditForm } from './profile-form';
  *
  * Everything is shown before anything can be edited: an administrator correcting
  * a field should be looking at the profile it belongs to, not at a form that only
- * shows the editable subset.
+ * shows the editable subset. That includes the photos, read-only and signed at
+ * read time: without them a correction call about "my best photo is missing"
+ * would have to be answered from the photo queue, by status and across members.
  */
 export const dynamic = 'force-dynamic';
 
@@ -59,6 +61,54 @@ export default async function MemberProfilePage({ params }: { params: Promise<{ 
               </div>
             ))}
           </dl>
+
+          <h2>Photos</h2>
+          {profile.photos.length === 0 ? (
+            <p className="notice">
+              No photos, so this member cannot appear in discovery with an image.
+            </p>
+          ) : (
+            <ul
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))',
+                gap: 16,
+                listStyle: 'none',
+                padding: 0,
+                margin: 0,
+              }}
+            >
+              {profile.photos.map((photo) => (
+                <li key={photo.id} style={{ display: 'grid', gap: 4 }}>
+                  {/* A plain img, not next/image: the URL is a presigned S3 link
+                      that expires in minutes and that the Next optimiser would
+                      cache as if it were stable. */}
+                  <img
+                    src={photo.url}
+                    alt={`Photo ${photo.photo_type.toLowerCase()} of ${profile.first_name}`}
+                    style={{
+                      width: '100%',
+                      aspectRatio: '3 / 4',
+                      objectFit: 'cover',
+                      borderRadius: 12,
+                      background: 'var(--surface, #f4f4f6)',
+                    }}
+                  />
+                  <span className="mono">
+                    {photo.status}
+                    {photo.is_primary ? ' · primary' : ''}
+                  </span>
+                  {photo.rejection_reason !== null ? (
+                    <small className="mono">{photo.rejection_reason}</small>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="lede">
+            Read-only, in the order discovery lists them: approving or rejecting a photo is the
+            photo queue&rsquo;s job.
+          </p>
 
           <h2>Correct this profile</h2>
           <p className="lede">
