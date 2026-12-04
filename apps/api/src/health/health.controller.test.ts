@@ -40,6 +40,7 @@ async function build(
     email?: boolean;
     push?: boolean;
     identity?: boolean;
+    twoFactorSigning?: 'off' | 'parsed' | 'unusable';
     payments?: boolean;
     paymentWebhooks?: boolean;
     billingProvider?: 'RAZORPAY' | 'PLAY' | 'NONE';
@@ -74,7 +75,13 @@ async function build(
               : options.clockCheckedAtMs,
         },
       },
-      { provide: VerificationGateway, useValue: { configured: options.identity ?? false } },
+      {
+        provide: VerificationGateway,
+        useValue: {
+          configured: options.identity ?? false,
+          twoFactorSigning: options.twoFactorSigning ?? 'off',
+        },
+      },
       { provide: SmsGateway, useValue: { configured: options.sms ?? false } },
       { provide: EmailGateway, useValue: { configured: options.email ?? false } },
       { provide: PushGateway, useValue: { configured: options.push ?? false } },
@@ -168,6 +175,7 @@ describe('HealthController (section 46 readiness)', () => {
       clock: 'up',
       clockGuard: 'up',
       identityVerification: 'up',
+      identityVerificationSignature: 'off',
       sms: 'up',
       email: 'down',
       push: 'down',
@@ -177,6 +185,33 @@ describe('HealthController (section 46 readiness)', () => {
       pushDispatch: 'up',
       accountRetention: 'up',
     });
+  });
+
+  it('reports the 2FA key state apart from the client credentials', async () => {
+    const parsed = await build({ identity: true, twoFactorSigning: 'parsed' }).then((ref) =>
+      ref.get(HealthController),
+    );
+    expect((await parsed.ready()).checks.identityVerificationSignature).toBe('up');
+
+    const unusable = await build({ identity: true, twoFactorSigning: 'unusable' }).then((ref) =>
+      ref.get(HealthController),
+    );
+    const report = await unusable.ready();
+
+    // The credentials are present, so the row above stays `up`: reporting
+    // identity verification as down would send an operator to look for a client
+    // id that is already in the container.
+    expect(report.checks.identityVerification).toBe('up');
+    expect(report.checks.identityVerificationSignature).toBe('down');
+    // Informational, like every provider check: a key that does not parse
+    // must not take a working API out of rotation.
+    expect(report.status).toBe('ok');
+  });
+
+  it('reports no signature as off rather than down, since the whitelist works', async () => {
+    const controller = await build({ identity: true }).then((ref) => ref.get(HealthController));
+
+    expect((await controller.ready()).checks.identityVerificationSignature).toBe('off');
   });
 
   it('reports the last sweep, so a sweeper that never ran is visible', async () => {

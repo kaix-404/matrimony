@@ -266,6 +266,11 @@ export class HealthService {
         // surface as 503 on `/verification/initiate`, and only this or the
         // boot log tells them apart.
         identityVerification: this.verification.configured ? 'up' : 'down',
+        // The other half of the same question, reported separately because
+        // the two fail independently: credentials can be present while the
+        // 2FA key does not parse, and the vendor then answers every check
+        // with `x-cf-signature missing` while the row above still says `up`.
+        identityVerificationSignature: this.identitySignatureCheck(),
         // The delivery providers, for the same reason and with the same meaning:
         // a provider with no credentials is not an outage, it is a deployment
         // still waiting on the client's keys. Read from the gateways rather than
@@ -317,6 +322,26 @@ export class HealthService {
   private checkoutCheck(ready: boolean): 'up' | 'down' | 'off' {
     if (isCheckoutDisabled(this.payments)) return 'off';
     return ready ? 'up' : 'down';
+  }
+
+  /**
+   * `up`, `down` or `off` for the Secure ID 2FA signature.
+   *
+   * `up` is a key that parsed, so every call is signed. `off` is no key at all:
+   * the deployment chose the dashboard's IP whitelist as its second factor, and
+   * that is a state to keep, not a fault. `down` is a key that was set and
+   * cannot be read — a configuration mistake that leaves the calls unsigned, so
+   * it must not read as `off` nor as a missing credential.
+   */
+  private identitySignatureCheck(): 'up' | 'down' | 'off' {
+    switch (this.verification.twoFactorSigning) {
+      case 'parsed':
+        return 'up';
+      case 'unusable':
+        return 'down';
+      default:
+        return 'off';
+    }
   }
 
   /**

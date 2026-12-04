@@ -203,6 +203,8 @@ describe('CashfreeVerificationGateway 2FA request signatures', () => {
     await gateway({ key: publicKey }).createDigiLockerSession({ verificationId: 'i1' });
     await gateway({ key: publicKey }).fetchDigiLockerStatus({ verificationId: 'i1' });
 
+    expect(gateway({ key: publicKey }).twoFactorSigning).toBe('parsed');
+
     const after = Math.floor(Date.now() / 1000);
     // Both calls: the signature is not only on the one that creates the
     // session, which is where a header added in a single place would show.
@@ -263,6 +265,9 @@ describe('CashfreeVerificationGateway 2FA request signatures', () => {
     expect(headers['x-cf-signature']).toBeUndefined();
     expect(headers['x-api-version']).toBeUndefined();
     expect(headers['x-client-secret']).toBe('client-secret');
+    // No key is the whitelisted deployment, not a broken one: readiness has to
+    // be able to say so, or it reports it as needing attention forever.
+    expect(gateway().twoFactorSigning).toBe('off');
   });
 
   it('does not fail a call over a key that does not parse', async () => {
@@ -277,6 +282,9 @@ describe('CashfreeVerificationGateway 2FA request signatures', () => {
 
     const init = fetchMock.mock.calls[0][1] as unknown as RequestInit;
     expect((init.headers as Record<string, string>)['x-cf-signature']).toBeUndefined();
+    // Set but unreadable is its own state: "no key" would tell the operator
+    // nothing is wrong when the vendor rejects every call.
+    expect(gateway({ key: 'not a key' }).twoFactorSigning).toBe('unusable');
   });
 });
 

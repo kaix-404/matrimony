@@ -52,9 +52,30 @@ export interface DigiLockerStatus {
   userDetails?: { name?: string; dob?: string };
 }
 
+/**
+ * Whether Secure ID calls carry a 2FA signature.
+ *
+ * Three states, because `off` and `unusable` are different deployments: one
+ * chose the dashboard's IP whitelist as its second factor, the other set a key
+ * this process cannot read. Folding the two into one boolean reports the second
+ * as unconfigured, which sends an operator looking for a credential that is
+ * already there.
+ */
+export type TwoFactorSigning = 'off' | 'parsed' | 'unusable';
+
 export abstract class VerificationGateway {
   /** False when the supplier credentials are absent; callers must fail closed. */
   abstract readonly configured: boolean;
+
+  /**
+   * Whether the 2FA key parsed, which the credentials alone cannot answer.
+   *
+   * Read by readiness so "is KYC configured" and "will the check be signed"
+   * stay separate questions: with Public Key chosen in the dashboard, a key
+   * that does not parse makes every call answer `x-cf-signature missing`
+   * while `configured` is still true.
+   */
+  abstract readonly twoFactorSigning: TwoFactorSigning;
 
   /**
    * Creates the DigiLocker consent URL for one verification attempt.
@@ -119,6 +140,7 @@ export class CashfreeVerificationGateway extends VerificationGateway {
   readonly configured: boolean;
   /** The public key 2FA signatures are encrypted with; null when unset. */
   private readonly signatureKey: KeyObject | null;
+  readonly twoFactorSigning: TwoFactorSigning;
 
   constructor(
     private readonly clientId: string,
@@ -143,11 +165,13 @@ export class CashfreeVerificationGateway extends VerificationGateway {
     this.signatureKey = parseTwoFactorKey(twoFactorPublicKey);
     const hasKeySetting =
       typeof twoFactorPublicKey === 'string' && twoFactorPublicKey.trim() !== '';
-    if (this.signatureKey !== null) {
+    this.twoFactorSigning =
+      this.signatureKey !== null ? 'parsed' : hasKeySetting ? 'unusable' : 'off';
+    if (this.twoFactorSigning === 'parsed') {
       this.logger.log(
         'Cashfree Secure ID 2FA signatures are enabled; every call carries x-cf-signature.',
       );
-    } else if (hasKeySetting) {
+    } else if (this.twoFactorSigning === 'unusable') {
       // Set but unusable, which is the worse state: the operator believes the
       // host no longer depends on whitelisting, while every call would be
       // answered "x-cf-signature missing in the request header".

@@ -73,7 +73,8 @@ answer `403 IP not allowed` while sandbox worked.
    signature, so there is no private key to copy here.
 3. Redeploy. The boot log says `Cashfree Secure ID 2FA signatures are enabled`
    when the key parsed, and names `CASHFREE_2FA_PUBLIC_KEY` as unusable when it
-   did not.
+   did not. `GET /health/ready` answers the same as
+   `checks.identityVerificationSignature`: `up`, `off` or `down`.
 
 The value can be pasted three ways, all accepted: the PEM with real newlines, the
 same PEM as one line with `\n` escapes, or the whole file Base64-encoded.
@@ -112,6 +113,15 @@ request and the API log names the reason.
 The variable names are `CASHFREE_CLIENT_ID`, `CASHFREE_CLIENT_SECRET` and
 `CASHFREE_ENVIRONMENT`, and a value wrapped in quotes is sent with the quotes
 (surrounding whitespace is trimmed, quotes are not).
+
+`checks.identityVerification` answers only whether the client id and secret are
+in the process. `checks.identityVerificationSignature` answers the other half,
+and it has three states because there are three deployments: `up` — a key is set
+and it parsed, so every call is signed; `off` — no key is set, so the dashboard's
+IP whitelist is the second factor; `down` — a key is set but cannot be read, and
+the vendor answers every call with `x-cf-signature missing`. On a host with
+changing outbound addresses, `off` is the state worth changing and `down` is the
+one to fix; the boot log names the variable in both.
 
 ## The fallback that does not need Cashfree: manual document review
 
