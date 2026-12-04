@@ -101,7 +101,15 @@ function readResults({ label, dir }) {
  * The refusal is about not guessing which commit that was; `--last-code` asks.
  */
 function currentCommit() {
-  if (process.argv.includes('--last-code')) {
+  const wantsLastCode = process.argv.includes('--last-code');
+  if (wantsLastCode && process.argv.includes('--commit')) {
+    throw new Error(
+      'Pass `--commit <sha>` or `--last-code`, not both: they name different commits, ' +
+        'and which one the report gets must not depend on the order they were typed.',
+    );
+  }
+
+  if (wantsLastCode) {
     const last = lastCodeCommit();
     if (last === null) {
       throw new Error(
@@ -164,16 +172,34 @@ function changesCode(sha) {
     .some((path) => !path.startsWith('docs/'));
 }
 
-/** The last commit that changed code, so the refusal can name one. */
+/**
+ * The last commit that changed code, so the refusal can name one.
+ *
+ * One `git log` names every commit together with the paths it changed,
+ * instead of asking git about each of a fixed number of recent commits: after
+ * a long run of docs-only pushes, a limit would report that there is no code
+ * commit at all. The record separator keeps the hash apart from the paths,
+ * which can contain anything.
+ */
 function lastCodeCommit() {
-  const commits = execFileSync('git', ['log', '-n', '100', '--format=%h'], {
+  const log = execFileSync('git', ['log', '--format=%x00%h', '--name-only', '--no-renames'], {
     cwd: root,
     encoding: 'utf8',
-  })
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean);
-  return commits.find((sha) => changesCode(sha)) ?? null;
+  });
+
+  for (const record of log.split('\u0000')) {
+    const [sha, ...paths] = record
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
+    if (!sha) continue;
+    // A merge commit lists no paths of its own, so read it the same way
+    // `changesCode` does rather than calling it not code.
+    const changes =
+      paths.length === 0 ? changesCode(sha) : paths.some((p) => !p.startsWith('docs/'));
+    if (changes) return sha;
+  }
+  return null;
 }
 
 /**

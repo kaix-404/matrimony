@@ -59,7 +59,13 @@ jobs:
       NODE_ENV: test
 
     steps:
+      # `report:build --last-code` reads the log to find the last commit that
+      # changed code, and a shallow clone holds only the checked-out commit —
+      # on main, the docs bump that carries the report — which names no code at
+      # all, so the check below would find nothing.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       # Lints the workflows, which nothing else here does. health-alert.yml runs
       # only on cron and manual dispatch, so a defect in it cannot redden a pull
@@ -132,6 +138,22 @@ jobs:
       # once passed this step and only failed when the seed actually ran.
       - name: Typecheck, lint, test and build
         run: npm run typecheck && npm run lint && npm run test && npm run build
+
+      # The report's Current Commit and counts are measured by report:build,
+      # and nothing here ran it: a push could leave them stale until somebody
+      # remembered to bump the report. Only a push can be checked — a
+      # pull_request checks out a merge commit that no report names, so the
+      # current-commit half would fail on a genuinely correct report. A
+      # pull_request's counts are still caught once it merges to main.
+      - name: Status report is current
+        if: github.event_name == 'push'
+        run: |
+          set -euo pipefail
+          npm run report:build -- --last-code
+          if ! git diff --exit-code -- docs/reports/PROJECT_STATUS_TILL_NOW.md; then
+            echo 'The status report is stale: report:build rewrote it, so commit that.' >&2
+            exit 1
+          fi
 
       # Bundle the mobile app for web to catch broken imports/routes.
       # Runs inside apps/mobile: the app declares its own Expo/React Native
