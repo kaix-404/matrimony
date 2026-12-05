@@ -24,8 +24,8 @@ import { ReviewControls } from './review-controls';
  * Each entry also links to the profile in full, because a decision on "my photo is
  * missing" usually needs the rest of the profile: the queue knows the account
  * behind the photo, and the members list is searched by mobile number, which is
- * not on this card. The link names this queue and its filter, so the profile's
- * own back link returns here rather than to the member.
+ * not on this card. The link names this queue, its filter and the page of it, so
+ * the profile's own back link returns here rather than to the member.
  */
 export const dynamic = 'force-dynamic';
 
@@ -130,7 +130,7 @@ export default async function PhotosPage({
                   </div>
                   {photo.profile_user_id !== null ? (
                     <Link
-                      href={inDepthProfileHref('photos', photo.profile_user_id, status)}
+                      href={inDepthProfileHref('photos', photo.profile_user_id, status, cursor)}
                       className="btn-link"
                     >
                       View the full profile

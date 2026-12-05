@@ -13,10 +13,12 @@ import { PROFILE_REVIEW_STATUSES } from './profile-review';
  * string is an open redirect; each name is resolved here, against a fixed path
  * and the statuses that path's own filter accepts.
  *
- * The filter is carried and the page within it is not: an in-depth page does
- * not know which page of a queue it was opened from, and a status the surface
- * does not accept is dropped rather than passed on, so a hand-edited URL lands
- * on that queue's first page instead of a list that matches nothing.
+ * The filter and the page within it are both carried, because "back to the
+ * queue" from page 3 means page 3, not its first page: the cursor is the one
+ * the queue page was opened with, so it names the list the reviewer was
+ * reading. A status the surface does not accept is dropped rather than passed
+ * on, so a hand-edited URL lands on that queue's first page instead of a list
+ * that matches nothing.
  */
 export type ProfileSource = 'profiles' | 'photos' | 'reports' | 'verifications';
 
@@ -52,20 +54,32 @@ function accepted(source: ProfileSource, status: string | undefined): string | u
 /**
  * The in-depth profile page's URL, as one of the screens that link it builds it.
  *
- * `status` is that screen's current filter, so the back link can restore it;
- * a surface with no filter in its URL (a report's detail page) passes nothing.
+ * `status` is that screen's current filter and `cursor` the one it was opened
+ * with, so the back link can restore both; a surface with no filter in its URL
+ * (a report's detail page) passes neither. The cursor is opaque and is passed
+ * back exactly as the queue gave it: it is the queue's own page marker, and a
+ * value invented here would name a page nobody has.
  */
-export function inDepthProfileHref(source: ProfileSource, userId: string, status?: string): string {
+export function inDepthProfileHref(
+  source: ProfileSource,
+  userId: string,
+  status?: string,
+  cursor?: string,
+): string {
   const query = new URLSearchParams({ from: source });
   const kept = accepted(source, status);
   if (kept !== undefined) {
     query.set('status', kept);
   }
+  if (cursor !== undefined) {
+    query.set('cursor', cursor);
+  }
   return `/users/${encodeURIComponent(userId)}/profile?${query.toString()}`;
 }
 
 /**
- * The in-depth page's back link, from the `from` and `status` it was given.
+ * The in-depth page's back link, from the `from`, `status` and `cursor` it was
+ * given.
  *
  * With no `from` — opened from a member's account, or a URL typed by hand —
  * the back link is the member account, which is the page the console has always
@@ -76,6 +90,7 @@ export function profileBackLink(
   from: string | undefined,
   status: string | undefined,
   userId: string,
+  cursor?: string,
 ): { href: string; label: string } {
   if (from === undefined || !isSource(from)) {
     return { href: `/users/${encodeURIComponent(userId)}`, label: 'the member' };
@@ -83,8 +98,17 @@ export function profileBackLink(
 
   const surface = SURFACES[from];
   const kept = accepted(from, status);
+  const query = new URLSearchParams();
+  if (kept !== undefined) {
+    query.set('status', kept);
+  }
+  if (cursor !== undefined) {
+    query.set('cursor', cursor);
+  }
+
+  const suffix = query.toString();
   return {
-    href: kept === undefined ? surface.path : `${surface.path}?status=${encodeURIComponent(kept)}`,
+    href: suffix.length === 0 ? surface.path : `${surface.path}?${suffix}`,
     label: surface.label,
   };
 }

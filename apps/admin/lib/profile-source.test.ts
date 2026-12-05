@@ -14,6 +14,12 @@ describe('inDepthProfileHref', () => {
     );
   });
 
+  it('carries the page of the queue it was opened from', () => {
+    expect(inDepthProfileHref('profiles', 'user_1', 'APPROVED', 'profile_row_9')).toBe(
+      '/users/user_1/profile?from=profiles&status=APPROVED&cursor=profile_row_9',
+    );
+  });
+
   it('leaves the filter off when the queue has none', () => {
     expect(inDepthProfileHref('reports', 'user_1')).toBe('/users/user_1/profile?from=reports');
   });
@@ -46,6 +52,20 @@ describe('profileBackLink', () => {
     expect(profileBackLink('photos', 'PENDING_REVIEW', 'user_1')).toEqual({
       href: '/photos?status=PENDING_REVIEW',
       label: 'the photo review queue',
+    });
+  });
+
+  it('returns to the same page of the queue', () => {
+    expect(profileBackLink('photos', 'PENDING_REVIEW', 'user_1', 'photo_7')).toEqual({
+      href: '/photos?status=PENDING_REVIEW&cursor=photo_7',
+      label: 'the photo review queue',
+    });
+  });
+
+  it('keeps the page when the queue has no filter at all', () => {
+    expect(profileBackLink('reports', undefined, 'user_1', 'rep_3')).toEqual({
+      href: '/reports?cursor=rep_3',
+      label: 'the moderation queue',
     });
   });
 

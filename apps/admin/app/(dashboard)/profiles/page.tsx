@@ -29,8 +29,9 @@ import { ReasonActionButton } from './reason-action-button';
  * support call that starts with "my star sign is wrong" cannot be answered from
  * it, and the members list is searched by mobile number - which the queue does
  * not show. The entry carries the account id for exactly this, so the queue is
- * where the in-depth page is reached from - and the link names this queue and
- * its filter, so the page's back link returns here rather than to the member.
+ * where the in-depth page is reached from - and the link names this queue, its
+ * filter and the page of it, so the page's back link returns here, on the page
+ * the reviewer was working through, rather than to the member.
  */
 export const dynamic = 'force-dynamic';
 
@@ -182,7 +183,7 @@ export default async function ProfilesPage({
                     ) : null}
                   </div>
                   <Link
-                    href={inDepthProfileHref('profiles', profile.user_id, status)}
+                    href={inDepthProfileHref('profiles', profile.user_id, status, cursor)}
                     className="btn-link"
                   >
                     View the full profile

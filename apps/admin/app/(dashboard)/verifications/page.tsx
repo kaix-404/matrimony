@@ -33,8 +33,8 @@ import { VerificationStatusBadge } from './status-badge';
  * would keep claiming "awaiting member" after it passed.
  *
  * The member cell also links to the profile in full: "my check says I uploaded a
- * blurred document" is answered by the profile, and the link names this queue
- * and its filter, so that page's back link returns here.
+ * blurred document" is answered by the profile, and the link names this queue,
+ * its filter and the page of it, so that page's back link returns here.
  */
 export const dynamic = 'force-dynamic';
 
@@ -141,7 +141,7 @@ export default async function VerificationsPage({
                         {check.userId}
                       </div>
                       <Link
-                        href={inDepthProfileHref('verifications', check.userId, status)}
+                        href={inDepthProfileHref('verifications', check.userId, status, cursor)}
                         className="btn-link"
                       >
                         View the full profile

@@ -21,12 +21,13 @@ import { ProfileEditForm } from './profile-form';
  * read time: without them a correction call about "my best photo is missing"
  * would have to be answered from the photo queue, by status and across members.
  *
- * The way back is the screen the page was opened from (`from`, carrying that
- * screen's own filter in `status`): a reviewer working a queue returns to it
- * rather than landing on the member's account, which is the other half of what
- * they were reading. The names are resolved in `lib/profile-source` rather than
- * used as a path, so a crafted URL cannot turn the link into a redirect
- * anywhere, and a URL with no `from` returns to the member, as before.
+ * The way back is the screen the page was opened from (`from`, that screen's
+ * own filter in `status` and the page of it in `cursor`): a reviewer working a
+ * queue returns to that page of it rather than landing on the member's account,
+ * which is the other half of what they were reading. The names are resolved in
+ * `lib/profile-source` rather than used as a path, so a crafted URL cannot turn
+ * the link into a redirect anywhere, and a URL with no `from` returns to the
+ * member, as before.
  */
 export const dynamic = 'force-dynamic';
 
@@ -41,7 +42,12 @@ export default async function MemberProfilePage({
 }) {
   const { id } = await params;
   const search = await searchParams;
-  const back = profileBackLink(readParam(search, 'from'), readParam(search, 'status'), id);
+  const back = profileBackLink(
+    readParam(search, 'from'),
+    readParam(search, 'status'),
+    id,
+    readParam(search, 'cursor'),
+  );
 
   let profile: AdminProfileDetail | null = null;
   let error: string | null = null;
