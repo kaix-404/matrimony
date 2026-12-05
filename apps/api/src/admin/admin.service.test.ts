@@ -11,6 +11,35 @@ import { FrozenClock } from '../common/clock/clock.service';
 import { verifyPassword } from '../common/crypto/password';
 
 /**
+ * Prisma's answer to one page of a list, cursor and all.
+ *
+ * A cursor that is not in the filtered list — a stale link, or a row that has
+ * since left the queue, as approving a pending profile does — gets no rows at
+ * all rather than an error. The mock says the same, so the fallback that guards
+ * against an empty page is the thing under test rather than silent.
+ */
+function pageOf<T extends { id: string }>(
+  rows: T[],
+  options: {
+    take?: number;
+    where?: { status?: string };
+    cursor?: { id: string };
+    skip?: number;
+  } = {},
+): T[] {
+  const wanted = options.where?.status;
+  const filtered =
+    wanted === undefined
+      ? rows
+      : rows.filter((row) => (row as unknown as { status?: string }).status === wanted);
+  const from =
+    options.cursor === undefined ? 0 : filtered.findIndex((row) => row.id === options.cursor!.id);
+  if (from === -1) return [];
+  const page = filtered.slice(from + (options.skip ?? 0));
+  return typeof options.take === 'number' ? page.slice(0, options.take) : page;
+}
+
+/**
  * `AdminService` role-management tests — section 24.
  *
  * The interesting behaviour is not the happy path but the refusals that keep the
@@ -434,8 +463,14 @@ function setup() {
         if (where.id === 'profile_1') return { id: 'profile_1', userId: 'user_1' };
         return profiles.find((p) => p.id === where.id) ?? null;
       },
-      findMany: async ({ where }: { where?: { status?: string } } = {}) =>
-        where?.status ? profiles.filter((p) => p.status === where.status) : profiles,
+      findMany: async (
+        options: {
+          take?: number;
+          where?: { status?: string };
+          cursor?: { id: string };
+          skip?: number;
+        } = {},
+      ) => pageOf(profiles, options),
       update: jest.fn(
         async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => {
           const row = profiles.find((p) => p.id === where.id)!;
@@ -473,12 +508,14 @@ function setup() {
     },
     identityVerification: {
       findMany: jest.fn(
-        async ({ take, where }: { take?: number; where?: { status?: string } } = {}) => {
-          const filtered = where?.status
-            ? verifications.filter((row) => row.status === where.status)
-            : verifications;
-          return typeof take === 'number' ? filtered.slice(0, take) : filtered;
-        },
+        async (
+          options: {
+            take?: number;
+            where?: { status?: string };
+            cursor?: { id: string };
+            skip?: number;
+          } = {},
+        ) => pageOf(verifications, options),
       ),
       findUnique: async ({ where }: { where: { id: string } }) =>
         verifications.find((row) => row.id === where.id) ?? null,
@@ -491,8 +528,14 @@ function setup() {
       ),
     },
     report: {
-      findMany: async ({ where }: { where?: { status?: string } } = {}) =>
-        where?.status ? reports.filter((r) => r.status === where.status) : reports,
+      findMany: async (
+        options: {
+          take?: number;
+          where?: { status?: string };
+          cursor?: { id: string };
+          skip?: number;
+        } = {},
+      ) => pageOf(reports, options),
       findUnique: async ({ where }: { where: { id: string } }) =>
         reports.find((r) => r.id === where.id) ?? null,
       update: jest.fn(
@@ -504,8 +547,14 @@ function setup() {
       ),
     },
     profilePhoto: {
-      findMany: async ({ where }: { where?: { status?: string } } = {}) =>
-        where?.status ? photos.filter((p) => p.status === where.status) : photos,
+      findMany: async (
+        options: {
+          take?: number;
+          where?: { status?: string };
+          cursor?: { id: string };
+          skip?: number;
+        } = {},
+      ) => pageOf(photos, options),
       findUnique: async ({ where }: { where: { id: string } }) =>
         photos.find((p) => p.id === where.id) ?? null,
       update: jest.fn(
@@ -765,6 +814,17 @@ describe('AdminService.reviewVerification', () => {
 });
 
 describe('AdminService.listVerifications', () => {
+  it('starts at the first page when the cursor has left the queue', async () => {
+    const { service } = setup();
+
+    // The check was decided a moment ago, so the row a stale link names is no
+    // longer in this filter; Prisma answers that with nothing at all, and the
+    // console must not read it as "no check has this status".
+    const queue = await service.listVerifications(20, 'ver_gone', 'VERIFIED');
+
+    expect(queue.verifications.map((check) => check.id)).toEqual(['ver_1']);
+  });
+
   it('maps a passed check to the support view, timestamps included', async () => {
     const { service } = setup();
     const { verifications } = await service.listVerifications();
@@ -1495,6 +1555,16 @@ describe('AdminService.resolveDataRequest', () => {
 });
 
 describe('AdminService.listReports', () => {
+  it('starts at the first page when the cursor names no report', async () => {
+    const { service } = setup();
+
+    // A hand-edited or months-old link: the cursor is not a report at all, so
+    // the queue answers with its first page instead of an empty list.
+    const queue = await service.listReports(20, 'rep_gone');
+
+    expect(queue.reports.map((report) => report.id)).toEqual(['rep_1']);
+  });
+
   it('maps the queue and does not leak raw column names', async () => {
     const { service } = setup();
 
@@ -1683,6 +1753,16 @@ describe('AdminService.reviewReport', () => {
 });
 
 describe('AdminService.listPhotos', () => {
+  it('starts at the first page when the photo has left the queue', async () => {
+    const { service } = setup();
+
+    // The photo was approved a moment ago, so the row the link named is no
+    // longer pending: an empty page is not what the reviewer should see.
+    const queue = await service.listPhotos(20, 'photo_gone');
+
+    expect(queue.photos.map((photo) => photo.id)).toEqual(['photo_1']);
+  });
+
   it('lists the pending queue with a signed URL and the member it belongs to', async () => {
     const { service } = setup();
 
@@ -1796,6 +1876,18 @@ describe('AdminService.reviewPhoto', () => {
 });
 
 describe('AdminService.listProfiles', () => {
+  it('starts at the first page when the cursor has left the queue', async () => {
+    const { service, profiles } = setup();
+    profiles.push({ ...profiles[0]!, id: 'profile_row_2', userId: 'user_3' });
+    // Approving the profile a link points at moves it out of this filter, which
+    // is the case the console's own back link creates.
+    profiles[0]!.status = 'APPROVED';
+
+    const queue = await service.listProfiles(20, 'profile_row_1', 'PENDING_REVIEW');
+
+    expect(queue.profiles.map((profile) => profile.id)).toEqual(['profile_row_2']);
+  });
+
   it('lists the pending queue with a signed photo and the submission time', async () => {
     const { service } = setup();
 

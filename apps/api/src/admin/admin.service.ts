@@ -662,6 +662,34 @@ export class AdminService {
   }
 
   /**
+   * One page of a queue, where a cursor that no longer names a row in it means
+   * the first page rather than an empty queue.
+   *
+   * A cursor comes back from a URL: the dashboard carries it in its profile
+   * links, and a bookmark keeps it for months. By the time it is used, the row
+   * it names can have left the queue — an awaiting profile or a pending photo
+   * that was just approved is in another status now — and Prisma answers that
+   * with no rows at all, not with an error. An empty page is then
+   * indistinguishable from a queue with nothing in it, so the console claims
+   * there is nothing to review while the queue is full. Asking again from the
+   * top keeps the filter the caller asked for: either the first page, or, when
+   * the queue really is empty, the same empty page it answered with.
+   *
+   * A page is only re-requested when it came back empty, so paging through a
+   * long queue costs exactly what it did before.
+   */
+  private async pageFromCursor<T>(
+    cursor: string | undefined,
+    fetchPage: (cursor: string | undefined) => Promise<T[]>,
+  ): Promise<T[]> {
+    const items = await fetchPage(cursor);
+    if (cursor === undefined || items.length > 0) {
+      return items;
+    }
+    return fetchPage(undefined);
+  }
+
+  /**
    * The identity-verification list (D9, section 24).
    *
    * Newest first like every other queue, optionally narrowed to one stored state.
@@ -675,14 +703,16 @@ export class AdminService {
    */
   async listVerifications(limit = 20, cursor?: string, status?: AdminVerificationStatus) {
     const take = Math.min(limit, 100);
-    const items = await this.prisma.identityVerification.findMany({
-      take: take + 1,
-      cursor: cursor ? { id: cursor } : undefined,
-      skip: cursor ? 1 : 0,
-      where: status ? { status: status as PrismaVerificationStatus } : undefined,
-      orderBy: { createdAt: 'desc' },
-      select: VERIFICATION_SELECT,
-    });
+    const items = await this.pageFromCursor(cursor, (from) =>
+      this.prisma.identityVerification.findMany({
+        take: take + 1,
+        cursor: from ? { id: from } : undefined,
+        skip: from ? 1 : 0,
+        where: status ? { status: status as PrismaVerificationStatus } : undefined,
+        orderBy: { createdAt: 'desc' },
+        select: VERIFICATION_SELECT,
+      }),
+    );
     const hasMore = items.length > take;
     const rows = hasMore ? items.slice(0, take) : items;
     // A manual check is the only one with a document, and the link is minted at
@@ -1304,14 +1334,16 @@ export class AdminService {
     status: PhotoStatus = 'PENDING_REVIEW',
   ): Promise<AdminPhotoListResponse> {
     const take = Math.min(limit, 100);
-    const items = await this.prisma.profilePhoto.findMany({
-      take: take + 1,
-      cursor: cursor ? { id: cursor } : undefined,
-      skip: cursor ? 1 : 0,
-      where: { status: status as never },
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      select: PHOTO_SELECT,
-    });
+    const items = await this.pageFromCursor(cursor, (from) =>
+      this.prisma.profilePhoto.findMany({
+        take: take + 1,
+        cursor: from ? { id: from } : undefined,
+        skip: from ? 1 : 0,
+        where: { status: status as never },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        select: PHOTO_SELECT,
+      }),
+    );
 
     const hasMore = items.length > take;
     const rows = hasMore ? items.slice(0, take) : items;
@@ -1622,16 +1654,18 @@ export class AdminService {
         : {}),
     };
     const oldestFirst = status === 'PENDING_REVIEW';
-    const items = await this.prisma.profile.findMany({
-      take: take + 1,
-      cursor: cursor ? { id: cursor } : undefined,
-      skip: cursor ? 1 : 0,
-      where: { status: status as never, deletedAt: null, ...matching },
-      orderBy: oldestFirst
-        ? [{ updatedAt: 'asc' as const }, { id: 'asc' as const }]
-        : [{ updatedAt: 'desc' as const }, { id: 'desc' as const }],
-      select: PROFILE_REVIEW_SELECT,
-    });
+    const items = await this.pageFromCursor(cursor, (from) =>
+      this.prisma.profile.findMany({
+        take: take + 1,
+        cursor: from ? { id: from } : undefined,
+        skip: from ? 1 : 0,
+        where: { status: status as never, deletedAt: null, ...matching },
+        orderBy: oldestFirst
+          ? [{ updatedAt: 'asc' as const }, { id: 'asc' as const }]
+          : [{ updatedAt: 'desc' as const }, { id: 'desc' as const }],
+        select: PROFILE_REVIEW_SELECT,
+      }),
+    );
 
     const hasMore = items.length > take;
     const rows = hasMore ? items.slice(0, take) : items;
@@ -1983,14 +2017,16 @@ export class AdminService {
 
   async listReports(limit = 20, cursor?: string, status?: ReportStatus) {
     const take = Math.min(limit, 100);
-    const items = await this.prisma.report.findMany({
-      take: take + 1,
-      cursor: cursor ? { id: cursor } : undefined,
-      skip: cursor ? 1 : 0,
-      where: status ? { status } : undefined,
-      orderBy: { createdAt: 'desc' },
-      select: REPORT_SELECT,
-    });
+    const items = await this.pageFromCursor(cursor, (from) =>
+      this.prisma.report.findMany({
+        take: take + 1,
+        cursor: from ? { id: from } : undefined,
+        skip: from ? 1 : 0,
+        where: status ? { status } : undefined,
+        orderBy: { createdAt: 'desc' },
+        select: REPORT_SELECT,
+      }),
+    );
     const hasMore = items.length > take;
     const rows = hasMore ? items.slice(0, take) : items;
     const reports = rows.map(toReportView);
