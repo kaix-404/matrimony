@@ -1116,6 +1116,14 @@ export declare const AdminPhotoListResponseSchema: z.ZodObject<{
     }>, "many">;
     nextCursor: z.ZodNullable<z.ZodString>;
     hasMore: z.ZodBoolean;
+    /**
+     * Whether the page this was asked for is gone, so the first page is being
+     * served instead. A cursor carried in a URL outlives the row it names — an
+     * approved photo leaves the pending queue — and a page that silently
+     * relabels itself as the first one looks like the queue that was asked
+     * for. This is what lets the console say the fallback happened.
+     */
+    cursorReset: z.ZodBoolean;
 }, "strict", z.ZodTypeAny, {
     photos: {
         status: "REJECTED" | "PENDING_REVIEW" | "APPROVED";
@@ -1132,6 +1140,7 @@ export declare const AdminPhotoListResponseSchema: z.ZodObject<{
     }[];
     nextCursor: string | null;
     hasMore: boolean;
+    cursorReset: boolean;
 }, {
     photos: {
         status: "REJECTED" | "PENDING_REVIEW" | "APPROVED";
@@ -1148,6 +1157,7 @@ export declare const AdminPhotoListResponseSchema: z.ZodObject<{
     }[];
     nextCursor: string | null;
     hasMore: boolean;
+    cursorReset: boolean;
 }>;
 export type AdminPhotoListResponse = z.infer<typeof AdminPhotoListResponseSchema>;
 /**
@@ -1288,9 +1298,12 @@ export declare const AdminProfileListResponseSchema: z.ZodObject<{
     }>, "many">;
     nextCursor: z.ZodNullable<z.ZodString>;
     hasMore: z.ZodBoolean;
+    /** As on the photo queue: the page named is gone, so this is the first. */
+    cursorReset: z.ZodBoolean;
 }, "strict", z.ZodTypeAny, {
     nextCursor: string | null;
     hasMore: boolean;
+    cursorReset: boolean;
     profiles: {
         status: "SUSPENDED" | "DELETED" | "REJECTED" | "PENDING_REVIEW" | "APPROVED" | "DRAFT";
         id: string;
@@ -1306,6 +1319,7 @@ export declare const AdminProfileListResponseSchema: z.ZodObject<{
 }, {
     nextCursor: string | null;
     hasMore: boolean;
+    cursorReset: boolean;
     profiles: {
         status: "SUSPENDED" | "DELETED" | "REJECTED" | "PENDING_REVIEW" | "APPROVED" | "DRAFT";
         id: string;

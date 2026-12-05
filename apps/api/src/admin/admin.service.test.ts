@@ -800,6 +800,7 @@ describe('AdminService.listVerifications', () => {
     const queue = await service.listVerifications(20, 'ver_gone', 'VERIFIED');
 
     expect(queue.verifications.map((check) => check.id)).toEqual(['ver_1']);
+    expect(queue.cursorReset).toBe(true);
   });
 
   it('maps a passed check to the support view, timestamps included', async () => {
@@ -916,6 +917,7 @@ describe('AdminService.listAdmins', () => {
     const page = await service.listAdmins(20, 'admin_gone');
 
     expect(page.admins.map((admin) => admin.id)).toEqual(['admin_actor', 'admin_target']);
+    expect(page.cursorReset).toBe(true);
   });
 
   it('maps each administrator to the view, without a password hash', async () => {
@@ -1400,6 +1402,7 @@ describe('AdminService.listDataRequests', () => {
     const page = await service.listDataRequests(20, 'dr_gone', 'REQUESTED');
 
     expect(page.requests.map((request) => request.id)).toEqual(['dr_1']);
+    expect(page.cursorReset).toBe(true);
   });
 
   it('lists requests and filters by status', async () => {
@@ -1457,6 +1460,7 @@ describe('AdminService.listUsers', () => {
     const page = await service.listUsers(20, 'user_gone', 'ACTIVE');
 
     expect(page.users.map((user) => user.id)).toEqual(['user_1', 'user_2']);
+    expect(page.cursorReset).toBe(true);
   });
 
   it('lists every account, newest first', async () => {
@@ -1570,6 +1574,7 @@ describe('AdminService.listReports', () => {
     const queue = await service.listReports(20, 'rep_gone');
 
     expect(queue.reports.map((report) => report.id)).toEqual(['rep_1']);
+    expect(queue.cursorReset).toBe(true);
   });
 
   it('maps the queue and does not leak raw column names', async () => {
@@ -1768,6 +1773,7 @@ describe('AdminService.listPhotos', () => {
     const queue = await service.listPhotos(20, 'photo_gone');
 
     expect(queue.photos.map((photo) => photo.id)).toEqual(['photo_1']);
+    expect(queue.cursorReset).toBe(true);
   });
 
   it('lists the pending queue with a signed URL and the member it belongs to', async () => {
@@ -1791,6 +1797,8 @@ describe('AdminService.listPhotos', () => {
       },
     ]);
     expect(queue.hasMore).toBe(false);
+    // The first page asked for is the first page: nothing was reset.
+    expect(queue.cursorReset).toBe(false);
   });
 
   it('carries a signed URL rather than the storage key alone', async () => {
@@ -1893,6 +1901,7 @@ describe('AdminService.listProfiles', () => {
     const queue = await service.listProfiles(20, 'profile_row_1', 'PENDING_REVIEW');
 
     expect(queue.profiles.map((profile) => profile.id)).toEqual(['profile_row_2']);
+    expect(queue.cursorReset).toBe(true);
   });
 
   it('lists the pending queue with a signed photo and the submission time', async () => {

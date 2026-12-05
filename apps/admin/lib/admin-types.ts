@@ -16,6 +16,12 @@ import type {
 export interface PageMeta {
   nextCursor: string | null;
   hasMore: boolean;
+  /**
+   * True when the cursor this page was asked for no longer names a row in the
+   * list, so the first page is what the API answered with. The page says so
+   * rather than presenting it as the page the link asked for.
+   */
+  cursorReset: boolean;
 }
 
 export interface AdminReportList extends PageMeta {

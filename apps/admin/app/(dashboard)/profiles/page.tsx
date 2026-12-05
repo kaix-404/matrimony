@@ -10,6 +10,7 @@ import {
 } from '@/lib/profile-review';
 import { inDepthProfileHref } from '@/lib/profile-source';
 import { readParam } from '@/lib/query';
+import { CursorResetNotice } from '../cursor-reset-notice';
 import { Pager } from '../pager';
 import { ProfileReviewControls } from './review-controls';
 import { ReasonActionButton } from './reason-action-button';
@@ -115,6 +116,7 @@ export default async function ProfilesPage({
 
       {list !== null ? (
         <div className="card">
+          <CursorResetNotice reset={list.cursorReset} />
           {list.profiles.length === 0 ? (
             <p className="notice">
               {search !== ''

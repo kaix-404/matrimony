@@ -7,6 +7,7 @@ import { formatDateTime } from '@/lib/format';
 import { PHOTO_STATUS_LABELS } from '@/lib/photos';
 import { inDepthProfileHref } from '@/lib/profile-source';
 import { readParam } from '@/lib/query';
+import { CursorResetNotice } from '../cursor-reset-notice';
 import { Pager } from '../pager';
 import { ReviewControls } from './review-controls';
 
@@ -83,6 +84,7 @@ export default async function PhotosPage({
 
       {list !== null ? (
         <div className="card">
+          <CursorResetNotice reset={list.cursorReset} />
           {list.photos.length === 0 ? (
             <p className="notice">
               {status === 'PENDING_REVIEW'

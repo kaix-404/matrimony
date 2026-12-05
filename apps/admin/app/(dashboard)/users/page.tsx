@@ -11,6 +11,7 @@ import {
   memberStatusTone,
 } from '@/lib/members';
 import { readParam } from '@/lib/query';
+import { CursorResetNotice } from '../cursor-reset-notice';
 import { Pager } from '../pager';
 
 export const dynamic = 'force-dynamic';
@@ -61,7 +62,9 @@ export default async function UsersPage({
   let list: AdminUserList | null = null;
   let error: string | null = null;
   try {
-    list = await adminFetch<AdminUserList>(suffix.length > 0 ? `/admin/users?${suffix}` : '/admin/users');
+    list = await adminFetch<AdminUserList>(
+      suffix.length > 0 ? `/admin/users?${suffix}` : '/admin/users',
+    );
   } catch (caught) {
     error = describeError(caught);
   }
@@ -105,9 +108,10 @@ export default async function UsersPage({
       <div className="filters">
         {chips.map((chip) => {
           const active = chip.value === status;
-          const href = chip.value === undefined
-            ? `/users${q ? `?${toQuery({ q: q.trim() })}` : ''}`
-            : `/users?${toQuery({ status: chip.value, q: q?.trim() })}`;
+          const href =
+            chip.value === undefined
+              ? `/users${q ? `?${toQuery({ q: q.trim() })}` : ''}`
+              : `/users?${toQuery({ status: chip.value, q: q?.trim() })}`;
           return (
             <Link key={chip.label} href={href} className={active ? 'chip active' : 'chip'}>
               {chip.label}
@@ -120,6 +124,7 @@ export default async function UsersPage({
 
       {list !== null ? (
         <div className="card">
+          <CursorResetNotice reset={list.cursorReset} />
           {list.users.length === 0 ? (
             <p className="notice">
               {filtered

@@ -6,6 +6,7 @@ import { describeError } from '@/lib/errors';
 import { formatDateTime } from '@/lib/format';
 import { inDepthProfileHref } from '@/lib/profile-source';
 import { readParam } from '@/lib/query';
+import { CursorResetNotice } from '../cursor-reset-notice';
 import { Pager } from '../pager';
 import { VerificationReviewControls } from './review-controls';
 import { VerificationStatusBadge } from './status-badge';
@@ -113,6 +114,7 @@ export default async function VerificationsPage({
 
       {list !== null ? (
         <div className="card">
+          <CursorResetNotice reset={list.cursorReset} />
           {list.verifications.length === 0 ? (
             <p className="notice">
               {status === undefined

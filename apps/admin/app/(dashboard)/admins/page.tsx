@@ -7,6 +7,7 @@ import { formatDateTime } from '@/lib/format';
 import { readAdminClaims } from '@/lib/jwt';
 import { readParam } from '@/lib/query';
 import { ACCESS_COOKIE } from '@/lib/session';
+import { CursorResetNotice } from '../cursor-reset-notice';
 import { Pager } from '../pager';
 import { AdminActions } from './admin-actions';
 import { CreateAdminForm } from './create-admin-form';
@@ -59,12 +60,15 @@ export default async function AdminsPage({
   return (
     <>
       <h1>Administrators</h1>
-      <p className="lede">Administrator accounts, their roles, and each role&rsquo;s permissions.</p>
+      <p className="lede">
+        Administrator accounts, their roles, and each role&rsquo;s permissions.
+      </p>
 
       {error !== null ? <div className="error">{error}</div> : null}
 
       {admins !== null ? (
         <div className="card">
+          <CursorResetNotice reset={admins.cursorReset} />
           <h2>Accounts</h2>
           {admins.admins.length === 0 ? (
             <p className="notice">No administrators.</p>

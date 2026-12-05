@@ -954,6 +954,14 @@ export const AdminPhotoListResponseSchema = z
     photos: z.array(AdminPhotoViewSchema),
     nextCursor: z.string().nullable(),
     hasMore: z.boolean(),
+    /**
+     * Whether the page this was asked for is gone, so the first page is being
+     * served instead. A cursor carried in a URL outlives the row it names — an
+     * approved photo leaves the pending queue — and a page that silently
+     * relabels itself as the first one looks like the queue that was asked
+     * for. This is what lets the console say the fallback happened.
+     */
+    cursorReset: z.boolean(),
   })
   .strict();
 export type AdminPhotoListResponse = z.infer<typeof AdminPhotoListResponseSchema>;
@@ -1035,6 +1043,8 @@ export const AdminProfileListResponseSchema = z
     profiles: z.array(AdminProfileViewSchema),
     nextCursor: z.string().nullable(),
     hasMore: z.boolean(),
+    /** As on the photo queue: the page named is gone, so this is the first. */
+    cursorReset: z.boolean(),
   })
   .strict();
 export type AdminProfileListResponse = z.infer<typeof AdminProfileListResponseSchema>;

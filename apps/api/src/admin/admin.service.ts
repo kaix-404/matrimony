@@ -637,7 +637,7 @@ export class AdminService {
    */
   async listUsers(limit = 20, cursor?: string, status?: AdminUserStatus, q?: string) {
     const take = Math.min(limit, 100);
-    const items = await this.pageFromCursor(cursor, (from) =>
+    const { items, reset } = await this.pageFromCursor(cursor, (from) =>
       this.prisma.user.findMany({
         take: take + 1,
         cursor: from ? { id: from } : undefined,
@@ -660,7 +660,7 @@ export class AdminService {
     const hasMore = items.length > take;
     const users = hasMore ? items.slice(0, take) : items;
     const nextCursor = hasMore ? (users[users.length - 1]?.id ?? null) : null;
-    return { users, nextCursor, hasMore };
+    return { users, nextCursor, hasMore, cursorReset: reset };
   }
 
   /**
@@ -682,17 +682,19 @@ export class AdminService {
    * the queue really is empty, the same empty page it answered with.
    *
    * A page is only re-requested when it came back empty, so paging through a
-   * long queue costs exactly what it did before.
+   * long queue costs exactly what it did before. `reset` is returned with it
+   * because the console has to say the fallback happened: relabelling the first
+   * page as the page that was asked for is the same lie in a quieter voice.
    */
   private async pageFromCursor<T>(
     cursor: string | undefined,
     fetchPage: (cursor: string | undefined) => Promise<T[]>,
-  ): Promise<T[]> {
+  ): Promise<{ items: T[]; reset: boolean }> {
     const items = await fetchPage(cursor);
     if (cursor === undefined || items.length > 0) {
-      return items;
+      return { items, reset: false };
     }
-    return fetchPage(undefined);
+    return { items: await fetchPage(undefined), reset: true };
   }
 
   /**
@@ -709,7 +711,7 @@ export class AdminService {
    */
   async listVerifications(limit = 20, cursor?: string, status?: AdminVerificationStatus) {
     const take = Math.min(limit, 100);
-    const items = await this.pageFromCursor(cursor, (from) =>
+    const { items, reset } = await this.pageFromCursor(cursor, (from) =>
       this.prisma.identityVerification.findMany({
         take: take + 1,
         cursor: from ? { id: from } : undefined,
@@ -728,7 +730,7 @@ export class AdminService {
       rows.map(async (row) => toVerificationView(row, await this.documentUrlFor(row))),
     );
     const nextCursor = hasMore ? (verifications[verifications.length - 1]?.id ?? null) : null;
-    return { verifications, nextCursor, hasMore };
+    return { verifications, nextCursor, hasMore, cursorReset: reset };
   }
 
   /**
@@ -857,7 +859,7 @@ export class AdminService {
 
   async listAdmins(limit = 20, cursor?: string) {
     const take = Math.min(limit, 100);
-    const items = await this.pageFromCursor(cursor, (from) =>
+    const { items, reset } = await this.pageFromCursor(cursor, (from) =>
       this.prisma.adminUser.findMany({
         take: take + 1,
         cursor: from ? { id: from } : undefined,
@@ -870,7 +872,7 @@ export class AdminService {
     const rows = hasMore ? items.slice(0, take) : items;
     const admins = rows.map(toAdminView);
     const nextCursor = hasMore ? (admins[admins.length - 1]?.id ?? null) : null;
-    return { admins, nextCursor, hasMore };
+    return { admins, nextCursor, hasMore, cursorReset: reset };
   }
 
   /**
@@ -1237,7 +1239,7 @@ export class AdminService {
    */
   async listDataRequests(limit = 20, cursor?: string, status?: DataRequestStatus) {
     const take = Math.min(limit, 100);
-    const items = await this.pageFromCursor(cursor, (from) =>
+    const { items, reset } = await this.pageFromCursor(cursor, (from) =>
       this.prisma.dataRequest.findMany({
         take: take + 1,
         cursor: from ? { id: from } : undefined,
@@ -1251,7 +1253,7 @@ export class AdminService {
     const rows = hasMore ? items.slice(0, take) : items;
     const requests = rows.map(toDataRequestView);
     const nextCursor = hasMore ? (requests[requests.length - 1]?.id ?? null) : null;
-    return { requests, nextCursor, hasMore };
+    return { requests, nextCursor, hasMore, cursorReset: reset };
   }
 
   /**
@@ -1344,7 +1346,7 @@ export class AdminService {
     status: PhotoStatus = 'PENDING_REVIEW',
   ): Promise<AdminPhotoListResponse> {
     const take = Math.min(limit, 100);
-    const items = await this.pageFromCursor(cursor, (from) =>
+    const { items, reset } = await this.pageFromCursor(cursor, (from) =>
       this.prisma.profilePhoto.findMany({
         take: take + 1,
         cursor: from ? { id: from } : undefined,
@@ -1364,6 +1366,7 @@ export class AdminService {
       photos,
       nextCursor: hasMore ? (photos[photos.length - 1]?.id ?? null) : null,
       hasMore,
+      cursorReset: reset,
     };
   }
 
@@ -1664,7 +1667,7 @@ export class AdminService {
         : {}),
     };
     const oldestFirst = status === 'PENDING_REVIEW';
-    const items = await this.pageFromCursor(cursor, (from) =>
+    const { items, reset } = await this.pageFromCursor(cursor, (from) =>
       this.prisma.profile.findMany({
         take: take + 1,
         cursor: from ? { id: from } : undefined,
@@ -1689,6 +1692,7 @@ export class AdminService {
       profiles,
       nextCursor: hasMore ? (profiles[profiles.length - 1]?.id ?? null) : null,
       hasMore,
+      cursorReset: reset,
     };
   }
 
@@ -2027,7 +2031,7 @@ export class AdminService {
 
   async listReports(limit = 20, cursor?: string, status?: ReportStatus) {
     const take = Math.min(limit, 100);
-    const items = await this.pageFromCursor(cursor, (from) =>
+    const { items, reset } = await this.pageFromCursor(cursor, (from) =>
       this.prisma.report.findMany({
         take: take + 1,
         cursor: from ? { id: from } : undefined,
@@ -2041,7 +2045,7 @@ export class AdminService {
     const rows = hasMore ? items.slice(0, take) : items;
     const reports = rows.map(toReportView);
     const nextCursor = hasMore ? (reports[reports.length - 1]?.id ?? null) : null;
-    return { reports, nextCursor, hasMore };
+    return { reports, nextCursor, hasMore, cursorReset: reset };
   }
 
   /** One report in full, as a moderation deep link opens it. */

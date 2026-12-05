@@ -10,6 +10,7 @@ import {
 import { describeError } from '@/lib/errors';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { readParam } from '@/lib/query';
+import { CursorResetNotice } from '../cursor-reset-notice';
 import { Pager } from '../pager';
 import { DataRequestStatusBadge } from './status-badge';
 
@@ -84,7 +85,8 @@ export default async function DataRequestsPage({
       <div className="filters">
         {filters.map((filter) => {
           const active = filter.value === status || (filter.value === null && status === undefined);
-          const href = filter.value === null ? '/data-requests' : `/data-requests?status=${filter.value}`;
+          const href =
+            filter.value === null ? '/data-requests' : `/data-requests?status=${filter.value}`;
           return (
             <Link key={filter.label} href={href} className={active ? 'chip active' : 'chip'}>
               {filter.label}
@@ -97,6 +99,7 @@ export default async function DataRequestsPage({
 
       {list !== null ? (
         <div className="card">
+          <CursorResetNotice reset={list.cursorReset} />
           {list.requests.length === 0 ? (
             <p className="notice">
               {status === undefined

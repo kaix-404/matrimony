@@ -611,6 +611,14 @@ exports.AdminPhotoListResponseSchema = zod_1.z
     photos: zod_1.z.array(exports.AdminPhotoViewSchema),
     nextCursor: zod_1.z.string().nullable(),
     hasMore: zod_1.z.boolean(),
+    /**
+     * Whether the page this was asked for is gone, so the first page is being
+     * served instead. A cursor carried in a URL outlives the row it names — an
+     * approved photo leaves the pending queue — and a page that silently
+     * relabels itself as the first one looks like the queue that was asked
+     * for. This is what lets the console say the fallback happened.
+     */
+    cursorReset: zod_1.z.boolean(),
 })
     .strict();
 /**
@@ -681,6 +689,8 @@ exports.AdminProfileListResponseSchema = zod_1.z
     profiles: zod_1.z.array(exports.AdminProfileViewSchema),
     nextCursor: zod_1.z.string().nullable(),
     hasMore: zod_1.z.boolean(),
+    /** As on the photo queue: the page named is gone, so this is the first. */
+    cursorReset: zod_1.z.boolean(),
 })
     .strict();
 // ---------------------------------------------------------------------------

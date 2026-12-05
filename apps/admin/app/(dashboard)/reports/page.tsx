@@ -7,6 +7,7 @@ import { describeError } from '@/lib/errors';
 import { formatDateTime } from '@/lib/format';
 import { inDepthProfileHref } from '@/lib/profile-source';
 import { readParam } from '@/lib/query';
+import { CursorResetNotice } from '../cursor-reset-notice';
 import { Pager } from '../pager';
 import { StatusBadge } from './status-badge';
 
@@ -90,6 +91,7 @@ export default async function ReportsPage({
 
       {list !== null ? (
         <div className="card">
+          <CursorResetNotice reset={list.cursorReset} />
           {list.reports.length === 0 ? (
             <p className="notice">No reports match this filter.</p>
           ) : (
