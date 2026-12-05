@@ -22,6 +22,13 @@ import { ReasonActionButton } from './reason-action-button';
  *
  * The photo is a signed URL that expires in minutes, so the page is
  * `force-dynamic`: a cached render would serve links that no longer work.
+ *
+ * Every entry also links to the profile's own page, where the whole profile is
+ * shown before anything is edited. A card is a name, a city and one photo, so a
+ * support call that starts with "my star sign is wrong" cannot be answered from
+ * it, and the members list is searched by mobile number - which the queue does
+ * not show. The entry carries the account id for exactly this, so the queue is
+ * where the in-depth page is reached from.
  */
 export const dynamic = 'force-dynamic';
 
@@ -172,6 +179,9 @@ export default async function ProfilesPage({
                       <div>{profile.rejection_reason}</div>
                     ) : null}
                   </div>
+                  <Link href={`/users/${profile.user_id}/profile`} className="btn-link">
+                    View the full profile
+                  </Link>
                   <ProfileReviewControls profileId={profile.id} status={profile.status} />
                   <ReasonActionButton
                     profileId={profile.id}
