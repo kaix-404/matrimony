@@ -637,24 +637,26 @@ export class AdminService {
    */
   async listUsers(limit = 20, cursor?: string, status?: AdminUserStatus, q?: string) {
     const take = Math.min(limit, 100);
-    const items = await this.prisma.user.findMany({
-      take: take + 1,
-      cursor: cursor ? { id: cursor } : undefined,
-      skip: cursor ? 1 : 0,
-      where: {
-        ...(status ? { status } : {}),
-        ...(q
-          ? {
-              OR: [
-                { mobile: { contains: q } },
-                { email: { contains: q, mode: 'insensitive' as const } },
-              ],
-            }
-          : {}),
-      },
-      orderBy: { createdAt: 'desc' },
-      select: { id: true, email: true, mobile: true, status: true, createdAt: true },
-    });
+    const items = await this.pageFromCursor(cursor, (from) =>
+      this.prisma.user.findMany({
+        take: take + 1,
+        cursor: from ? { id: from } : undefined,
+        skip: from ? 1 : 0,
+        where: {
+          ...(status ? { status } : {}),
+          ...(q
+            ? {
+                OR: [
+                  { mobile: { contains: q } },
+                  { email: { contains: q, mode: 'insensitive' as const } },
+                ],
+              }
+            : {}),
+        },
+        orderBy: { createdAt: 'desc' },
+        select: { id: true, email: true, mobile: true, status: true, createdAt: true },
+      }),
+    );
     const hasMore = items.length > take;
     const users = hasMore ? items.slice(0, take) : items;
     const nextCursor = hasMore ? (users[users.length - 1]?.id ?? null) : null;
@@ -662,8 +664,12 @@ export class AdminService {
   }
 
   /**
-   * One page of a queue, where a cursor that no longer names a row in it means
-   * the first page rather than an empty queue.
+   * One page of a list, where a cursor that no longer names a row in it means
+   * the first page rather than an empty one.
+   *
+   * The four review queues, the member list and the data-subject queue all
+   * carry a cursor in a URL, so all six are served here rather than by a copy
+   * per list that could drift.
    *
    * A cursor comes back from a URL: the dashboard carries it in its profile
    * links, and a bookmark keeps it for months. By the time it is used, the row
@@ -1229,14 +1235,16 @@ export class AdminService {
    */
   async listDataRequests(limit = 20, cursor?: string, status?: DataRequestStatus) {
     const take = Math.min(limit, 100);
-    const items = await this.prisma.dataRequest.findMany({
-      take: take + 1,
-      cursor: cursor ? { id: cursor } : undefined,
-      skip: cursor ? 1 : 0,
-      where: status ? { status } : undefined,
-      orderBy: [{ dueAt: 'asc' }, { requestedAt: 'asc' }],
-      select: DATA_REQUEST_SELECT,
-    });
+    const items = await this.pageFromCursor(cursor, (from) =>
+      this.prisma.dataRequest.findMany({
+        take: take + 1,
+        cursor: from ? { id: from } : undefined,
+        skip: from ? 1 : 0,
+        where: status ? { status } : undefined,
+        orderBy: [{ dueAt: 'asc' }, { requestedAt: 'asc' }],
+        select: DATA_REQUEST_SELECT,
+      }),
+    );
     const hasMore = items.length > take;
     const rows = hasMore ? items.slice(0, take) : items;
     const requests = rows.map(toDataRequestView);

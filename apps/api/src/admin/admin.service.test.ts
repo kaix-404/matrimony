@@ -11,32 +11,47 @@ import { FrozenClock } from '../common/clock/clock.service';
 import { verifyPassword } from '../common/crypto/password';
 
 /**
- * Prisma's answer to one page of a list, cursor and all.
+ * How a list asks for one page, in the shape Prisma takes it.
+ *
+ * The member list also searches contact details with `OR`, so the type carries
+ * that too, and `pageOf` ignores it: the search is the member list's own, and a
+ * queue is only ever filtered by a status. One alias rather than four copies,
+ * so adding the next cursor-paged list cannot leave a fifth shape behind.
+ */
+interface PageQuery {
+  take?: number;
+  where?: {
+    status?: string;
+    OR?: Array<{ mobile?: { contains: string }; email?: { contains: string } }>;
+  };
+  cursor?: { id: string };
+  skip?: number;
+}
+
+/**
+ * The rows a page request cuts out of an already-filtered list.
  *
  * A cursor that is not in the filtered list — a stale link, or a row that has
  * since left the queue, as approving a pending profile does — gets no rows at
  * all rather than an error. The mock says the same, so the fallback that guards
  * against an empty page is the thing under test rather than silent.
  */
-function pageOf<T extends { id: string }>(
-  rows: T[],
-  options: {
-    take?: number;
-    where?: { status?: string };
-    cursor?: { id: string };
-    skip?: number;
-  } = {},
-): T[] {
+function slicePage<T extends { id: string }>(rows: T[], options: PageQuery): T[] {
+  const from =
+    options.cursor === undefined ? 0 : rows.findIndex((row) => row.id === options.cursor!.id);
+  if (from === -1) return [];
+  const page = rows.slice(from + (options.skip ?? 0));
+  return typeof options.take === 'number' ? page.slice(0, options.take) : page;
+}
+
+/** One page of a queue: its status filter, then the page itself. */
+function pageOf<T extends { id: string }>(rows: T[], options: PageQuery = {}): T[] {
   const wanted = options.where?.status;
   const filtered =
     wanted === undefined
       ? rows
       : rows.filter((row) => (row as unknown as { status?: string }).status === wanted);
-  const from =
-    options.cursor === undefined ? 0 : filtered.findIndex((row) => row.id === options.cursor!.id);
-  if (from === -1) return [];
-  const page = filtered.slice(from + (options.skip ?? 0));
-  return typeof options.take === 'number' ? page.slice(0, options.take) : page;
+  return slicePage(filtered, options);
 }
 
 /**
@@ -365,21 +380,14 @@ function setup() {
 
   const prisma = {
     user: {
-      findMany: async ({
-        where,
-      }: {
-        where?: {
-          status?: string;
-          OR?: Array<{ mobile?: { contains: string }; email?: { contains: string } }>;
-        };
-      } = {}) => {
+      findMany: async (options: PageQuery = {}) => {
         let rows = users;
-        if (where?.status) {
-          rows = rows.filter((row) => row.status === where.status);
+        if (options.where?.status) {
+          rows = rows.filter((row) => row.status === options.where!.status);
         }
-        if (where?.OR) {
+        if (options.where?.OR) {
           rows = rows.filter((row) =>
-            (where.OR ?? []).some((clause) => {
+            (options.where!.OR ?? []).some((clause) => {
               if (clause.mobile) {
                 return row.mobile.includes(clause.mobile.contains);
               }
@@ -392,7 +400,7 @@ function setup() {
             }),
           );
         }
-        return rows;
+        return slicePage(rows, options);
       },
       findUnique: async ({ where }: { where: { id: string } }) =>
         users.find((u) => u.id === where.id) ?? null,
@@ -463,14 +471,7 @@ function setup() {
         if (where.id === 'profile_1') return { id: 'profile_1', userId: 'user_1' };
         return profiles.find((p) => p.id === where.id) ?? null;
       },
-      findMany: async (
-        options: {
-          take?: number;
-          where?: { status?: string };
-          cursor?: { id: string };
-          skip?: number;
-        } = {},
-      ) => pageOf(profiles, options),
+      findMany: async (options: PageQuery = {}) => pageOf(profiles, options),
       update: jest.fn(
         async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => {
           const row = profiles.find((p) => p.id === where.id)!;
@@ -494,8 +495,7 @@ function setup() {
       })),
     },
     dataRequest: {
-      findMany: async ({ where }: { where?: { status?: string } } = {}) =>
-        where?.status ? dataRequests.filter((r) => r.status === where.status) : dataRequests,
+      findMany: async (options: PageQuery = {}) => pageOf(dataRequests, options),
       findUnique: async ({ where }: { where: { id: string } }) =>
         dataRequests.find((r) => r.id === where.id) ?? null,
       update: jest.fn(
@@ -507,16 +507,7 @@ function setup() {
       ),
     },
     identityVerification: {
-      findMany: jest.fn(
-        async (
-          options: {
-            take?: number;
-            where?: { status?: string };
-            cursor?: { id: string };
-            skip?: number;
-          } = {},
-        ) => pageOf(verifications, options),
-      ),
+      findMany: jest.fn(async (options: PageQuery = {}) => pageOf(verifications, options)),
       findUnique: async ({ where }: { where: { id: string } }) =>
         verifications.find((row) => row.id === where.id) ?? null,
       update: jest.fn(
@@ -528,14 +519,7 @@ function setup() {
       ),
     },
     report: {
-      findMany: async (
-        options: {
-          take?: number;
-          where?: { status?: string };
-          cursor?: { id: string };
-          skip?: number;
-        } = {},
-      ) => pageOf(reports, options),
+      findMany: async (options: PageQuery = {}) => pageOf(reports, options),
       findUnique: async ({ where }: { where: { id: string } }) =>
         reports.find((r) => r.id === where.id) ?? null,
       update: jest.fn(
@@ -547,14 +531,7 @@ function setup() {
       ),
     },
     profilePhoto: {
-      findMany: async (
-        options: {
-          take?: number;
-          where?: { status?: string };
-          cursor?: { id: string };
-          skip?: number;
-        } = {},
-      ) => pageOf(photos, options),
+      findMany: async (options: PageQuery = {}) => pageOf(photos, options),
       findUnique: async ({ where }: { where: { id: string } }) =>
         photos.find((p) => p.id === where.id) ?? null,
       update: jest.fn(
@@ -1405,6 +1382,16 @@ describe('AdminService.grantUnlock', () => {
 });
 
 describe('AdminService.listDataRequests', () => {
+  it('starts at the first page when the cursor names no request', async () => {
+    const { service } = setup();
+
+    // The same stale link on the data-subject queue: the first page, with the
+    // status filter kept, rather than a list that reads as empty.
+    const page = await service.listDataRequests(20, 'dr_gone', 'REQUESTED');
+
+    expect(page.requests.map((request) => request.id)).toEqual(['dr_1']);
+  });
+
   it('lists requests and filters by status', async () => {
     const { service } = setup();
 
@@ -1452,6 +1439,16 @@ describe('AdminService.getUser', () => {
 });
 
 describe('AdminService.listUsers', () => {
+  it('starts at the first page when the cursor names no account', async () => {
+    const { service } = setup();
+
+    // A hand-edited or months-old link: the cursor is not an account, so the
+    // list answers with its first page rather than claiming no member exists.
+    const page = await service.listUsers(20, 'user_gone', 'ACTIVE');
+
+    expect(page.users.map((user) => user.id)).toEqual(['user_1', 'user_2']);
+  });
+
   it('lists every account, newest first', async () => {
     const { service } = setup();
 
