@@ -15,6 +15,11 @@ import { StatusBadge } from './status-badge';
  * `force-dynamic` is deliberate: the queue must reflect a report another
  * administrator resolved a moment ago, and it must never be prerendered at
  * build time - where there is no session, and therefore nothing to show.
+ *
+ * A report about a profile links to that profile in full, because acting on one
+ * is a judgement about the profile: "this member's account is fake" cannot be
+ * answered from a reason code and an account id. A report names the account, and
+ * the members list is searched by mobile number, so this is the way in.
  */
 export const dynamic = 'force-dynamic';
 
@@ -107,7 +112,19 @@ export default async function ReportsPage({
                     <td>
                       <StatusBadge status={report.status} />
                     </td>
-                    <td className="mono">{report.reported_user_id ?? report.reported_profile_id ?? '-'}</td>
+                    <td>
+                      <div className="mono">
+                        {report.reported_user_id ?? report.reported_profile_id ?? '-'}
+                      </div>
+                      {report.reported_user_id !== null ? (
+                        <Link
+                          href={`/users/${report.reported_user_id}/profile`}
+                          className="btn-link"
+                        >
+                          View the full profile
+                        </Link>
+                      ) : null}
+                    </td>
                     <td>{formatDateTime(report.created_at)}</td>
                     <td>
                       <Link href={`/reports/${report.id}`}>Open</Link>

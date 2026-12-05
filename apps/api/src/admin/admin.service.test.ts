@@ -170,7 +170,7 @@ function setup() {
       reviewedAt: null as Date | null,
       rejectionReason: null as string | null,
       reviewedByAdminId: null as string | null,
-      profile: { firstName: 'Ravi' },
+      profile: { firstName: 'Ravi', userId: 'user_2' },
     },
   ];
 
@@ -1693,6 +1693,7 @@ describe('AdminService.listPhotos', () => {
         id: 'photo_1',
         profile_id: 'profile_2',
         profile_name: 'Ravi',
+        profile_user_id: 'user_2',
         status: 'PENDING_REVIEW',
         photo_type: 'SINGLE',
         url: 'https://cdn.test/photos/profile_2/1.jpg?sig=abc',

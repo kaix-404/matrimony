@@ -280,7 +280,10 @@ const PHOTO_SELECT = {
   reviewedAt: true,
   rejectionReason: true,
   reviewedByAdminId: true,
-  profile: { select: { firstName: true } },
+  // The account id travels with the queue so a reviewer can open the profile in
+  // full: the name alone cannot be looked up, since the members list is
+  // searched by mobile number.
+  profile: { select: { firstName: true, userId: true } },
 } as const satisfies Prisma.ProfilePhotoSelect;
 
 interface PhotoRow {
@@ -293,7 +296,7 @@ interface PhotoRow {
   reviewedAt: Date | null;
   rejectionReason: string | null;
   reviewedByAdminId: string | null;
-  profile: { firstName: string | null } | null;
+  profile: { firstName: string | null; userId: string } | null;
 }
 
 /**
@@ -308,6 +311,7 @@ function toPhotoView(row: PhotoRow, url: string): AdminPhotoView {
     id: row.id,
     profile_id: row.profileId,
     profile_name: row.profile ? row.profile.firstName : null,
+    profile_user_id: row.profile ? row.profile.userId : null,
     status: row.status as AdminPhotoView['status'],
     photo_type: row.photoType as AdminPhotoView['photo_type'],
     url,

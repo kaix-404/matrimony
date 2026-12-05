@@ -19,6 +19,11 @@ import { ReviewControls } from './review-controls';
  *
  * The thumbnail is a signed URL that expires in minutes, which is why the page is
  * `force-dynamic`: a cached render would serve links that no longer work.
+ *
+ * Each entry also links to the profile in full, because a decision on "my photo is
+ * missing" usually needs the rest of the profile: the queue knows the account
+ * behind the photo, and the members list is searched by mobile number, which is
+ * not on this card.
  */
 export const dynamic = 'force-dynamic';
 
@@ -121,6 +126,11 @@ export default async function PhotosPage({
                     ) : null}
                     {photo.rejection_reason !== null ? <div>{photo.rejection_reason}</div> : null}
                   </div>
+                  {photo.profile_user_id !== null ? (
+                    <Link href={`/users/${photo.profile_user_id}/profile`} className="btn-link">
+                      View the full profile
+                    </Link>
+                  ) : null}
                   <ReviewControls photoId={photo.id} />
                 </div>
               ))}

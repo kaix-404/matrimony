@@ -1030,6 +1030,13 @@ export declare const AdminPhotoViewSchema: z.ZodObject<{
     id: z.ZodString;
     profile_id: z.ZodString;
     profile_name: z.ZodNullable<z.ZodString>;
+    /**
+     * The account behind the photo, so the queue can open the profile in full
+     * instead of only naming it. Nullable like `profile_name`: a photo whose
+     * profile row has gone still has to be listed. It is the account id and not
+     * a contact detail, which this queue still does not carry.
+     */
+    profile_user_id: z.ZodNullable<z.ZodString>;
     status: z.ZodEnum<["PENDING_REVIEW", "APPROVED", "REJECTED"]>;
     photo_type: z.ZodEnum<["SINGLE", "FAMILY"]>;
     url: z.ZodString;
@@ -1042,6 +1049,7 @@ export declare const AdminPhotoViewSchema: z.ZodObject<{
     id: string;
     profile_id: string;
     profile_name: string | null;
+    profile_user_id: string | null;
     photo_type: "SINGLE" | "FAMILY";
     url: string;
     uploaded_at: string;
@@ -1053,6 +1061,7 @@ export declare const AdminPhotoViewSchema: z.ZodObject<{
     id: string;
     profile_id: string;
     profile_name: string | null;
+    profile_user_id: string | null;
     photo_type: "SINGLE" | "FAMILY";
     url: string;
     uploaded_at: string;
@@ -1066,6 +1075,13 @@ export declare const AdminPhotoListResponseSchema: z.ZodObject<{
         id: z.ZodString;
         profile_id: z.ZodString;
         profile_name: z.ZodNullable<z.ZodString>;
+        /**
+         * The account behind the photo, so the queue can open the profile in full
+         * instead of only naming it. Nullable like `profile_name`: a photo whose
+         * profile row has gone still has to be listed. It is the account id and not
+         * a contact detail, which this queue still does not carry.
+         */
+        profile_user_id: z.ZodNullable<z.ZodString>;
         status: z.ZodEnum<["PENDING_REVIEW", "APPROVED", "REJECTED"]>;
         photo_type: z.ZodEnum<["SINGLE", "FAMILY"]>;
         url: z.ZodString;
@@ -1078,6 +1094,7 @@ export declare const AdminPhotoListResponseSchema: z.ZodObject<{
         id: string;
         profile_id: string;
         profile_name: string | null;
+        profile_user_id: string | null;
         photo_type: "SINGLE" | "FAMILY";
         url: string;
         uploaded_at: string;
@@ -1089,6 +1106,7 @@ export declare const AdminPhotoListResponseSchema: z.ZodObject<{
         id: string;
         profile_id: string;
         profile_name: string | null;
+        profile_user_id: string | null;
         photo_type: "SINGLE" | "FAMILY";
         url: string;
         uploaded_at: string;
@@ -1104,6 +1122,7 @@ export declare const AdminPhotoListResponseSchema: z.ZodObject<{
         id: string;
         profile_id: string;
         profile_name: string | null;
+        profile_user_id: string | null;
         photo_type: "SINGLE" | "FAMILY";
         url: string;
         uploaded_at: string;
@@ -1119,6 +1138,7 @@ export declare const AdminPhotoListResponseSchema: z.ZodObject<{
         id: string;
         profile_id: string;
         profile_name: string | null;
+        profile_user_id: string | null;
         photo_type: "SINGLE" | "FAMILY";
         url: string;
         uploaded_at: string;

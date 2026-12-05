@@ -590,6 +590,13 @@ exports.AdminPhotoViewSchema = zod_1.z
     id: zod_1.z.string().min(1),
     profile_id: zod_1.z.string().min(1),
     profile_name: zod_1.z.string().nullable(),
+    /**
+     * The account behind the photo, so the queue can open the profile in full
+     * instead of only naming it. Nullable like `profile_name`: a photo whose
+     * profile row has gone still has to be listed. It is the account id and not
+     * a contact detail, which this queue still does not carry.
+     */
+    profile_user_id: zod_1.z.string().min(1).nullable(),
     status: zod_1.z.enum(enums_js_1.PHOTO_STATUSES),
     photo_type: zod_1.z.enum(enums_js_1.PHOTO_TYPES),
     url: zod_1.z.string().min(1),
