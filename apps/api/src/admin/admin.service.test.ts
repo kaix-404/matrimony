@@ -558,7 +558,7 @@ function setup() {
           .flatMap((role) => role.permissions.map((grant) => ({ permission: grant.permission }))),
     },
     adminUser: {
-      findMany: async () => admins,
+      findMany: async (options: PageQuery = {}) => pageOf(admins, options),
       findUnique: async ({ where }: { where: { id: string } }) =>
         admins.find((a) => a.id === where.id) ?? null,
       update: jest.fn(
@@ -908,6 +908,16 @@ describe('AdminService.listVerifications', () => {
 });
 
 describe('AdminService.listAdmins', () => {
+  it('starts at the first page when the cursor names no administrator', async () => {
+    const { service } = setup();
+
+    // A hand-edited or months-old link: the cursor is not an administrator,
+    // so the list answers with its first page rather than an empty list.
+    const page = await service.listAdmins(20, 'admin_gone');
+
+    expect(page.admins.map((admin) => admin.id)).toEqual(['admin_actor', 'admin_target']);
+  });
+
   it('maps each administrator to the view, without a password hash', async () => {
     const { service } = setup();
     const { admins, hasMore, nextCursor } = await service.listAdmins();

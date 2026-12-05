@@ -667,9 +667,9 @@ export class AdminService {
    * One page of a list, where a cursor that no longer names a row in it means
    * the first page rather than an empty one.
    *
-   * The four review queues, the member list and the data-subject queue all
-   * carry a cursor in a URL, so all six are served here rather than by a copy
-   * per list that could drift.
+   * The four review queues, the member list, the data-subject queue and the
+   * administrator list all carry a cursor in a URL, so every one of them is
+   * served here rather than by a copy per list that could drift.
    *
    * A cursor comes back from a URL: the dashboard carries it in its profile
    * links, and a bookmark keeps it for months. By the time it is used, the row
@@ -857,13 +857,15 @@ export class AdminService {
 
   async listAdmins(limit = 20, cursor?: string) {
     const take = Math.min(limit, 100);
-    const items = await this.prisma.adminUser.findMany({
-      take: take + 1,
-      cursor: cursor ? { id: cursor } : undefined,
-      skip: cursor ? 1 : 0,
-      orderBy: { createdAt: 'desc' },
-      select: ADMIN_SELECT,
-    });
+    const items = await this.pageFromCursor(cursor, (from) =>
+      this.prisma.adminUser.findMany({
+        take: take + 1,
+        cursor: from ? { id: from } : undefined,
+        skip: from ? 1 : 0,
+        orderBy: { createdAt: 'desc' },
+        select: ADMIN_SELECT,
+      }),
+    );
     const hasMore = items.length > take;
     const rows = hasMore ? items.slice(0, take) : items;
     const admins = rows.map(toAdminView);
