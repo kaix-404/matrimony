@@ -3,6 +3,7 @@ import type { AdminReportView } from '@matrimony/shared';
 import { adminFetch } from '@/lib/api';
 import { describeError } from '@/lib/errors';
 import { formatDateTime } from '@/lib/format';
+import { inDepthProfileHref } from '@/lib/profile-source';
 import { REPORT_ACTION_LABELS, REPORT_STATUS_LABELS, isTerminalReportStatus } from '@/lib/reports';
 import { StatusBadge } from '../status-badge';
 import { ReviewForm } from './review-form';
@@ -60,7 +61,21 @@ export default async function ReportDetailPage({
               <dt>Reported profile</dt>
               <dd className="mono">{report.reported_profile_id ?? '-'}</dd>
               <dt>Reported account</dt>
-              <dd className="mono">{report.reported_user_id ?? '-'}</dd>
+              <dd>
+                <div className="mono">{report.reported_user_id ?? '-'}</div>
+                {/* Acting on "this member is fake" means reading the profile,
+                    and a report about a profile always names its account. The
+                    link says it came from this report, so the way back is the
+                    queue rather than the account. */}
+                {report.reported_user_id !== null ? (
+                  <Link
+                    href={inDepthProfileHref('reports', report.reported_user_id)}
+                    className="btn-link"
+                  >
+                    View the full profile
+                  </Link>
+                ) : null}
+              </dd>
               <dt>Description</dt>
               <dd>{report.description ?? '-'}</dd>
             </dl>

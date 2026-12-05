@@ -5,6 +5,7 @@ import type { AdminPhotoList } from '@/lib/admin-types';
 import { describeError } from '@/lib/errors';
 import { formatDateTime } from '@/lib/format';
 import { PHOTO_STATUS_LABELS } from '@/lib/photos';
+import { inDepthProfileHref } from '@/lib/profile-source';
 import { readParam } from '@/lib/query';
 import { Pager } from '../pager';
 import { ReviewControls } from './review-controls';
@@ -23,7 +24,8 @@ import { ReviewControls } from './review-controls';
  * Each entry also links to the profile in full, because a decision on "my photo is
  * missing" usually needs the rest of the profile: the queue knows the account
  * behind the photo, and the members list is searched by mobile number, which is
- * not on this card.
+ * not on this card. The link names this queue and its filter, so the profile's
+ * own back link returns here rather than to the member.
  */
 export const dynamic = 'force-dynamic';
 
@@ -127,7 +129,10 @@ export default async function PhotosPage({
                     {photo.rejection_reason !== null ? <div>{photo.rejection_reason}</div> : null}
                   </div>
                   {photo.profile_user_id !== null ? (
-                    <Link href={`/users/${photo.profile_user_id}/profile`} className="btn-link">
+                    <Link
+                      href={inDepthProfileHref('photos', photo.profile_user_id, status)}
+                      className="btn-link"
+                    >
                       View the full profile
                     </Link>
                   ) : null}

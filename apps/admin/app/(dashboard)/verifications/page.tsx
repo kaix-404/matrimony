@@ -4,6 +4,7 @@ import { adminFetch } from '@/lib/api';
 import type { AdminVerificationList } from '@/lib/admin-types';
 import { describeError } from '@/lib/errors';
 import { formatDateTime } from '@/lib/format';
+import { inDepthProfileHref } from '@/lib/profile-source';
 import { readParam } from '@/lib/query';
 import { Pager } from '../pager';
 import { VerificationReviewControls } from './review-controls';
@@ -30,6 +31,10 @@ import { VerificationStatusBadge } from './status-badge';
  * `force-dynamic` for the same reason as the moderation queue: a verdict lands
  * by webhook the moment the member finishes in DigiLocker, so a cached page
  * would keep claiming "awaiting member" after it passed.
+ *
+ * The member cell also links to the profile in full: "my check says I uploaded a
+ * blurred document" is answered by the profile, and the link names this queue
+ * and its filter, so that page's back link returns here.
  */
 export const dynamic = 'force-dynamic';
 
@@ -135,6 +140,12 @@ export default async function VerificationsPage({
                       <div className="mono" style={{ color: 'var(--muted)' }}>
                         {check.userId}
                       </div>
+                      <Link
+                        href={inDepthProfileHref('verifications', check.userId, status)}
+                        className="btn-link"
+                      >
+                        View the full profile
+                      </Link>
                       <div style={{ color: 'var(--muted)', fontSize: 12 }}>
                         {check.memberStatus}
                         {check.aadhaarLast4 !== null ? ` · Aadhaar xxxx${check.aadhaarLast4}` : ''}

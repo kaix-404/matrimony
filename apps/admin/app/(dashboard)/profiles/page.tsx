@@ -8,6 +8,7 @@ import {
   PROFILE_STATUS_LABELS,
   type ProfileReviewStatus,
 } from '@/lib/profile-review';
+import { inDepthProfileHref } from '@/lib/profile-source';
 import { readParam } from '@/lib/query';
 import { Pager } from '../pager';
 import { ProfileReviewControls } from './review-controls';
@@ -28,7 +29,8 @@ import { ReasonActionButton } from './reason-action-button';
  * support call that starts with "my star sign is wrong" cannot be answered from
  * it, and the members list is searched by mobile number - which the queue does
  * not show. The entry carries the account id for exactly this, so the queue is
- * where the in-depth page is reached from.
+ * where the in-depth page is reached from - and the link names this queue and
+ * its filter, so the page's back link returns here rather than to the member.
  */
 export const dynamic = 'force-dynamic';
 
@@ -179,7 +181,10 @@ export default async function ProfilesPage({
                       <div>{profile.rejection_reason}</div>
                     ) : null}
                   </div>
-                  <Link href={`/users/${profile.user_id}/profile`} className="btn-link">
+                  <Link
+                    href={inDepthProfileHref('profiles', profile.user_id, status)}
+                    className="btn-link"
+                  >
                     View the full profile
                   </Link>
                   <ProfileReviewControls profileId={profile.id} status={profile.status} />

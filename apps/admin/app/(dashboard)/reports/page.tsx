@@ -5,6 +5,7 @@ import { adminFetch } from '@/lib/api';
 import type { AdminReportList } from '@/lib/admin-types';
 import { describeError } from '@/lib/errors';
 import { formatDateTime } from '@/lib/format';
+import { inDepthProfileHref } from '@/lib/profile-source';
 import { readParam } from '@/lib/query';
 import { Pager } from '../pager';
 import { StatusBadge } from './status-badge';
@@ -19,7 +20,8 @@ import { StatusBadge } from './status-badge';
  * A report about a profile links to that profile in full, because acting on one
  * is a judgement about the profile: "this member's account is fake" cannot be
  * answered from a reason code and an account id. A report names the account, and
- * the members list is searched by mobile number, so this is the way in.
+ * the members list is searched by mobile number, so this is the way in. The link
+ * names this queue and its filter, so the profile's back link returns here.
  */
 export const dynamic = 'force-dynamic';
 
@@ -118,7 +120,7 @@ export default async function ReportsPage({
                       </div>
                       {report.reported_user_id !== null ? (
                         <Link
-                          href={`/users/${report.reported_user_id}/profile`}
+                          href={inDepthProfileHref('reports', report.reported_user_id, status)}
                           className="btn-link"
                         >
                           View the full profile

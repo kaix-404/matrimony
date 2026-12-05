@@ -3,6 +3,8 @@ import type { AdminProfileDetail } from '@matrimony/shared';
 import { adminFetch } from '@/lib/api';
 import { describeError } from '@/lib/errors';
 import { PROFILE_READ_ROWS, displayValue } from '@/lib/profile-fields';
+import { profileBackLink } from '@/lib/profile-source';
+import { readParam } from '@/lib/query';
 import { ProfileEditForm } from './profile-form';
 
 /**
@@ -18,13 +20,28 @@ import { ProfileEditForm } from './profile-form';
  * shows the editable subset. That includes the photos, read-only and signed at
  * read time: without them a correction call about "my best photo is missing"
  * would have to be answered from the photo queue, by status and across members.
+ *
+ * The way back is the screen the page was opened from (`from`, carrying that
+ * screen's own filter in `status`): a reviewer working a queue returns to it
+ * rather than landing on the member's account, which is the other half of what
+ * they were reading. The names are resolved in `lib/profile-source` rather than
+ * used as a path, so a crafted URL cannot turn the link into a redirect
+ * anywhere, and a URL with no `from` returns to the member, as before.
  */
 export const dynamic = 'force-dynamic';
 
 export const metadata = { title: 'Member profile - Networth Matrimony Admin' };
 
-export default async function MemberProfilePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function MemberProfilePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { id } = await params;
+  const search = await searchParams;
+  const back = profileBackLink(readParam(search, 'from'), readParam(search, 'status'), id);
 
   let profile: AdminProfileDetail | null = null;
   let error: string | null = null;
@@ -39,7 +56,7 @@ export default async function MemberProfilePage({ params }: { params: Promise<{ 
   return (
     <>
       <p>
-        <Link href={`/users/${id}`}>&larr; Back to the member</Link>
+        <Link href={back.href}>&larr; Back to {back.label}</Link>
       </p>
 
       <h1>Profile</h1>
