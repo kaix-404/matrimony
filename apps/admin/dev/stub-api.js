@@ -433,20 +433,37 @@ const routes = {
     };
   },
   '/api/v1/master-data/net-worth-categories': categories,
-  '/api/v1/admin/admins': { admins: [self, other], nextCursor: null, hasMore: false },
+  '/api/v1/admin/admins': {
+    admins: [self, other],
+    nextCursor: null,
+    hasMore: false,
+    cursorReset: false,
+  },
   '/api/v1/admin/roles': roles,
-  '/api/v1/admin/reports': { reports: [openReport], nextCursor: null, hasMore: false },
+  '/api/v1/admin/reports': {
+    reports: [openReport],
+    nextCursor: null,
+    hasMore: false,
+    cursorReset: false,
+  },
   '/api/v1/admin/reports/rep_1': openReport,
   '/api/v1/admin/data-requests': {
     requests: [overdue, done],
     nextCursor: 'dr_done',
     hasMore: true,
+    cursorReset: false,
   },
-  '/api/v1/admin/data-requests?status=REJECTED': { requests: [], nextCursor: null, hasMore: false },
+  '/api/v1/admin/data-requests?status=REJECTED': {
+    requests: [],
+    nextCursor: null,
+    hasMore: false,
+    cursorReset: false,
+  },
   '/api/v1/admin/data-requests?cursor=dr_done': {
     requests: [done],
     nextCursor: null,
     hasMore: false,
+    cursorReset: false,
   },
   '/api/v1/admin/data-requests/dr_overdue': overdue,
   '/api/v1/admin/data-requests/dr_done': done,
@@ -462,6 +479,7 @@ const routes = {
     ],
     nextCursor: 'user_abc123',
     hasMore: true,
+    cursorReset: false,
   },
 };
 
@@ -648,13 +666,20 @@ http
               row.mobile.includes(needle) || (row.email ?? '').toLowerCase().includes(needle),
           );
         }
+        // A cursor that names no row is what the API calls a reset: it answers
+        // with the first page and says so, which the console now shows.
+        const cursor = url.searchParams.get('cursor');
+        const index = cursor === null ? -1 : rows.findIndex((row) => row.id === cursor);
+        const cursorReset = cursor !== null && index === -1;
+        const page = cursorReset || cursor === null ? rows : rows.slice(index + 1);
         console.log('GET', req.url, 200);
         res.writeHead(200, { 'content-type': 'application/json' });
         res.end(
           JSON.stringify({
-            users: rows,
-            nextCursor: rows.length > 1 ? rows[0].id : null,
-            hasMore: rows.length > 1,
+            users: page,
+            nextCursor: page.length > 1 ? page[0].id : null,
+            hasMore: page.length > 1,
+            cursorReset,
           }),
         );
         return;
@@ -670,7 +695,12 @@ http
         const rows = queueProfiles
           .filter((row) => row.status === status)
           .sort((a, b) => a.submitted_at.localeCompare(b.submitted_at));
-        const start = cursor ? rows.findIndex((row) => row.id === cursor) + 1 : 0;
+        // A cursor that names no row falls back to the first page, as the API
+        // does, and the response says so rather than passing it off as the page
+        // it asked for.
+        const index = cursor ? rows.findIndex((row) => row.id === cursor) : -1;
+        const cursorReset = cursor !== null && index === -1;
+        const start = index + 1;
         const page = rows.slice(start, start + limit);
         console.log('GET', req.url, 200);
         res.writeHead(200, { 'content-type': 'application/json' });
@@ -679,6 +709,7 @@ http
             profiles: page,
             nextCursor: rows.length > start + limit ? page[page.length - 1].id : null,
             hasMore: rows.length > start + limit,
+            cursorReset,
           }),
         );
         return;
