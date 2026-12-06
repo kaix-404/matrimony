@@ -9,7 +9,7 @@
   "scripts": {
     "build": "tsc --build",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "jest --passWithNoTests --json --outputFile=.jest-results.json",
+    "test": "node ../../scripts/run-tests-with-log.mjs --passWithNoTests --json --outputFile=.jest-results.json",
     "lint": "eslint \"src/**/*.ts\""
   },
   "dependencies": {
