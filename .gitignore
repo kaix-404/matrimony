@@ -72,6 +72,12 @@ packages/*/src/generated/
 # trusting numbers typed into the markdown.
 .jest-results.json
 
+# The console output of each test run, kept by `scripts/run-tests-with-log.mjs`:
+# the last run in `.jest-run.log`, and a failing run copied to
+# `.jest-failure.log` so the next green run cannot erase the failure.
+.jest-run.log
+.jest-failure.log
+
 # Generated from PROJECT_STATUS_TILL_NOW.md by `npm run report:build`; the
 # markdown is the report, these are outputs (the PDF only when a converter exists).
 docs/reports/PROJECT_STATUS_TILL_NOW.html

@@ -31,7 +31,7 @@ Set `STUB_SWEEP_AGE_MINUTES` past 11 to make the stubbed reconciliation sweep ol
 
 It has no auth: every request is treated as the moderator it defines. The queues are in memory, so an approval or a rejection moves rows between tabs exactly as the real service would, and restarting it puts them back.
 
-It mirrors the API only where the console depends on the rules — a rejection needs a reason, a profile is decided once. Anything else it answers optimistically. Treat the pages it shows as evidence that the console renders and posts the right things, not that the API agrees; that is what the API's own tests are for.
+It mirrors the API only where the console depends on the rules — a rejection needs a reason, a profile is decided once. Anything else it answers optimistically. An in-depth profile (`/users/<id>/profile`) is answered for the members its queues hold, and 404s for anyone else; its `photos` are empty because the stub signs no storage URLs, so the page shows its no-photos notice rather than an image that cannot load. Treat the pages it shows as evidence that the console renders and posts the right things, not that the API agrees; that is what the API's own tests are for.
 
 ## Checks
 

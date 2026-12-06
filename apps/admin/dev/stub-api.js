@@ -244,6 +244,89 @@ const queueProfiles = [
   },
 ];
 
+// The queue rows carry no gender and the in-depth page shows one. These are
+// the male members in the queue, so the page does not contradict the name.
+const PROFILE_GENDERS = { user_klm012: 'MALE', user_ghi789: 'MALE' };
+
+/**
+ * A queue row as the in-depth profile page reads it.
+ *
+ * The page reads every field of `AdminProfileDetail`, `photos` included, and
+ * `/admin/users/<id>/profile` used to fall through to the member list, whose
+ * payload has none of them, so opening a row's profile from a queue crashed on
+ * `photos.length`. Built from the row on each request rather than stored, so a
+ * decision taken from the queue shows on the profile page too.
+ *
+ * `photos` is empty for the same reason the queue rows show no photo: the stub
+ * signs no storage URLs, so the page's honest "no photos" notice is the only
+ * thing it can show. `visibility` follows the review state, as the API's does:
+ * a profile nobody has approved is not in discovery.
+ */
+const profileDetail = (row) => ({
+  id: row.id,
+  user_id: row.user_id,
+  status: row.status,
+  visibility: row.status === 'APPROVED' ? 'ACTIVE' : 'HIDDEN',
+  photos: [],
+  first_name: row.name.split(' ')[0],
+  last_name: row.name.split(' ').slice(1).join(' ') || null,
+  gender: PROFILE_GENDERS[row.user_id] ?? 'FEMALE',
+  date_of_birth: `${2026 - row.age}-04-12`,
+  time_of_birth: null,
+  place_of_birth: row.city,
+  height_cm: 165,
+  weight_kg: 58,
+  marital_status: 'NEVER_MARRIED',
+  physical_status: 'NORMAL',
+  religion: 'Hindu',
+  sub_caste: null,
+  community: 'Iyer',
+  mother_tongue: 'Tamil',
+  languages_known: ['Tamil', 'English'],
+  swagotra: null,
+  maternal_gothra: null,
+  rashi: null,
+  nakshatra: null,
+  gan: null,
+  manglik_status: 'NO',
+  education: 'M.Sc',
+  profession: 'Software engineer',
+  employed_in: 'PRIVATE',
+  company: 'Zoho',
+  annual_income: '₹18–24 lakh',
+  work_location: row.city,
+  fathers_occupation: 'Retired teacher',
+  mothers_occupation: 'Homemaker',
+  siblings: 'One younger brother',
+  family_location: row.city,
+  family_description: null,
+  family_value: 'MODERATE',
+  family_type: 'NUCLEAR',
+  family_status: 'UPPER_MIDDLE_CLASS',
+  native_place: row.city,
+  brothers_count: 1,
+  brothers_married_count: 0,
+  sisters_count: 0,
+  sisters_married_count: 0,
+  food_preference: 'VEGETARIAN',
+  smoking: 'NEVER',
+  drinking: 'NEVER',
+  about_me: 'I work in software and spend weekends reading and playing badminton.',
+  hobbies: ['Reading', 'Cooking'],
+  favourite_music: ['Carnatic'],
+  sports: ['Badminton'],
+  favourite_food: ['Dosa', 'Filter coffee'],
+  country: 'IN',
+  state: null,
+  district: null,
+  city: row.city,
+  submitted_at: row.submitted_at,
+  approved_at: row.status === 'APPROVED' ? row.reviewed_at : null,
+  rejected_at: row.status === 'REJECTED' ? row.reviewed_at : null,
+  rejection_reason: row.rejection_reason,
+  updated_at: row.submitted_at,
+});
+
 const categories = [
   {
     key: 'BELOW_1CR',
@@ -649,6 +732,26 @@ http
         }
         res.writeHead(200, { 'content-type': 'application/json' });
         res.end(JSON.stringify(detail));
+        return;
+      }
+
+      // One member's profile, for the in-depth view a queue's row links to. It
+      // has to be answered here: the member-detail route above matches one
+      // segment only, so this path used to reach the list branch below and the
+      // page crashed on a payload that is not a profile.
+      const profileMatch = /^\/api\/v1\/admin\/users\/([^/]+)\/profile$/.exec(detailPath);
+      if (profileMatch) {
+        const row = queueProfiles.find(
+          (profile) => profile.user_id === decodeURIComponent(profileMatch[1]),
+        );
+        console.log('GET', req.url, row ? 200 : 404);
+        if (!row) {
+          res.writeHead(404, { 'content-type': 'application/json' });
+          res.end(JSON.stringify({ message: 'Profile not found', statusCode: 404 }));
+          return;
+        }
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify(profileDetail(row)));
         return;
       }
 
