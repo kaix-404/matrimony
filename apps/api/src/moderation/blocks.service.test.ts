@@ -59,11 +59,23 @@ interface BlockRow {
 }
 
 function viewer(): UserRow {
-  return { id: VIEWER, networthCategory: BAND, deletedAt: null, isAnonymised: false, status: 'ACTIVE' };
+  return {
+    id: VIEWER,
+    networthCategory: BAND,
+    deletedAt: null,
+    isAnonymised: false,
+    status: 'ACTIVE',
+  };
 }
 
 function target(): UserRow {
-  return { id: TARGET, networthCategory: BAND, deletedAt: null, isAnonymised: false, status: 'ACTIVE' };
+  return {
+    id: TARGET,
+    networthCategory: BAND,
+    deletedAt: null,
+    isAnonymised: false,
+    status: 'ACTIVE',
+  };
 }
 
 function photo(overrides: Partial<PhotoRow> = {}): PhotoRow {
@@ -205,9 +217,15 @@ function makeService(
         }
         return { count };
       },
-      findUniqueOrThrow: async ({ where }: { where: { blockerId_blockedId: { blockerId: string; blockedId: string } } }) => {
+      findUniqueOrThrow: async ({
+        where,
+      }: {
+        where: { blockerId_blockedId: { blockerId: string; blockedId: string } };
+      }) => {
         const key = where.blockerId_blockedId;
-        const row = blocks.find((b) => b.blockerId === key.blockerId && b.blockedId === key.blockedId);
+        const row = blocks.find(
+          (b) => b.blockerId === key.blockerId && b.blockedId === key.blockedId,
+        );
         if (!row) throw new Error('record not found');
         return { createdAt: row.createdAt };
       },
@@ -223,7 +241,9 @@ function makeService(
         // Evaluates the clause the service sends rather than a fixed policy, so
         // a dropped condition in `where` shows up as a row that should have been
         // filtered out.
-        const rows = blocks.filter((b) => (where.blockerId ? b.blockerId === where.blockerId : true));
+        const rows = blocks.filter((b) =>
+          where.blockerId ? b.blockerId === where.blockerId : true,
+        );
 
         const visible = rows.filter((b) => {
           const cond = where.blocked;
@@ -246,8 +266,10 @@ function makeService(
         });
 
         const sorted = [...visible];
-        if (orderBy?.createdAt === 'desc') sorted.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
-        if (orderBy?.createdAt === 'asc') sorted.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+        if (orderBy?.createdAt === 'desc')
+          sorted.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+        if (orderBy?.createdAt === 'asc')
+          sorted.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
 
         // The photo clause lives under `select`, not `where`. Reading it from the
         // wrong place silently returns an empty photo list, which makes every
@@ -268,7 +290,8 @@ function makeService(
         const before = blocks.length;
         for (let i = blocks.length - 1; i >= 0; i--) {
           const b = blocks[i];
-          if (b.blockerId === where.blockerId && b.blockedId === where.blockedId) blocks.splice(i, 1);
+          if (b.blockerId === where.blockerId && b.blockedId === where.blockedId)
+            blocks.splice(i, 1);
         }
         return { count: before - blocks.length };
       },
@@ -276,7 +299,8 @@ function makeService(
   };
 
   const storage = {
-    presignDownload: async (key: string) => (opts.signable === false ? null : `https://s3.test/${key}`),
+    presignDownload: async (key: string) =>
+      opts.signable === false ? null : `https://s3.test/${key}`,
   };
 
   return {
@@ -334,7 +358,15 @@ describe('BlocksService', () => {
       // would hand the caller a field they have never been entitled to — blocked
       // is not unlocked. The list exists so the offending key is surfaced by
       // the assertion instead of by jest's message-less `expect`.
-      const forbidden = ['first_name', 'lastName', 'last_name', 'display_name', 'name', 'contact', 'mobile'];
+      const forbidden = [
+        'first_name',
+        'lastName',
+        'last_name',
+        'display_name',
+        'name',
+        'contact',
+        'mobile',
+      ];
       expect([...keys].filter((k) => forbidden.includes(k))).toEqual([]);
     });
 
@@ -431,7 +463,14 @@ describe('BlocksService', () => {
   describe('unblocking', () => {
     it('removes the block', async () => {
       const { service, blocks } = makeService({
-        blocks: [{ blockerId: VIEWER, blockedId: TARGET, isMutual: true, createdAt: new Date('2026-10-06T10:00:00.000Z') }],
+        blocks: [
+          {
+            blockerId: VIEWER,
+            blockedId: TARGET,
+            isMutual: true,
+            createdAt: new Date('2026-10-06T10:00:00.000Z'),
+          },
+        ],
       });
 
       await service.unblock(VIEWER, PROFILE);
@@ -454,10 +493,23 @@ describe('BlocksService', () => {
       expect(blocks).toHaveLength(0);
     });
 
-    it('removes only the caller\'s own block', async () => {
-      const other = { blockerId: 'user_other', blockedId: TARGET, isMutual: true, createdAt: new Date('2026-10-06T10:00:00.000Z') };
+    it("removes only the caller's own block", async () => {
+      const other = {
+        blockerId: 'user_other',
+        blockedId: TARGET,
+        isMutual: true,
+        createdAt: new Date('2026-10-06T10:00:00.000Z'),
+      };
       const { service, blocks } = makeService({
-        blocks: [{ blockerId: VIEWER, blockedId: TARGET, isMutual: true, createdAt: new Date('2026-10-06T10:00:00.000Z') }, other],
+        blocks: [
+          {
+            blockerId: VIEWER,
+            blockedId: TARGET,
+            isMutual: true,
+            createdAt: new Date('2026-10-06T10:00:00.000Z'),
+          },
+          other,
+        ],
       });
 
       await service.unblock(VIEWER, PROFILE);
@@ -475,12 +527,28 @@ describe('BlocksService', () => {
         users: [
           viewer(),
           target(),
-          { id: 'user_two', networthCategory: BAND, deletedAt: null, isAnonymised: false, status: 'ACTIVE' },
+          {
+            id: 'user_two',
+            networthCategory: BAND,
+            deletedAt: null,
+            isAnonymised: false,
+            status: 'ACTIVE',
+          },
         ],
         profiles: [profile(), other],
         blocks: [
-          { blockerId: VIEWER, blockedId: TARGET, isMutual: true, createdAt: at('2026-10-06T10:00:00.000Z') },
-          { blockerId: VIEWER, blockedId: 'user_two', isMutual: true, createdAt: at('2026-10-06T11:00:00.000Z') },
+          {
+            blockerId: VIEWER,
+            blockedId: TARGET,
+            isMutual: true,
+            createdAt: at('2026-10-06T10:00:00.000Z'),
+          },
+          {
+            blockerId: VIEWER,
+            blockedId: 'user_two',
+            isMutual: true,
+            createdAt: at('2026-10-06T11:00:00.000Z'),
+          },
         ],
       });
 
@@ -492,19 +560,39 @@ describe('BlocksService', () => {
 
     it('exposes no name on any entry', async () => {
       const { service } = makeService({
-        blocks: [{ blockerId: VIEWER, blockedId: TARGET, isMutual: true, createdAt: new Date('2026-10-06T10:00:00.000Z') }],
+        blocks: [
+          {
+            blockerId: VIEWER,
+            blockedId: TARGET,
+            isMutual: true,
+            createdAt: new Date('2026-10-06T10:00:00.000Z'),
+          },
+        ],
       });
 
       const keys = allKeys(await service.list(VIEWER));
 
-      const forbidden = ['first_name', 'lastName', 'last_name', 'display_name', 'name', 'contact', 'mobile'];
+      const forbidden = [
+        'first_name',
+        'lastName',
+        'last_name',
+        'display_name',
+        'name',
+        'contact',
+        'mobile',
+      ];
       expect([...keys].filter((k) => forbidden.includes(k))).toEqual([]);
     });
 
     it('serves the photo the caller used to pick the profile out of the feed', async () => {
       const { service } = makeService({
         blocks: [
-          { blockerId: VIEWER, blockedId: TARGET, isMutual: true, createdAt: new Date('2026-10-06T10:00:00.000Z') },
+          {
+            blockerId: VIEWER,
+            blockedId: TARGET,
+            isMutual: true,
+            createdAt: new Date('2026-10-06T10:00:00.000Z'),
+          },
         ],
       });
 
@@ -531,7 +619,12 @@ describe('BlocksService', () => {
           }),
         ],
         blocks: [
-          { blockerId: VIEWER, blockedId: TARGET, isMutual: true, createdAt: new Date('2026-10-06T10:00:00.000Z') },
+          {
+            blockerId: VIEWER,
+            blockedId: TARGET,
+            isMutual: true,
+            createdAt: new Date('2026-10-06T10:00:00.000Z'),
+          },
         ],
       });
 
@@ -543,10 +636,15 @@ describe('BlocksService', () => {
       expect(result.items[0].photo?.photo_id).toBe('photo_ok');
     });
 
-    it('only lists the caller\'s own blocks', async () => {
+    it("only lists the caller's own blocks", async () => {
       const { service } = makeService({
         blocks: [
-          { blockerId: 'user_other', blockedId: TARGET, isMutual: true, createdAt: new Date('2026-10-06T10:00:00.000Z') },
+          {
+            blockerId: 'user_other',
+            blockedId: TARGET,
+            isMutual: true,
+            createdAt: new Date('2026-10-06T10:00:00.000Z'),
+          },
         ],
       });
 
@@ -558,7 +656,14 @@ describe('BlocksService', () => {
     it('hides an owner who has been anonymised', async () => {
       const { service } = makeService({
         users: [viewer(), { ...target(), isAnonymised: true }],
-        blocks: [{ blockerId: VIEWER, blockedId: TARGET, isMutual: true, createdAt: new Date('2026-10-06T10:00:00.000Z') }],
+        blocks: [
+          {
+            blockerId: VIEWER,
+            blockedId: TARGET,
+            isMutual: true,
+            createdAt: new Date('2026-10-06T10:00:00.000Z'),
+          },
+        ],
       });
 
       const result = await service.list(VIEWER);
@@ -571,7 +676,14 @@ describe('BlocksService', () => {
     it('hides an owner whose account was deleted', async () => {
       const { service } = makeService({
         users: [viewer(), { ...target(), deletedAt: new Date('2026-10-02T00:00:00.000Z') }],
-        blocks: [{ blockerId: VIEWER, blockedId: TARGET, isMutual: true, createdAt: new Date('2026-10-06T10:00:00.000Z') }],
+        blocks: [
+          {
+            blockerId: VIEWER,
+            blockedId: TARGET,
+            isMutual: true,
+            createdAt: new Date('2026-10-06T10:00:00.000Z'),
+          },
+        ],
       });
 
       expect((await service.list(VIEWER)).items).toEqual([]);
@@ -580,7 +692,14 @@ describe('BlocksService', () => {
     it('hides an owner marked DELETED', async () => {
       const { service } = makeService({
         users: [viewer(), { ...target(), status: 'DELETED' }],
-        blocks: [{ blockerId: VIEWER, blockedId: TARGET, isMutual: true, createdAt: new Date('2026-10-06T10:00:00.000Z') }],
+        blocks: [
+          {
+            blockerId: VIEWER,
+            blockedId: TARGET,
+            isMutual: true,
+            createdAt: new Date('2026-10-06T10:00:00.000Z'),
+          },
+        ],
       });
 
       expect((await service.list(VIEWER)).items).toEqual([]);
@@ -589,7 +708,14 @@ describe('BlocksService', () => {
     it('hides a soft-deleted profile', async () => {
       const { service } = makeService({
         profiles: [profile({ deletedAt: new Date('2026-10-02T00:00:00.000Z') })],
-        blocks: [{ blockerId: VIEWER, blockedId: TARGET, isMutual: true, createdAt: new Date('2026-10-06T10:00:00.000Z') }],
+        blocks: [
+          {
+            blockerId: VIEWER,
+            blockedId: TARGET,
+            isMutual: true,
+            createdAt: new Date('2026-10-06T10:00:00.000Z'),
+          },
+        ],
       });
 
       expect((await service.list(VIEWER)).items).toEqual([]);
@@ -606,7 +732,14 @@ describe('BlocksService', () => {
     it('still returns the row when the photo cannot be signed', async () => {
       const { service } = makeService({
         signable: false,
-        blocks: [{ blockerId: VIEWER, blockedId: TARGET, isMutual: true, createdAt: new Date('2026-10-06T10:00:00.000Z') }],
+        blocks: [
+          {
+            blockerId: VIEWER,
+            blockedId: TARGET,
+            isMutual: true,
+            createdAt: new Date('2026-10-06T10:00:00.000Z'),
+          },
+        ],
       });
 
       const result = await service.list(VIEWER);

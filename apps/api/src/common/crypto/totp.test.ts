@@ -92,7 +92,11 @@ describe('verifyTotp', () => {
 
 describe('otpauthUri', () => {
   it('builds a scannable URI with the parameters the apps require', () => {
-    const uri = otpauthUri({ issuer: 'Networth Matrimony', account: 'boss@example.com', secret: RFC_SECRET });
+    const uri = otpauthUri({
+      issuer: 'Networth Matrimony',
+      account: 'boss@example.com',
+      secret: RFC_SECRET,
+    });
     expect(uri.startsWith('otpauth://totp/')).toBe(true);
     expect(uri).toContain('secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ');
     expect(uri).toContain('digits=6');

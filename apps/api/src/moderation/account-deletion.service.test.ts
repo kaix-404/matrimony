@@ -121,7 +121,13 @@ function makeService(
       },
     },
     profile: {
-      updateMany: async ({ where, data }: { where: { userId: string }; data: Partial<ProfileRow> }) => {
+      updateMany: async ({
+        where,
+        data,
+      }: {
+        where: { userId: string };
+        data: Partial<ProfileRow>;
+      }) => {
         calls.push({ model: 'profile', op: 'updateMany' });
         let count = 0;
         for (const row of profiles) {

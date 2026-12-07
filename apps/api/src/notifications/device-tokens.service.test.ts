@@ -52,9 +52,7 @@ class FakePrisma {
       where: { token: string; userId: string };
     }): Promise<{ count: number }> => {
       const before = this.rows.length;
-      this.rows = this.rows.filter(
-        (r) => !(r.token === where.token && r.userId === where.userId),
-      );
+      this.rows = this.rows.filter((r) => !(r.token === where.token && r.userId === where.userId));
       return { count: before - this.rows.length };
     },
     findMany: async ({ where }: { where: { userId: string } }): Promise<DeviceRow[]> =>

@@ -134,7 +134,13 @@ function makeService(opts: Partial<Omit<ServiceFixture, 'service'>> = {}): Servi
           requiresDescription: r.requiresDescription,
         };
       },
-      findMany: async ({ where, orderBy }: { where: { isActive: boolean }; orderBy?: { sortOrder?: string } }) => {
+      findMany: async ({
+        where,
+        orderBy,
+      }: {
+        where: { isActive: boolean };
+        orderBy?: { sortOrder?: string };
+      }) => {
         // Reads `where.isActive` rather than assuming it, so the service dropping
         // that filter would leak a retired reason into the app's reason list.
         const rows = reasonsFixture.filter((row) => row.isActive === where.isActive);
@@ -185,7 +191,9 @@ function makeService(opts: Partial<Omit<ServiceFixture, 'service'>> = {}): Servi
         const matches = reports.filter(
           (row) =>
             row.reporterId === where.reporterId &&
-            ('reportedProfileId' in where ? row.reportedProfileId === where.reportedProfileId : false) &&
+            ('reportedProfileId' in where
+              ? row.reportedProfileId === where.reportedProfileId
+              : false) &&
             ('reasonId' in where ? row.reasonId === where.reasonId : false) &&
             ('status' in where ? row.status === where.status : false),
         );
@@ -194,7 +202,11 @@ function makeService(opts: Partial<Omit<ServiceFixture, 'service'>> = {}): Servi
         const [first] = [...matches].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
         return { id: first.id, status: first.status, createdAt: first.createdAt };
       },
-      create: async ({ data }: { data: Omit<ReportRow, 'id' | 'createdAt'> & { createdAt?: Date } }) => {
+      create: async ({
+        data,
+      }: {
+        data: Omit<ReportRow, 'id' | 'createdAt'> & { createdAt?: Date };
+      }) => {
         // The service does not send `status`; the column defaults to OPEN. A fake
         // that left it undefined would report `status: undefined` and make the
         // open-dedupe query below match nothing, so the test would assert against
@@ -211,7 +223,13 @@ function makeService(opts: Partial<Omit<ServiceFixture, 'service'>> = {}): Servi
     },
   };
 
-  return { service: new ReportsService(prisma as never), users, profiles, reasons: reasonsFixture, reports };
+  return {
+    service: new ReportsService(prisma as never),
+    users,
+    profiles,
+    reasons: reasonsFixture,
+    reports,
+  };
 }
 
 describe('ReportsService.reasons', () => {
@@ -236,7 +254,9 @@ describe('ReportsService.reasons', () => {
       description: 'Tell us what happened',
       requires_description: true,
     });
-    expect(result.items.find((r) => r.reason_id === REASON_PLAIN)?.requires_description).toBe(false);
+    expect(result.items.find((r) => r.reason_id === REASON_PLAIN)?.requires_description).toBe(
+      false,
+    );
   });
 });
 
@@ -329,27 +349,27 @@ describe('ReportsService.create', () => {
 
     // 404 rather than 403: a distinction here would confirm that an id from the
     // other band is real, which is the oracle section 12 exists to close.
-    await expect(service.create(REPORTER, { reason_id: REASON_PLAIN, profile_id: PROFILE })).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(
+      service.create(REPORTER, { reason_id: REASON_PLAIN, profile_id: PROFILE }),
+    ).rejects.toBeInstanceOf(NotFoundException);
     expect(reports).toHaveLength(0);
   });
 
   it('answers 404 for a deleted profile', async () => {
     const { service, reports } = makeService({ profiles: [profile({ deletedAt: new Date() })] });
 
-    await expect(service.create(REPORTER, { reason_id: REASON_PLAIN, profile_id: PROFILE })).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(
+      service.create(REPORTER, { reason_id: REASON_PLAIN, profile_id: PROFILE }),
+    ).rejects.toBeInstanceOf(NotFoundException);
     expect(reports).toHaveLength(0);
   });
 
   it('answers 404 for a profile that does not exist', async () => {
     const { service, reports } = makeService({ profiles: [] });
 
-    await expect(service.create(REPORTER, { reason_id: REASON_PLAIN, profile_id: 'nope' })).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(
+      service.create(REPORTER, { reason_id: REASON_PLAIN, profile_id: 'nope' }),
+    ).rejects.toBeInstanceOf(NotFoundException);
     expect(reports).toHaveLength(0);
   });
 
@@ -358,9 +378,9 @@ describe('ReportsService.create', () => {
       profiles: [profile({ userId: REPORTER })],
     });
 
-    await expect(service.create(REPORTER, { reason_id: REASON_PLAIN, profile_id: PROFILE })).rejects.toBeInstanceOf(
-      BadRequestException,
-    );
+    await expect(
+      service.create(REPORTER, { reason_id: REASON_PLAIN, profile_id: PROFILE }),
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(reports).toHaveLength(0);
   });
 
@@ -405,7 +425,11 @@ describe('ReportsService.create', () => {
     const { service, reports } = makeService();
 
     await service.create(REPORTER, { reason_id: REASON_PLAIN, profile_id: PROFILE });
-    await service.create(REPORTER, { reason_id: REASON_NEEDS_TEXT, profile_id: PROFILE, description: 'detail' });
+    await service.create(REPORTER, {
+      reason_id: REASON_NEEDS_TEXT,
+      profile_id: PROFILE,
+      description: 'detail',
+    });
 
     expect(reports).toHaveLength(2);
     expect(reports.map((r) => r.reasonId)).toEqual([REASON_PLAIN, REASON_NEEDS_TEXT]);

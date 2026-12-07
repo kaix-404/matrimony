@@ -171,7 +171,9 @@ export class ShortlistService {
     ]);
 
     const shortlistedAt = new Map(shortlists.map((row) => [row.profileId, row.createdAt] as const));
-    const ids = [...new Set([...unlocks.items.map((item) => item.profile_id), ...shortlistedAt.keys()])];
+    const ids = [
+      ...new Set([...unlocks.items.map((item) => item.profile_id), ...shortlistedAt.keys()]),
+    ];
     if (ids.length === 0) return { items: [] };
 
     const profiles = await this.prisma.profile.findMany({
@@ -203,10 +205,7 @@ export class ShortlistService {
             shortlistedAt: shortlisted,
             // Ordering follows the more recent of the two, so unlocking a
             // profile that was bookmarked last week puts it back at the top.
-            sortAt: Math.max(
-              new Date(unlock.unlocked_at).getTime(),
-              shortlisted?.getTime() ?? 0,
-            ),
+            sortAt: Math.max(new Date(unlock.unlocked_at).getTime(), shortlisted?.getTime() ?? 0),
           });
         }),
     );
@@ -287,8 +286,8 @@ export class ShortlistService {
 function isReadable(profile: ProfileRow | undefined): profile is ProfileRow {
   return Boolean(
     profile &&
-      profile.status === 'APPROVED' &&
-      profile.visibility === 'ACTIVE' &&
-      profile.deletedAt === null,
+    profile.status === 'APPROVED' &&
+    profile.visibility === 'ACTIVE' &&
+    profile.deletedAt === null,
   );
 }

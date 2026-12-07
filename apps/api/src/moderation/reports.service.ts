@@ -44,15 +44,13 @@ export class ReportsService {
     });
 
     return {
-      items: rows.map(
-        (row): ReportReasonContract => ({
-          reason_id: row.id,
-          code: row.code,
-          label: row.label,
-          description: row.description,
-          requires_description: row.requiresDescription,
-        }),
-      ),
+      items: rows.map((row): ReportReasonContract => ({
+        reason_id: row.id,
+        code: row.code,
+        label: row.label,
+        description: row.description,
+        requires_description: row.requiresDescription,
+      })),
     };
   }
 
@@ -141,7 +139,13 @@ export class ReportsService {
     });
 
     if (existing) {
-      return this.summary(existing.id, profile.id, reason.code, existing.status, existing.createdAt);
+      return this.summary(
+        existing.id,
+        profile.id,
+        reason.code,
+        existing.status,
+        existing.createdAt,
+      );
     }
 
     const row = await this.prisma.report.create({

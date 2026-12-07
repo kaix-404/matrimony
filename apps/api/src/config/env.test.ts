@@ -45,7 +45,9 @@ describe('required configuration', () => {
   });
 
   it('rejects a placeholder OTP pepper in production', () => {
-    expect(createEnvSchema(true).safeParse({ ...VALID, OTP_HASH_SECRET: 'changeme' }).success).toBe(false);
+    expect(createEnvSchema(true).safeParse({ ...VALID, OTP_HASH_SECRET: 'changeme' }).success).toBe(
+      false,
+    );
   });
 
   it('reports every offending key at once, not just the first', () => {
@@ -86,7 +88,10 @@ describe('production secret policy (section 41)', () => {
 
 describe('typed coercion', () => {
   it('parses a CORS origin list', () => {
-    const env = loadEnv({ ...VALID, API_CORS_ORIGINS: 'http://localhost:3000, http://admin.test ' });
+    const env = loadEnv({
+      ...VALID,
+      API_CORS_ORIGINS: 'http://localhost:3000, http://admin.test ',
+    });
     expect(env.API_CORS_ORIGINS).toEqual(['http://localhost:3000', 'http://admin.test']);
   });
 
@@ -97,10 +102,14 @@ describe('typed coercion', () => {
   it('coerces booleanish strings', () => {
     const schema = createEnvSchema(false);
     for (const truthy of ['1', 'true', 'TRUE', 'yes', 'on']) {
-      expect(schema.parse({ ...VALID, S3_FORCE_PATH_STYLE: truthy }).S3_FORCE_PATH_STYLE).toBe(true);
+      expect(schema.parse({ ...VALID, S3_FORCE_PATH_STYLE: truthy }).S3_FORCE_PATH_STYLE).toBe(
+        true,
+      );
     }
     for (const falsy of ['0', 'false', 'no', 'off', '']) {
-      expect(schema.parse({ ...VALID, S3_FORCE_PATH_STYLE: falsy }).S3_FORCE_PATH_STYLE).toBe(false);
+      expect(schema.parse({ ...VALID, S3_FORCE_PATH_STYLE: falsy }).S3_FORCE_PATH_STYLE).toBe(
+        false,
+      );
     }
   });
 
@@ -165,9 +174,9 @@ describe('supplier decisions of 2026-10-01', () => {
   it('rejects an unknown Cashfree environment', () => {
     const schema = createEnvSchema(false);
     expect(schema.safeParse({ ...VALID, CASHFREE_ENVIRONMENT: 'live' }).success).toBe(false);
-    expect(schema.parse({ ...VALID, CASHFREE_ENVIRONMENT: 'production' }).CASHFREE_ENVIRONMENT).toBe(
-      'production',
-    );
+    expect(
+      schema.parse({ ...VALID, CASHFREE_ENVIRONMENT: 'production' }).CASHFREE_ENVIRONMENT,
+    ).toBe('production');
   });
 
   it('keeps verification credentials optional until the client supplies them', () => {

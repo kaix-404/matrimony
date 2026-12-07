@@ -1,5 +1,10 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import type { BlockedListResponse, BlockedProfile, BlockResult, PreviewPhoto } from '@matrimony/shared';
+import type {
+  BlockedListResponse,
+  BlockedProfile,
+  BlockResult,
+  PreviewPhoto,
+} from '@matrimony/shared';
 import { PrismaClient, PhotoStatus, UserStatus } from '../prisma/prisma-client';
 import { StorageService } from '../storage/s3.service';
 import { isLiveProfile } from './profile-visibility';
@@ -185,11 +190,7 @@ export class BlocksService {
         // deleted underneath an existing block.
         .filter((row) => row.blocked.profile !== null)
         .map((row) =>
-          this.entry(
-            row.blocked.profile!.id,
-            row.createdAt,
-            row.blocked.profile!.photos[0],
-          ),
+          this.entry(row.blocked.profile!.id, row.createdAt, row.blocked.profile!.photos[0]),
         ),
     );
 

@@ -298,11 +298,7 @@ describe('meetsCompulsoryFilters', () => {
     // Born 1992, so 34 at the fixed clock: outside the window the candidate set.
     expect(meetsCompulsoryFilters(saved, viewer(), NOW)).toBe(false);
     expect(
-      meetsCompulsoryFilters(
-        saved,
-        viewer({ dateOfBirth: new Date('2001-06-01T00:00:00Z') }),
-        NOW,
-      ),
+      meetsCompulsoryFilters(saved, viewer({ dateOfBirth: new Date('2001-06-01T00:00:00Z') }), NOW),
     ).toBe(true);
   });
 

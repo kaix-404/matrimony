@@ -456,7 +456,7 @@ export class AdminController {
   async restoreProfile(
     @Param('id') id: string,
     // Lifting a suspension takes the same reason payload as imposing one.
-  @Body(new ZodValidationPipe(AdminSuspendProfileSchema)) body: AdminSuspendProfileInput,
+    @Body(new ZodValidationPipe(AdminSuspendProfileSchema)) body: AdminSuspendProfileInput,
     @AdminUser() principal: AdminPrincipal,
   ): Promise<AdminProfileView> {
     return this.adminService.restoreProfile(id, body.reason, principal.id);

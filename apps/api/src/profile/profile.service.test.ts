@@ -155,9 +155,7 @@ class FakePrisma {
   profileInterests: { profileId: string; interestKey: string }[] = [];
 
   interest = {
-    findMany: async (
-      { where }: { where?: { key?: { in: string[] }; isActive?: boolean } } = {},
-    ) =>
+    findMany: async ({ where }: { where?: { key?: { in: string[] }; isActive?: boolean } } = {}) =>
       this.interestRows
         .filter((r) => (where?.isActive === undefined ? true : r.isActive === where.isActive))
         .filter((r) => (where?.key?.in ? where.key.in.includes(r.key) : true))
@@ -299,27 +297,27 @@ describe('ProfileService', () => {
     });
 
     it('sends an approved profile back to draft, because the edit is unreviewed', async () => {
-    prisma.profileRow!['status'] = 'APPROVED';
+      prisma.profileRow!['status'] = 'APPROVED';
 
-    const result = await service.update('u1', { company: 'Wipro' });
+      const result = await service.update('u1', { company: 'Wipro' });
 
-    expect(result.status).toBe('DRAFT');
-  });
+      expect(result.status).toBe('DRAFT');
+    });
 
-  it('does not let an edit lift a suspension', async () => {
-    prisma.profileRow!['status'] = 'SUSPENDED';
-    prisma.profileRow!['suspensionReason'] = 'Impersonation';
+    it('does not let an edit lift a suspension', async () => {
+      prisma.profileRow!['status'] = 'SUSPENDED';
+      prisma.profileRow!['suspensionReason'] = 'Impersonation';
 
-    const result = await service.update('u1', { company: 'Wipro' });
+      const result = await service.update('u1', { company: 'Wipro' });
 
-    // Saving a form must not be a way out of a moderation decision.
-    expect(result.status).toBe('SUSPENDED');
-    expect(prisma.lastUpdateData).not.toHaveProperty('status');
-    // A suspended member may still correct their details; only the status stays.
-    expect(prisma.profileRow!['company']).toBe('Wipro');
-  });
+      // Saving a form must not be a way out of a moderation decision.
+      expect(result.status).toBe('SUSPENDED');
+      expect(prisma.lastUpdateData).not.toHaveProperty('status');
+      // A suspended member may still correct their details; only the status stays.
+      expect(prisma.profileRow!['company']).toBe('Wipro');
+    });
 
-  it('clears a field only when null is sent explicitly', async () => {
+    it('clears a field only when null is sent explicitly', async () => {
       await service.update('u1', { company: null });
       expect(prisma.profileRow!['company']).toBeNull();
       expect(prisma.profileRow!['city']).toBe('Pune');
@@ -451,52 +449,52 @@ describe('ProfileService', () => {
     });
   });
 
-describe('ProfileService.submitForReview', () => {
-  beforeEach(async () => {
-    await service.create('u1', base);
+  describe('ProfileService.submitForReview', () => {
+    beforeEach(async () => {
+      await service.create('u1', base);
+    });
+
+    it('moves a draft into the review queue', async () => {
+      const result = await service.submitForReview('u1');
+
+      expect(result.status).toBe('PENDING_REVIEW');
+      expect(prisma.profileRow!['status']).toBe('PENDING_REVIEW');
+    });
+
+    it('clears the reason a profile was refused last time', async () => {
+      prisma.profileRow!['status'] = 'REJECTED';
+      prisma.profileRow!['rejectionReason'] = 'Photo does not show your face';
+
+      const result = await service.submitForReview('u1');
+
+      expect(result.status).toBe('PENDING_REVIEW');
+      expect(result.rejection_reason).toBeNull();
+      expect(prisma.profileRow!['rejectionReason']).toBeNull();
+    });
+
+    it('does not submit a profile that is already waiting', async () => {
+      prisma.profileRow!['status'] = 'PENDING_REVIEW';
+
+      const result = await service.submitForReview('u1');
+
+      expect(result.status).toBe('PENDING_REVIEW');
+      // Pressing the button twice must not look like a second submission.
+      expect(prisma.lastUpdateData).toBeNull();
+    });
+
+    it('refuses to resubmit a suspended profile', async () => {
+      prisma.profileRow!['status'] = 'SUSPENDED';
+
+      await expect(service.submitForReview('u1')).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.profileRow!['status']).toBe('SUSPENDED');
+    });
+
+    it('rejects a caller with no profile', async () => {
+      prisma.profileRow = null;
+
+      await expect(service.submitForReview('u1')).rejects.toBeInstanceOf(NotFoundException);
+    });
   });
-
-  it('moves a draft into the review queue', async () => {
-    const result = await service.submitForReview('u1');
-
-    expect(result.status).toBe('PENDING_REVIEW');
-    expect(prisma.profileRow!['status']).toBe('PENDING_REVIEW');
-  });
-
-  it('clears the reason a profile was refused last time', async () => {
-    prisma.profileRow!['status'] = 'REJECTED';
-    prisma.profileRow!['rejectionReason'] = 'Photo does not show your face';
-
-    const result = await service.submitForReview('u1');
-
-    expect(result.status).toBe('PENDING_REVIEW');
-    expect(result.rejection_reason).toBeNull();
-    expect(prisma.profileRow!['rejectionReason']).toBeNull();
-  });
-
-  it('does not submit a profile that is already waiting', async () => {
-    prisma.profileRow!['status'] = 'PENDING_REVIEW';
-
-    const result = await service.submitForReview('u1');
-
-    expect(result.status).toBe('PENDING_REVIEW');
-    // Pressing the button twice must not look like a second submission.
-    expect(prisma.lastUpdateData).toBeNull();
-  });
-
-  it('refuses to resubmit a suspended profile', async () => {
-    prisma.profileRow!['status'] = 'SUSPENDED';
-
-    await expect(service.submitForReview('u1')).rejects.toBeInstanceOf(ForbiddenException);
-    expect(prisma.profileRow!['status']).toBe('SUSPENDED');
-  });
-
-  it('rejects a caller with no profile', async () => {
-    prisma.profileRow = null;
-
-    await expect(service.submitForReview('u1')).rejects.toBeInstanceOf(NotFoundException);
-  });
-});
 });
 
 describe('PhotoService', () => {

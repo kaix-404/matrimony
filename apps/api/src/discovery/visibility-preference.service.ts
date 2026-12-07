@@ -88,8 +88,7 @@ export class VisibilityPreferenceService {
     input: Partial<NetWorthVisibilityPreference>,
   ): Promise<NetWorthVisibilityPreferenceState> {
     const discover = input.discover === undefined ? undefined : this.normalise(input.discover);
-    const visibleTo =
-      input.visible_to === undefined ? undefined : this.normalise(input.visible_to);
+    const visibleTo = input.visible_to === undefined ? undefined : this.normalise(input.visible_to);
 
     // The contract cannot enumerate bands, so an unknown key would otherwise
     // reach the database and surface as a raw constraint violation. Both
@@ -171,7 +170,12 @@ export class VisibilityPreferenceService {
   private async loadPair(
     viewerId: string,
     targetId: string,
-  ): Promise<{ viewerBand: string; targetBand: string; viewerAllowed: string[]; targetAllowed: string[] }> {
+  ): Promise<{
+    viewerBand: string;
+    targetBand: string;
+    viewerAllowed: string[];
+    targetAllowed: string[];
+  }> {
     const select = {
       networthCategory: true,
       partnerPreference: {

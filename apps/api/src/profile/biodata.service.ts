@@ -171,7 +171,8 @@ export class BiodataService {
   /** Turns the stored bytes into text: PDF via the extractor, text as-is. */
   private toText(bytes: Buffer, objectKey: string, warnings: string[]): string {
     const isPdf =
-      bytes.subarray(0, 5).toString('latin1') === '%PDF-' || objectKey.toLowerCase().endsWith('.pdf');
+      bytes.subarray(0, 5).toString('latin1') === '%PDF-' ||
+      objectKey.toLowerCase().endsWith('.pdf');
 
     if (!isPdf) {
       // `text/plain` — already text. Decode as UTF-8, tolerating a BOM.

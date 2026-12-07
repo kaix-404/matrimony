@@ -1,9 +1,6 @@
 import { Test } from '@nestjs/testing';
 import { PrismaClient } from '../prisma/prisma-client';
-import {
-  UnknownCategoryError,
-  VisibilityPreferenceService,
-} from './visibility-preference.service';
+import { UnknownCategoryError, VisibilityPreferenceService } from './visibility-preference.service';
 
 type Row = Record<string, unknown>;
 
@@ -94,7 +91,11 @@ class FakePrisma {
   $transaction = async (fn: (tx: FakePrisma) => Promise<unknown>) => fn(this);
 
   /** Seeds a user with an optional saved preference state. */
-  addUser(id: string, networthCategory: string, prefs?: { discover?: string[]; visibleTo?: string[] }) {
+  addUser(
+    id: string,
+    networthCategory: string,
+    prefs?: { discover?: string[]; visibleTo?: string[] },
+  ) {
     this.users.set(id, {
       id,
       networthCategory,

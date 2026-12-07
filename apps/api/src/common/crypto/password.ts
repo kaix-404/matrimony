@@ -58,7 +58,14 @@ export function verifyPassword(plain: string, stored: string | null | undefined)
   const n = Number(parts[1]);
   const r = Number(parts[2]);
   const p = Number(parts[3]);
-  if (!Number.isInteger(n) || !Number.isInteger(r) || !Number.isInteger(p) || n <= 0 || r <= 0 || p <= 0) {
+  if (
+    !Number.isInteger(n) ||
+    !Number.isInteger(r) ||
+    !Number.isInteger(p) ||
+    n <= 0 ||
+    r <= 0 ||
+    p <= 0
+  ) {
     return false;
   }
 

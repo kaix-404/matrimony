@@ -131,7 +131,9 @@ describe('FcmPushGateway.send', () => {
     const fetchMock = jest
       .spyOn(global, 'fetch')
       .mockResolvedValueOnce(response(200, { access_token: 't', expires_in: 3600 }))
-      .mockResolvedValueOnce(response(404, { error: { message: 'Requested entity was not found.' } }));
+      .mockResolvedValueOnce(
+        response(404, { error: { message: 'Requested entity was not found.' } }),
+      );
     global.fetch = fetchMock as unknown as typeof fetch;
 
     const result = await gateway().send(message);

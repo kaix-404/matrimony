@@ -21,7 +21,10 @@ function setup() {
 describe('AdminTokenService', () => {
   it('round-trips an admin token and exposes the roles', async () => {
     const { service } = setup();
-    const token = await service.issueAccessToken({ id: 'admin_1', roles: ['ADMIN', 'FINANCE_ADMIN'] });
+    const token = await service.issueAccessToken({
+      id: 'admin_1',
+      roles: ['ADMIN', 'FINANCE_ADMIN'],
+    });
     const claims = await service.verifyAccessToken(token);
 
     expect(claims).not.toBeNull();
@@ -32,7 +35,12 @@ describe('AdminTokenService', () => {
 
   it('rejects a member-style token even though it verifies against the same secret', async () => {
     const { jwt, service } = setup();
-    const memberToken = await jwt.signAsync({ sub: 'user_1', typ: 'access', status: 'ACTIVE', cat: 'LOW' });
+    const memberToken = await jwt.signAsync({
+      sub: 'user_1',
+      typ: 'access',
+      status: 'ACTIVE',
+      cat: 'LOW',
+    });
 
     await expect(service.verifyAccessToken(memberToken)).resolves.toBeNull();
   });
@@ -40,7 +48,11 @@ describe('AdminTokenService', () => {
   it('rejects a token signed with a different secret', async () => {
     const { service } = setup();
     const other = new JwtService({ secret: 'a-completely-different-secret' });
-    const foreign = await other.signAsync({ sub: 'admin_1', typ: 'admin_access', roles: ['ADMIN'] });
+    const foreign = await other.signAsync({
+      sub: 'admin_1',
+      typ: 'admin_access',
+      roles: ['ADMIN'],
+    });
 
     await expect(service.verifyAccessToken(foreign)).resolves.toBeNull();
   });

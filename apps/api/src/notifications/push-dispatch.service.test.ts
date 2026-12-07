@@ -116,12 +116,7 @@ function makeService(
     markFailed: jest.fn().mockResolvedValue(undefined),
     markSuppressed: jest.fn().mockResolvedValue(undefined),
   };
-  const service = new PushDispatchService(
-    prisma as never,
-    gateway,
-    notifications as never,
-    clock,
-  );
+  const service = new PushDispatchService(prisma as never, gateway, notifications as never, clock);
   return { service, notifications };
 }
 
@@ -165,7 +160,10 @@ describe('PushDispatchService', () => {
 
     expect(await service.dispatch()).toBe(0);
     expect(prisma.devices).toHaveLength(0);
-    expect(notifications.markFailed).toHaveBeenCalledWith('n1', 'all device tokens are unregistered');
+    expect(notifications.markFailed).toHaveBeenCalledWith(
+      'n1',
+      'all device tokens are unregistered',
+    );
   });
 
   it('sends to the surviving device when another is dead', async () => {

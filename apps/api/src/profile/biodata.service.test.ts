@@ -34,8 +34,7 @@ class FakePrisma {
     }) => {
       const hit = this.masterValues.find(
         (v) =>
-          v.listKey === where.listKey &&
-          v.value.toLowerCase() === where.value.equals.toLowerCase(),
+          v.listKey === where.listKey && v.value.toLowerCase() === where.value.equals.toLowerCase(),
       );
       return hit ? { id: hit.id, value: hit.value } : null;
     },
@@ -137,7 +136,7 @@ describe('BiodataService.uploadBytes', () => {
     ]);
   });
 
-  it("refuses a key outside the caller own prefix", async () => {
+  it('refuses a key outside the caller own prefix', async () => {
     const { service, storage } = await build();
 
     await expect(

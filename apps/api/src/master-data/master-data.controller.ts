@@ -1,6 +1,10 @@
 import { Controller, Get } from '@nestjs/common';
 import { MasterDataService } from './master-data.service';
-import type { MasterListsResponse, NetWorthCategoryOption, PricingSchedule } from '@matrimony/shared';
+import type {
+  MasterListsResponse,
+  NetWorthCategoryOption,
+  PricingSchedule,
+} from '@matrimony/shared';
 
 /**
  * Reference data for pickers in the app.
