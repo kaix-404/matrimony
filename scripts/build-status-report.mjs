@@ -25,7 +25,8 @@
  * report was bumped around it. It follows the code commit rather than the clock
  * on purpose — `npm run verify` and CI both rebuild this report and fail when
  * the rebuild differs, so a date that moved with the calendar would redden a
- * run for no change at all.
+ * run for no change at all. The hash beside the branch name is that same commit,
+ * so the whole header is derived and a bump needs no edit by hand.
  *
  * The rendering — parser, HTML, text and the print path — lives in
  * `scripts/lib/markdown-doc.mjs`, shared with `build-doc-pdf.mjs` so a second
@@ -347,6 +348,15 @@ function syncFacts(markdown, metrics) {
     throw new Error('Could not find the report date in the header line');
   }
   synced = synced.replace(dateLine, `**Report Date:** ${metrics.date} |`);
+
+  // The branch keeps its own name — the report can be cut from a branch that is
+  // not main — but the hash is the described commit, so it cannot disagree with
+  // the Current Commit cell or need fixing by hand after every rebuild.
+  const branchLine = /\*\*Branch:\*\* (\S+) \([0-9a-f]{7,40}\)/;
+  if (!branchLine.test(synced)) {
+    throw new Error('Could not find the branch and commit in the header line');
+  }
+  synced = synced.replace(branchLine, (_, branch) => `**Branch:** ${branch} (${metrics.commit})`);
 
   const sentence = /All gates are green with \d+ automated tests passing\./;
   if (!sentence.test(synced)) {
