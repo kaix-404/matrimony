@@ -1,0 +1,12 @@
+# The repository stores LF and Prettier is configured with `endOfLine: "lf"`, but
+# a Windows Git install usually sets `core.autocrlf=true`, which restores every
+# tracked file to CRLF. That made `npm run format:check` fail on files nobody had
+# touched, purely because `git checkout` had just rewritten them. An `eol`
+# attribute overrides `core.autocrlf`, so the working tree is the same on every
+# machine and CI, and no developer has to change their Git configuration.
+* text=auto eol=lf
+
+# Stored byte for byte: converting these would corrupt them.
+*.png binary
+*.pdf binary
+*.docx binary
