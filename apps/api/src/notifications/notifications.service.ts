@@ -35,6 +35,7 @@ export class NotificationsService {
       where: { id },
       data: {
         status: 'SENT',
+        // eslint-disable-next-line no-restricted-syntax -- record-only `sentAt`, not a boundary
         sentAt: new Date(),
         providerMessageId: providerMessageId ?? null,
         attempts: { increment: 1 },

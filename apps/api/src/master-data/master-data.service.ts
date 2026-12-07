@@ -138,6 +138,7 @@ export class MasterDataService {
         label: band.label,
         unlock_price: prices.get(band.key) ?? null,
       })),
+      // eslint-disable-next-line no-restricted-syntax -- stamp echoed to the client as a cache hint; nothing compares it to a boundary
       generated_at: new Date().toISOString(),
     };
   }

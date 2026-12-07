@@ -240,6 +240,7 @@ export class Msg91SmsGateway extends SmsGateway {
   }
 
   private async currentBalance(): Promise<number | null> {
+    // eslint-disable-next-line no-restricted-syntax -- in-memory balance cache age; elapsed, not a boundary
     const now = Date.now();
     if (this.balanceReading && now - this.balanceReading.at < this.balanceCacheMs) {
       return this.balanceReading.value;

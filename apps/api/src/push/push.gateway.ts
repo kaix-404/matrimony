@@ -177,6 +177,7 @@ export class FcmPushGateway extends PushGateway {
   }
 
   private async accessToken(): Promise<string> {
+    // eslint-disable-next-line no-restricted-syntax -- in-process token cache TTL; elapsed, not a calendar boundary
     if (this.cached && this.cached.expiresAtMs - 60_000 > Date.now()) {
       return this.cached.value;
     }
@@ -213,6 +214,7 @@ export class FcmPushGateway extends PushGateway {
     }
 
     const ttlMs = (parsed.expires_in ?? 3600) * 1000;
+    // eslint-disable-next-line no-restricted-syntax -- in-process token cache TTL; elapsed, not a calendar boundary
     this.cached = { value: parsed.access_token, expiresAtMs: Date.now() + ttlMs };
     return parsed.access_token;
   }
@@ -220,6 +222,7 @@ export class FcmPushGateway extends PushGateway {
   /** A self-signed RS256 JWT the token endpoint will accept for the scope. */
   private signAssertion(): string {
     const account = this.account as ServiceAccount;
+    // eslint-disable-next-line no-restricted-syntax -- vendor-signed JWT `iat`; Google validates it against real time
     const iat = Math.floor(Date.now() / 1000);
     const header = { alg: 'RS256', typ: 'JWT' };
     const claims = {

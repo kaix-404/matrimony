@@ -253,6 +253,7 @@ export class CashfreeVerificationGateway extends VerificationGateway {
     return {
       providerReference: String(reference),
       url: payload.url,
+      // eslint-disable-next-line no-restricted-syntax -- the vendor enforces this link TTL against real time; the stamp must agree with their clock, not ours
       expiresAt: new Date(Date.now() + DIGILOCKER_URL_TTL_MS),
     };
   }
@@ -328,6 +329,7 @@ export class CashfreeVerificationGateway extends VerificationGateway {
     };
     if (this.signatureKey === null) return headers;
 
+    // eslint-disable-next-line no-restricted-syntax -- vendor request signature window, checked against real time on their side
     const timestamp = Math.floor(Date.now() / 1000);
     headers['x-cf-signature'] = publicEncrypt(
       {

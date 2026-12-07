@@ -259,6 +259,7 @@ export class PlayPurchasesClient {
   }
 
   private async accessToken(): Promise<string> {
+    // eslint-disable-next-line no-restricted-syntax -- in-process token cache TTL; elapsed, not a calendar boundary
     if (this.cached && this.cached.expiresAtMs - 60_000 > Date.now()) {
       return this.cached.value;
     }
@@ -287,6 +288,7 @@ export class PlayPurchasesClient {
 
     this.cached = {
       value: parsed.access_token,
+      // eslint-disable-next-line no-restricted-syntax -- in-process token cache TTL; elapsed, not a calendar boundary
       expiresAtMs: Date.now() + (parsed.expires_in ?? 3600) * 1000,
     };
     return parsed.access_token;
@@ -295,6 +297,7 @@ export class PlayPurchasesClient {
   /** A self-signed RS256 JWT the token endpoint accepts for the publishing scope. */
   private signAssertion(): string {
     const account = this.account as ServiceAccount;
+    // eslint-disable-next-line no-restricted-syntax -- vendor-signed JWT `iat`; Google validates it against real time
     const iat = Math.floor(Date.now() / 1000);
     const signingInput = `${b64({ alg: 'RS256', typ: 'JWT' })}.${b64({
       iss: account.client_email,

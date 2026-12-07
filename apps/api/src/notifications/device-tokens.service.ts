@@ -20,7 +20,9 @@ export class DeviceTokensService {
     input: RegisterDeviceTokenRequest,
   ): Promise<DeviceTokenResponse> {
     // One server-side timestamp for the upsert, so "create" and "update" cannot
-    // disagree about when the device was last seen.
+    // disagree about when the device was last seen. Record-only: nothing compares
+    // it to a boundary, so the wall clock is deliberate.
+    // eslint-disable-next-line no-restricted-syntax -- record-only `lastSeenAt`, not a boundary
     const now = new Date();
     const row = await this.prisma.deviceToken.upsert({
       where: { token: input.token },

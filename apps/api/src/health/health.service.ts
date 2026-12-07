@@ -163,7 +163,11 @@ export interface HealthReport {
 
 @Injectable()
 export class HealthService {
-  /** The process start, so uptime is a fact about this instance rather than a call count. */
+  /**
+   * The process start, so uptime is a fact about this instance rather than a call count.
+   * The wall clock is deliberate: uptime is an elapsed interval, not a boundary.
+   */
+  // eslint-disable-next-line no-restricted-syntax -- elapsed interval since boot, not a boundary
   private readonly bootedAt = Date.now();
 
   constructor(
@@ -193,6 +197,7 @@ export class HealthService {
     const database = await this.prisma.isHealthy();
     const clock = this.driftGuard.isHealthy();
     const now = this.clock.now();
+    // eslint-disable-next-line no-restricted-syntax -- elapsed interval since boot, not a boundary
     const uptimeSeconds = Math.floor((Date.now() - this.bootedAt) / 1000);
     const checkedAtMs = this.driftGuard.lastCheckedAtMs();
     // A fresh boot gets the same grace the sweeper does: the first check runs at
