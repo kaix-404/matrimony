@@ -2,7 +2,7 @@
   "name": "matrimony",
   "version": "0.1.0",
   "private": true,
-  "description": "Matrimony platform \u2014 React Native app, NestJS API, Next.js admin dashboard",
+  "description": "Matrimony platform — React Native app, NestJS API, Next.js admin dashboard",
   "license": "UNLICENSED",
   "engines": {
     "node": ">=22.6.0"
@@ -41,25 +41,30 @@
     "dev:down": "docker compose -f infra/docker/docker-compose.yml down",
     "dev:logs": "docker compose -f infra/docker/docker-compose.yml logs -f",
     "setup": "npm install && npm run prisma:generate && npm run prisma:migrate && npm run prisma:seed",
-    "verify": "npm run prisma:validate && npm run prisma:generate && npm run typecheck && npm run lint && npm run format:check && npm run test:scripts && npm run test && npm run docs:check && npm run email-copy:check && npm run token-copy:check && npm run providers:check && npm run test:health-alert && npm run build && npm run report:build -- --last-code"
+    "verify": "npm run prisma:validate && npm run prisma:generate && npm run typecheck && npm run lint && npm run format:check && npm run test:scripts && npm run test && npm run docs:check && npm run email-copy:check && npm run token-copy:check && npm run providers:check && npm run test:health-alert && npm run build && npm run report:build -- --last-code",
+    "prepare": "simple-git-hooks"
+  },
+  "simple-git-hooks": {
+    "pre-commit": "node scripts/format-staged.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
-    "prettier": "^3.4.2",
-    "typescript": "^5.7.2",
     "eslint": "^9.39.5",
-    "test-renderer": "~1.2.0"
+    "prettier": "^3.4.2",
+    "simple-git-hooks": "2.14.0",
+    "test-renderer": "~1.2.0",
+    "typescript": "^5.7.2"
   },
   "dependencies": {
     "@neon/config": "^1.10.0",
-    "@types/react": "19.3.0",
-    "@types/react-dom": "19.3.0",
-    "react": "19.2.3",
-    "react-dom": "19.2.3",
     "@neon/env": "^1.6.8",
     "@nestjs/cli": "^11.0.0",
     "@types/express": "^5.0.0",
-    "@types/jest": "^29.5.12"
+    "@types/jest": "^29.5.12",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "react": "19.2.3",
+    "react-dom": "19.2.3"
   },
   "overrides": {
     "react": "19.2.3",
