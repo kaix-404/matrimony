@@ -9,6 +9,7 @@ import {
   type PaymentReconcileSummary,
   type RecordedReconcileSummary,
 } from '../payments/payments.service';
+import { ClockService } from '../common/clock/clock.service';
 import {
   VerificationService,
   type VerificationReconcileSummary,
@@ -57,6 +58,12 @@ import { RECONCILIATION_SWEEP_INTERVAL_MS } from './reconciliation.schedule';
  * the health report renders: "the sweep died at boot" and "the sweep has failed
  * nine times running" are then facts on `/health/ready`, not something only the
  * log knows.
+ *
+ * The timestamps it publishes come from the injected clock, the same one the
+ * reader passes to `snapshot`. That matters because `stale` is a comparison:
+ * a start and finish read from the wall clock while the verdict is judged at the
+ * injected clock's instant would make the sweep look fresh under any substituted
+ * clock, which is exactly the state a boundary test needs to reproduce.
  */
 @Injectable()
 export class ProviderReconciliationSweeper implements OnApplicationBootstrap, OnModuleDestroy {
@@ -69,6 +76,7 @@ export class ProviderReconciliationSweeper implements OnApplicationBootstrap, On
     private readonly payments: PaymentsService,
     private readonly verifications: VerificationService,
     private readonly status: ReconciliationStatusService,
+    private readonly clock: ClockService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -102,8 +110,11 @@ export class ProviderReconciliationSweeper implements OnApplicationBootstrap, On
       return;
     }
     this.sweeping = true;
-    const startedAtMs = Date.now();
-    this.status.begin(new Date(startedAtMs));
+    // Read once, so the instant published as `startedAt` and the baseline for
+    // the duration are the same fact rather than two clock reads a hair apart.
+    const startedAt = this.clock.now();
+    const startedAtMs = startedAt.getTime();
+    this.status.begin(startedAt);
 
     let payments: PaymentReconcileSummary | null = null;
     let recorded: RecordedReconcileSummary | null = null;
@@ -147,9 +158,10 @@ export class ProviderReconciliationSweeper implements OnApplicationBootstrap, On
       // Released even when a pass throws, or one failure would wedge every later
       // sweep for the life of the process. `finish` also releases the in-flight
       // flag the health report reads.
+      const finishedAt = this.clock.now();
       this.status.finish({
-        finishedAt: new Date().toISOString(),
-        durationMs: Date.now() - startedAtMs,
+        finishedAt: finishedAt.toISOString(),
+        durationMs: finishedAt.getTime() - startedAtMs,
         payments,
         recorded,
         identity,

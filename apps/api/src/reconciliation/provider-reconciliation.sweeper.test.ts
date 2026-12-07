@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common';
+import { ClockService, FrozenClock } from '../common/clock/clock.service';
 import { ProviderReconciliationSweeper } from './provider-reconciliation.sweeper';
 import type {
   PaymentReconcileSummary,
@@ -6,6 +7,7 @@ import type {
   RecordedReconcileSummary,
 } from '../payments/payments.service';
 import { ReconciliationStatusService } from './reconciliation-status.service';
+import { RECONCILIATION_STALE_AFTER_MS } from './reconciliation.schedule';
 import type {
   VerificationReconcileSummary,
   VerificationService,
@@ -40,6 +42,8 @@ function harness(
     identity?: VerificationReconcileSummary;
     /** Held open to stand in for a sweep stuck on a provider that never answers. */
     gate?: Promise<void>;
+    /** The clock the sweep stamps its run with; frozen where a boundary is judged. */
+    clock?: ClockService;
   } = {},
 ) {
   const calls: string[] = [];
@@ -66,14 +70,16 @@ function harness(
     },
   };
 
+  const clock = options.clock ?? new ClockService();
   const status = new ReconciliationStatusService();
   const sweeper = new ProviderReconciliationSweeper(
     payments as unknown as PaymentsService,
     verifications as unknown as VerificationService,
     status,
+    clock,
   );
 
-  return { sweeper, calls, status };
+  return { sweeper, calls, status, clock };
 }
 
 /** The boot sweep is fired without awaiting, so let its promise chain settle. */
@@ -272,6 +278,29 @@ describe('ProviderReconciliationSweeper — published status', () => {
     });
     expect(snapshot.lastRun?.finishedAt).toEqual(expect.any(String));
     expect(snapshot.lastRun?.durationMs).toBeGreaterThanOrEqual(0);
+  });
+
+  it('stamps the run and judges staleness from the same clock', async () => {
+    const clock = new FrozenClock(new Date('2026-11-11T12:00:00.000Z'));
+    const { sweeper, status } = harness({ clock });
+
+    sweeper.onApplicationBootstrap();
+    await settle();
+    sweeper.onModuleDestroy();
+
+    const begun = status.snapshot(clock.now());
+    expect(begun.startedAt).toBe('2026-11-11T12:00:00.000Z');
+    expect(begun.lastRun?.finishedAt).toBe('2026-11-11T12:00:00.000Z');
+    // The duration is the same pair of reads subtracted, so a clock that did not
+    // move during the sweep reports a sweep that took no time.
+    expect(begun.lastRun?.durationMs).toBe(0);
+    expect(begun.stale).toBe(false);
+
+    // One millisecond past the window the health report allows: only a finished
+    // run stamped by this clock can be judged overdue, because a wall-clock stamp
+    // would be months ahead of the instant the reader asks about.
+    clock.advance(RECONCILIATION_STALE_AFTER_MS + 1);
+    expect(status.snapshot(clock.now()).stale).toBe(true);
   });
 
   it('counts consecutive failing sweeps, and clears the streak on a clean one', async () => {
