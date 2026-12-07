@@ -20,6 +20,13 @@
  * figures from those sources before rendering. Running it without a test run
  * fails with an instruction rather than a stale number.
  *
+ * The date in the header is measured the same way, from the commit the report
+ * describes: it used to be typed, and it read "December 5" for weeks while the
+ * report was bumped around it. It follows the code commit rather than the clock
+ * on purpose — `npm run verify` and CI both rebuild this report and fail when
+ * the rebuild differs, so a date that moved with the calendar would redden a
+ * run for no change at all.
+ *
  * The rendering — parser, HTML, text and the print path — lives in
  * `scripts/lib/markdown-doc.mjs`, shared with `build-doc-pdf.mjs` so a second
  * document cannot drift from this one in how it is laid out.
@@ -155,6 +162,43 @@ function resolveCommit(revision) {
 }
 
 /**
+ * The date the header carries: the described commit's own committer date.
+ *
+ * `%cs` gives `YYYY-MM-DD` in the committer's own offset, which needs no locale
+ * or timezone handling to turn into the report's "December 5, 2026" — a date
+ * formatted from the clock would disagree with itself between two people's
+ * machines, and a date formatted from a JS `Date` would drift by a day for a
+ * push made either side of midnight.
+ */
+function reportDate(sha) {
+  const months = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+
+  const short = execFileSync('git', ['show', '--no-patch', '--format=%cs', sha], {
+    cwd: root,
+    encoding: 'utf8',
+  }).trim();
+  const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(short);
+  if (parts === null) {
+    throw new Error(`Git returned \`${short}\` for the date of ${sha}, which is not a date.`);
+  }
+  const [, year, month, day] = parts;
+  return `${months[Number(month) - 1]} ${Number(day)}, ${year}`;
+}
+
+/**
  * Whether a commit changed anything outside `docs/`.
  *
  * Measured against the first parent, because a merge commit lists no paths of
@@ -227,11 +271,14 @@ function measure() {
   const workspaces = WORKSPACES.map(readResults);
   const sum = (key) => workspaces.reduce((total, workspace) => total + workspace[key], 0);
 
+  const commit = currentCommit();
+
   return {
     tests: sum('tests'),
     suites: sum('suites'),
     permissionKeys: permissionKeyCount(),
-    commit: currentCommit(),
+    commit,
+    date: reportDate(commit),
     testsBreakdown: workspaces.map((workspace) => `${workspace.tests} ${workspace.label}`),
     suitesBreakdown: workspaces.map((workspace) => `${workspace.suites} ${workspace.label}`),
     counts: workspaces,
@@ -294,6 +341,12 @@ function syncFacts(markdown, metrics) {
   );
 
   let synced = lines.join(eol);
+
+  const dateLine = /\*\*Report Date:\*\* [^|\r\n]*\|/;
+  if (!dateLine.test(synced)) {
+    throw new Error('Could not find the report date in the header line');
+  }
+  synced = synced.replace(dateLine, `**Report Date:** ${metrics.date} |`);
 
   const sentence = /All gates are green with \d+ automated tests passing\./;
   if (!sentence.test(synced)) {
