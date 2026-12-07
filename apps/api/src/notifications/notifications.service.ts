@@ -76,7 +76,7 @@ export class NotificationsService {
     });
     const hasMore = items.length > take;
     const notifications = hasMore ? items.slice(0, take) : items;
-    const nextCursor = hasMore ? notifications[notifications.length - 1]?.id ?? null : null;
+    const nextCursor = hasMore ? (notifications[notifications.length - 1]?.id ?? null) : null;
     return { notifications, nextCursor, hasMore };
   }
 }

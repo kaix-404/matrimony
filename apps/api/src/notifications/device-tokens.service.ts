@@ -15,10 +15,7 @@ import type { DeviceTokenResponse, RegisterDeviceTokenRequest } from '@matrimony
 export class DeviceTokensService {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async register(
-    userId: string,
-    input: RegisterDeviceTokenRequest,
-  ): Promise<DeviceTokenResponse> {
+  async register(userId: string, input: RegisterDeviceTokenRequest): Promise<DeviceTokenResponse> {
     // One server-side timestamp for the upsert, so "create" and "update" cannot
     // disagree about when the device was last seen. Record-only: nothing compares
     // it to a boundary, so the wall clock is deliberate.
