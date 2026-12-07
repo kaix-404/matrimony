@@ -50,6 +50,8 @@ describe('isFresh', () => {
   });
 
   it('is false for a token that is not an admin token', () => {
-    expect(isFresh(makeToken({ typ: 'access', sub: 'x', exp: 9_999_999, roles: [] }), 60, 0)).toBe(false);
+    expect(isFresh(makeToken({ typ: 'access', sub: 'x', exp: 9_999_999, roles: [] }), 60, 0)).toBe(
+      false,
+    );
   });
 });

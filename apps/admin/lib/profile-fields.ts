@@ -59,7 +59,10 @@ const FAMILY_VALUE_LABELS: Record<string, string> = {
   LIBERAL: 'Liberal',
 };
 
-const FAMILY_TYPE_LABELS: Record<string, string> = { JOINT: 'Joint family', NUCLEAR: 'Nuclear family' };
+const FAMILY_TYPE_LABELS: Record<string, string> = {
+  JOINT: 'Joint family',
+  NUCLEAR: 'Nuclear family',
+};
 
 const FAMILY_STATUS_LABELS: Record<string, string> = {
   MIDDLE_CLASS: 'Middle class',

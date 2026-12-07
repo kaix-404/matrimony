@@ -24,7 +24,9 @@ describe('rolesNotHeld', () => {
   });
 
   it('offers nothing when every role is already held', () => {
-    expect(rolesNotHeld(['SUPER_ADMIN', 'ADMIN', 'MODERATION_ADMIN', 'FINANCE_ADMIN'], CATALOGUE)).toEqual([]);
+    expect(
+      rolesNotHeld(['SUPER_ADMIN', 'ADMIN', 'MODERATION_ADMIN', 'FINANCE_ADMIN'], CATALOGUE),
+    ).toEqual([]);
   });
 
   it('offers the whole catalogue to an administrator with no roles', () => {

@@ -193,8 +193,7 @@ export default function ProfileEditScreen() {
   const nameValid = (form.firstName ?? '').trim().length > 0;
   const changes = buildPatch(form, initial, multi, initialMulti, others);
   const aboutMe = (form.aboutMe ?? '').trim();
-  const aboutMeError =
-    aboutMe.length > 0 && aboutMe.length < 50 ? 'At least 50 characters' : null;
+  const aboutMeError = aboutMe.length > 0 && aboutMe.length < 50 ? 'At least 50 characters' : null;
 
   async function save() {
     if (!token || !changes) return;

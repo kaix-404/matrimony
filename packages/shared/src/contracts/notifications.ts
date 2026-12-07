@@ -18,7 +18,13 @@ export const NotificationChannelSchema = z.enum(NOTIFICATION_CHANNELS);
  * workers cannot both send the same notification. A row left `SENDING` by a
  * crashed worker is requeued once it goes stale.
  */
-export const NotificationStatusSchema = z.enum(['PENDING', 'SENDING', 'SENT', 'FAILED', 'SUPPRESSED']);
+export const NotificationStatusSchema = z.enum([
+  'PENDING',
+  'SENDING',
+  'SENT',
+  'FAILED',
+  'SUPPRESSED',
+]);
 export type NotificationStatus = z.infer<typeof NotificationStatusSchema>;
 
 /** Free-form event key as stored on the row; may be any section-42 string. */

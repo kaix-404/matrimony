@@ -45,7 +45,9 @@ describe('quotePayment — four-band schedule confirmed 2026-09-29', () => {
   });
 
   it('prices rise monotonically across the bands', () => {
-    const totals = NET_WORTH_BANDS.map((b) => Number(quotePayment(DEFAULT_PRICING[b.key].baseAmount, 18).totalAmount));
+    const totals = NET_WORTH_BANDS.map((b) =>
+      Number(quotePayment(DEFAULT_PRICING[b.key].baseAmount, 18).totalAmount),
+    );
     for (let i = 1; i < totals.length; i += 1) {
       expect(totals[i]!).toBeGreaterThan(totals[i - 1]!);
     }
@@ -268,7 +270,9 @@ describe('classifyNetWorth', () => {
   });
 
   it('has contiguous, non-overlapping bounds', () => {
-    const sorted = [...NET_WORTH_BANDS].sort((a, b) => Number((a.minInr ?? -1n) - (b.minInr ?? -1n)));
+    const sorted = [...NET_WORTH_BANDS].sort((a, b) =>
+      Number((a.minInr ?? -1n) - (b.minInr ?? -1n)),
+    );
     expect(sorted[0]!.minInr).toBeNull();
     for (let i = 1; i < sorted.length; i += 1) {
       expect(sorted[i]!.minInr).toBe(sorted[i - 1]!.maxInr);

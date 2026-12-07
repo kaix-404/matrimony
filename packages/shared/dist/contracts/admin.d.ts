@@ -457,16 +457,16 @@ export declare const AdminSessionViewSchema: z.ZodObject<{
     roles: z.ZodArray<z.ZodEnum<["SUPER_ADMIN", "ADMIN", "MODERATION_ADMIN", "FINANCE_ADMIN"]>, "many">;
     permissions: z.ZodArray<z.ZodEnum<["user:read" | "user:suspend" | "user:delete" | "user:change_category" | "user:restore" | "profile:read" | "profile:approve" | "profile:reject" | "profile:suspend" | "profile:update" | "photo:review" | "payment:read" | "payment:refund" | "unlock:read" | "unlock:grant" | "report:review" | "pricing:read" | "pricing:write" | "notification:send" | "audit:read" | "data_request:handle" | "identity_verify:read" | "identity_verify:review" | "master_data:read" | "master_data:write" | "system:read" | "admin:manage", ...("user:read" | "user:suspend" | "user:delete" | "user:change_category" | "user:restore" | "profile:read" | "profile:approve" | "profile:reject" | "profile:suspend" | "profile:update" | "photo:review" | "payment:read" | "payment:refund" | "unlock:read" | "unlock:grant" | "report:review" | "pricing:read" | "pricing:write" | "notification:send" | "audit:read" | "data_request:handle" | "identity_verify:read" | "identity_verify:review" | "master_data:read" | "master_data:write" | "system:read" | "admin:manage")[]]>, "many">;
 }, "strict", z.ZodTypeAny, {
+    name: string;
     email: string;
     id: string;
     roles: ("SUPER_ADMIN" | "ADMIN" | "MODERATION_ADMIN" | "FINANCE_ADMIN")[];
-    name: string;
     permissions: ("user:read" | "user:suspend" | "user:delete" | "user:change_category" | "user:restore" | "profile:read" | "profile:approve" | "profile:reject" | "profile:suspend" | "profile:update" | "photo:review" | "payment:read" | "payment:refund" | "unlock:read" | "unlock:grant" | "report:review" | "pricing:read" | "pricing:write" | "notification:send" | "audit:read" | "data_request:handle" | "identity_verify:read" | "identity_verify:review" | "master_data:read" | "master_data:write" | "system:read" | "admin:manage")[];
 }, {
+    name: string;
     email: string;
     id: string;
     roles: ("SUPER_ADMIN" | "ADMIN" | "MODERATION_ADMIN" | "FINANCE_ADMIN")[];
-    name: string;
     permissions: ("user:read" | "user:suspend" | "user:delete" | "user:change_category" | "user:restore" | "profile:read" | "profile:approve" | "profile:reject" | "profile:suspend" | "profile:update" | "photo:review" | "payment:read" | "payment:refund" | "unlock:read" | "unlock:grant" | "report:review" | "pricing:read" | "pricing:write" | "notification:send" | "audit:read" | "data_request:handle" | "identity_verify:read" | "identity_verify:review" | "master_data:read" | "master_data:write" | "system:read" | "admin:manage")[];
 }>;
 export type AdminSessionView = z.infer<typeof AdminSessionViewSchema>;
@@ -534,13 +534,13 @@ export declare const AdminListUsersQuerySchema: z.ZodObject<{
     q: z.ZodOptional<z.ZodString>;
 }, "strip", z.ZodTypeAny, {
     limit: number;
-    status?: "PENDING_CATEGORY" | "PENDING_VERIFICATION" | "AWAITING_SETUP_FEE" | "ACTIVE" | "SUSPENDED" | "DELETED" | undefined;
+    status?: "SUSPENDED" | "DELETED" | "ACTIVE" | "PENDING_CATEGORY" | "PENDING_VERIFICATION" | "AWAITING_SETUP_FEE" | undefined;
     cursor?: string | undefined;
     q?: string | undefined;
 }, {
-    status?: "PENDING_CATEGORY" | "PENDING_VERIFICATION" | "AWAITING_SETUP_FEE" | "ACTIVE" | "SUSPENDED" | "DELETED" | undefined;
-    limit?: number | undefined;
+    status?: "SUSPENDED" | "DELETED" | "ACTIVE" | "PENDING_CATEGORY" | "PENDING_VERIFICATION" | "AWAITING_SETUP_FEE" | undefined;
     cursor?: string | undefined;
+    limit?: number | undefined;
     q?: string | undefined;
 }>;
 export type AdminListUsersQuery = z.infer<typeof AdminListUsersQuerySchema>;
@@ -559,12 +559,12 @@ export declare const AdminListVerificationsQuerySchema: z.ZodObject<{
     status: z.ZodOptional<z.ZodEnum<["PENDING", "VERIFIED", "FAILED", "EXPIRED"]>>;
 }, "strip", z.ZodTypeAny, {
     limit: number;
-    status?: "PENDING" | "VERIFIED" | "FAILED" | "EXPIRED" | undefined;
+    status?: "PENDING" | "FAILED" | "EXPIRED" | "VERIFIED" | undefined;
     cursor?: string | undefined;
 }, {
-    status?: "PENDING" | "VERIFIED" | "FAILED" | "EXPIRED" | undefined;
-    limit?: number | undefined;
+    status?: "PENDING" | "FAILED" | "EXPIRED" | "VERIFIED" | undefined;
     cursor?: string | undefined;
+    limit?: number | undefined;
 }>;
 export type AdminListVerificationsQuery = z.infer<typeof AdminListVerificationsQuerySchema>;
 /**
@@ -667,28 +667,28 @@ export declare const AdminCreateSchema: z.ZodEffects<z.ZodObject<{
      */
     phone: z.ZodOptional<z.ZodEffects<z.ZodEffects<z.ZodEffects<z.ZodString, string, string>, string, string>, string, string>>;
 }, "strict", z.ZodTypeAny, {
+    name: string;
     email: string;
     password: string;
     roles: ("SUPER_ADMIN" | "ADMIN" | "MODERATION_ADMIN" | "FINANCE_ADMIN")[];
-    name: string;
     phone?: string | undefined;
 }, {
+    name: string;
     email: string;
     password: string;
     roles: ("SUPER_ADMIN" | "ADMIN" | "MODERATION_ADMIN" | "FINANCE_ADMIN")[];
-    name: string;
     phone?: string | undefined;
 }>, {
+    name: string;
     email: string;
     password: string;
     roles: ("SUPER_ADMIN" | "ADMIN" | "MODERATION_ADMIN" | "FINANCE_ADMIN")[];
-    name: string;
     phone?: string | undefined;
 }, {
+    name: string;
     email: string;
     password: string;
     roles: ("SUPER_ADMIN" | "ADMIN" | "MODERATION_ADMIN" | "FINANCE_ADMIN")[];
-    name: string;
     phone?: string | undefined;
 }>;
 export type AdminCreateInput = z.infer<typeof AdminCreateSchema>;
@@ -721,8 +721,8 @@ export declare const AdminListAdminsQuerySchema: z.ZodObject<{
     limit: number;
     cursor?: string | undefined;
 }, {
-    limit?: number | undefined;
     cursor?: string | undefined;
+    limit?: number | undefined;
 }>;
 export type AdminListAdminsQuery = z.infer<typeof AdminListAdminsQuerySchema>;
 /** A role and the permissions it currently grants, as the role screen shows it. */
@@ -874,12 +874,12 @@ export declare const AdminListDataRequestsQuerySchema: z.ZodObject<{
     cursor: z.ZodOptional<z.ZodString>;
 }, "strip", z.ZodTypeAny, {
     limit: number;
-    status?: "REQUESTED" | "IN_PROGRESS" | "COMPLETED" | "REJECTED" | undefined;
+    status?: "REJECTED" | "REQUESTED" | "IN_PROGRESS" | "COMPLETED" | undefined;
     cursor?: string | undefined;
 }, {
-    status?: "REQUESTED" | "IN_PROGRESS" | "COMPLETED" | "REJECTED" | undefined;
-    limit?: number | undefined;
+    status?: "REJECTED" | "REQUESTED" | "IN_PROGRESS" | "COMPLETED" | undefined;
     cursor?: string | undefined;
+    limit?: number | undefined;
 }>;
 export type AdminListDataRequestsQuery = z.infer<typeof AdminListDataRequestsQuerySchema>;
 /**
@@ -894,16 +894,16 @@ export declare const AdminResolveDataRequestSchema: z.ZodEffects<z.ZodObject<{
     status: z.ZodEnum<["COMPLETED", "REJECTED"]>;
     resolutionNotes: z.ZodOptional<z.ZodString>;
 }, "strict", z.ZodTypeAny, {
-    status: "COMPLETED" | "REJECTED";
+    status: "REJECTED" | "COMPLETED";
     resolutionNotes?: string | undefined;
 }, {
-    status: "COMPLETED" | "REJECTED";
+    status: "REJECTED" | "COMPLETED";
     resolutionNotes?: string | undefined;
 }>, {
-    status: "COMPLETED" | "REJECTED";
+    status: "REJECTED" | "COMPLETED";
     resolutionNotes?: string | undefined;
 }, {
-    status: "COMPLETED" | "REJECTED";
+    status: "REJECTED" | "COMPLETED";
     resolutionNotes?: string | undefined;
 }>;
 export type AdminResolveDataRequestInput = z.infer<typeof AdminResolveDataRequestSchema>;
@@ -929,8 +929,8 @@ export declare const AdminListReportsQuerySchema: z.ZodObject<{
     cursor?: string | undefined;
 }, {
     status?: "OPEN" | "IN_REVIEW" | "DISMISSED" | "ACTIONED" | undefined;
-    limit?: number | undefined;
     cursor?: string | undefined;
+    limit?: number | undefined;
 }>;
 export type AdminListReportsQuery = z.infer<typeof AdminListReportsQuerySchema>;
 /**
@@ -1005,13 +1005,13 @@ export declare const AdminListPhotosQuerySchema: z.ZodObject<{
     limit: z.ZodDefault<z.ZodOptional<z.ZodNumber>>;
     cursor: z.ZodOptional<z.ZodString>;
 }, "strip", z.ZodTypeAny, {
-    status: "REJECTED" | "PENDING_REVIEW" | "APPROVED";
+    status: "PENDING_REVIEW" | "APPROVED" | "REJECTED";
     limit: number;
     cursor?: string | undefined;
 }, {
-    status?: "REJECTED" | "PENDING_REVIEW" | "APPROVED" | undefined;
-    limit?: number | undefined;
+    status?: "PENDING_REVIEW" | "APPROVED" | "REJECTED" | undefined;
     cursor?: string | undefined;
+    limit?: number | undefined;
 }>;
 export type AdminListPhotosQuery = z.infer<typeof AdminListPhotosQuerySchema>;
 /**
@@ -1045,28 +1045,28 @@ export declare const AdminPhotoViewSchema: z.ZodObject<{
     rejection_reason: z.ZodNullable<z.ZodString>;
     reviewed_by_admin_id: z.ZodNullable<z.ZodString>;
 }, "strict", z.ZodTypeAny, {
-    status: "REJECTED" | "PENDING_REVIEW" | "APPROVED";
+    status: "PENDING_REVIEW" | "APPROVED" | "REJECTED";
     id: string;
+    url: string;
+    photo_type: "SINGLE" | "FAMILY";
     profile_id: string;
+    rejection_reason: string | null;
     profile_name: string | null;
     profile_user_id: string | null;
-    photo_type: "SINGLE" | "FAMILY";
-    url: string;
     uploaded_at: string;
     reviewed_at: string | null;
-    rejection_reason: string | null;
     reviewed_by_admin_id: string | null;
 }, {
-    status: "REJECTED" | "PENDING_REVIEW" | "APPROVED";
+    status: "PENDING_REVIEW" | "APPROVED" | "REJECTED";
     id: string;
+    url: string;
+    photo_type: "SINGLE" | "FAMILY";
     profile_id: string;
+    rejection_reason: string | null;
     profile_name: string | null;
     profile_user_id: string | null;
-    photo_type: "SINGLE" | "FAMILY";
-    url: string;
     uploaded_at: string;
     reviewed_at: string | null;
-    rejection_reason: string | null;
     reviewed_by_admin_id: string | null;
 }>;
 export type AdminPhotoView = z.infer<typeof AdminPhotoViewSchema>;
@@ -1090,28 +1090,28 @@ export declare const AdminPhotoListResponseSchema: z.ZodObject<{
         rejection_reason: z.ZodNullable<z.ZodString>;
         reviewed_by_admin_id: z.ZodNullable<z.ZodString>;
     }, "strict", z.ZodTypeAny, {
-        status: "REJECTED" | "PENDING_REVIEW" | "APPROVED";
+        status: "PENDING_REVIEW" | "APPROVED" | "REJECTED";
         id: string;
+        url: string;
+        photo_type: "SINGLE" | "FAMILY";
         profile_id: string;
+        rejection_reason: string | null;
         profile_name: string | null;
         profile_user_id: string | null;
-        photo_type: "SINGLE" | "FAMILY";
-        url: string;
         uploaded_at: string;
         reviewed_at: string | null;
-        rejection_reason: string | null;
         reviewed_by_admin_id: string | null;
     }, {
-        status: "REJECTED" | "PENDING_REVIEW" | "APPROVED";
+        status: "PENDING_REVIEW" | "APPROVED" | "REJECTED";
         id: string;
+        url: string;
+        photo_type: "SINGLE" | "FAMILY";
         profile_id: string;
+        rejection_reason: string | null;
         profile_name: string | null;
         profile_user_id: string | null;
-        photo_type: "SINGLE" | "FAMILY";
-        url: string;
         uploaded_at: string;
         reviewed_at: string | null;
-        rejection_reason: string | null;
         reviewed_by_admin_id: string | null;
     }>, "many">;
     nextCursor: z.ZodNullable<z.ZodString>;
@@ -1126,16 +1126,16 @@ export declare const AdminPhotoListResponseSchema: z.ZodObject<{
     cursorReset: z.ZodBoolean;
 }, "strict", z.ZodTypeAny, {
     photos: {
-        status: "REJECTED" | "PENDING_REVIEW" | "APPROVED";
+        status: "PENDING_REVIEW" | "APPROVED" | "REJECTED";
         id: string;
+        url: string;
+        photo_type: "SINGLE" | "FAMILY";
         profile_id: string;
+        rejection_reason: string | null;
         profile_name: string | null;
         profile_user_id: string | null;
-        photo_type: "SINGLE" | "FAMILY";
-        url: string;
         uploaded_at: string;
         reviewed_at: string | null;
-        rejection_reason: string | null;
         reviewed_by_admin_id: string | null;
     }[];
     nextCursor: string | null;
@@ -1143,16 +1143,16 @@ export declare const AdminPhotoListResponseSchema: z.ZodObject<{
     cursorReset: boolean;
 }, {
     photos: {
-        status: "REJECTED" | "PENDING_REVIEW" | "APPROVED";
+        status: "PENDING_REVIEW" | "APPROVED" | "REJECTED";
         id: string;
+        url: string;
+        photo_type: "SINGLE" | "FAMILY";
         profile_id: string;
+        rejection_reason: string | null;
         profile_name: string | null;
         profile_user_id: string | null;
-        photo_type: "SINGLE" | "FAMILY";
-        url: string;
         uploaded_at: string;
         reviewed_at: string | null;
-        rejection_reason: string | null;
         reviewed_by_admin_id: string | null;
     }[];
     nextCursor: string | null;
@@ -1198,14 +1198,14 @@ export declare const AdminListProfilesQuerySchema: z.ZodObject<{
     limit: z.ZodDefault<z.ZodOptional<z.ZodNumber>>;
     cursor: z.ZodOptional<z.ZodString>;
 }, "strip", z.ZodTypeAny, {
-    status: "SUSPENDED" | "REJECTED" | "PENDING_REVIEW" | "APPROVED";
+    status: "PENDING_REVIEW" | "APPROVED" | "REJECTED" | "SUSPENDED";
     limit: number;
     cursor?: string | undefined;
     q?: string | undefined;
 }, {
-    status?: "SUSPENDED" | "REJECTED" | "PENDING_REVIEW" | "APPROVED" | undefined;
-    limit?: number | undefined;
+    status?: "PENDING_REVIEW" | "APPROVED" | "REJECTED" | "SUSPENDED" | undefined;
     cursor?: string | undefined;
+    limit?: number | undefined;
     q?: string | undefined;
 }>;
 export type AdminListProfilesQuery = z.infer<typeof AdminListProfilesQuerySchema>;
@@ -1238,25 +1238,25 @@ export declare const AdminProfileViewSchema: z.ZodObject<{
     reviewed_at: z.ZodNullable<z.ZodString>;
     rejection_reason: z.ZodNullable<z.ZodString>;
 }, "strict", z.ZodTypeAny, {
-    status: "SUSPENDED" | "DELETED" | "REJECTED" | "PENDING_REVIEW" | "APPROVED" | "DRAFT";
-    id: string;
-    name: string;
-    reviewed_at: string | null;
-    rejection_reason: string | null;
-    user_id: string;
     city: string | null;
+    name: string;
+    status: "PENDING_REVIEW" | "DRAFT" | "APPROVED" | "REJECTED" | "SUSPENDED" | "DELETED";
+    id: string;
     age: number | null;
+    rejection_reason: string | null;
+    reviewed_at: string | null;
+    user_id: string;
     photo_url: string | null;
     submitted_at: string;
 }, {
-    status: "SUSPENDED" | "DELETED" | "REJECTED" | "PENDING_REVIEW" | "APPROVED" | "DRAFT";
-    id: string;
-    name: string;
-    reviewed_at: string | null;
-    rejection_reason: string | null;
-    user_id: string;
     city: string | null;
+    name: string;
+    status: "PENDING_REVIEW" | "DRAFT" | "APPROVED" | "REJECTED" | "SUSPENDED" | "DELETED";
+    id: string;
     age: number | null;
+    rejection_reason: string | null;
+    reviewed_at: string | null;
+    user_id: string;
     photo_url: string | null;
     submitted_at: string;
 }>;
@@ -1274,25 +1274,25 @@ export declare const AdminProfileListResponseSchema: z.ZodObject<{
         reviewed_at: z.ZodNullable<z.ZodString>;
         rejection_reason: z.ZodNullable<z.ZodString>;
     }, "strict", z.ZodTypeAny, {
-        status: "SUSPENDED" | "DELETED" | "REJECTED" | "PENDING_REVIEW" | "APPROVED" | "DRAFT";
-        id: string;
-        name: string;
-        reviewed_at: string | null;
-        rejection_reason: string | null;
-        user_id: string;
         city: string | null;
+        name: string;
+        status: "PENDING_REVIEW" | "DRAFT" | "APPROVED" | "REJECTED" | "SUSPENDED" | "DELETED";
+        id: string;
         age: number | null;
+        rejection_reason: string | null;
+        reviewed_at: string | null;
+        user_id: string;
         photo_url: string | null;
         submitted_at: string;
     }, {
-        status: "SUSPENDED" | "DELETED" | "REJECTED" | "PENDING_REVIEW" | "APPROVED" | "DRAFT";
-        id: string;
-        name: string;
-        reviewed_at: string | null;
-        rejection_reason: string | null;
-        user_id: string;
         city: string | null;
+        name: string;
+        status: "PENDING_REVIEW" | "DRAFT" | "APPROVED" | "REJECTED" | "SUSPENDED" | "DELETED";
+        id: string;
         age: number | null;
+        rejection_reason: string | null;
+        reviewed_at: string | null;
+        user_id: string;
         photo_url: string | null;
         submitted_at: string;
     }>, "many">;
@@ -1305,14 +1305,14 @@ export declare const AdminProfileListResponseSchema: z.ZodObject<{
     hasMore: boolean;
     cursorReset: boolean;
     profiles: {
-        status: "SUSPENDED" | "DELETED" | "REJECTED" | "PENDING_REVIEW" | "APPROVED" | "DRAFT";
-        id: string;
-        name: string;
-        reviewed_at: string | null;
-        rejection_reason: string | null;
-        user_id: string;
         city: string | null;
+        name: string;
+        status: "PENDING_REVIEW" | "DRAFT" | "APPROVED" | "REJECTED" | "SUSPENDED" | "DELETED";
+        id: string;
         age: number | null;
+        rejection_reason: string | null;
+        reviewed_at: string | null;
+        user_id: string;
         photo_url: string | null;
         submitted_at: string;
     }[];
@@ -1321,14 +1321,14 @@ export declare const AdminProfileListResponseSchema: z.ZodObject<{
     hasMore: boolean;
     cursorReset: boolean;
     profiles: {
-        status: "SUSPENDED" | "DELETED" | "REJECTED" | "PENDING_REVIEW" | "APPROVED" | "DRAFT";
-        id: string;
-        name: string;
-        reviewed_at: string | null;
-        rejection_reason: string | null;
-        user_id: string;
         city: string | null;
+        name: string;
+        status: "PENDING_REVIEW" | "DRAFT" | "APPROVED" | "REJECTED" | "SUSPENDED" | "DELETED";
+        id: string;
         age: number | null;
+        rejection_reason: string | null;
+        reviewed_at: string | null;
+        user_id: string;
         photo_url: string | null;
         submitted_at: string;
     }[];
@@ -1351,21 +1351,21 @@ export declare const AdminProfilePhotoSchema: z.ZodObject<{
     uploaded_at: z.ZodString;
     rejection_reason: z.ZodNullable<z.ZodString>;
 }, "strict", z.ZodTypeAny, {
-    status: "REJECTED" | "PENDING_REVIEW" | "APPROVED";
+    status: "PENDING_REVIEW" | "APPROVED" | "REJECTED";
     id: string;
-    photo_type: "SINGLE" | "FAMILY";
     url: string;
-    uploaded_at: string;
-    rejection_reason: string | null;
     is_primary: boolean;
+    photo_type: "SINGLE" | "FAMILY";
+    rejection_reason: string | null;
+    uploaded_at: string;
 }, {
-    status: "REJECTED" | "PENDING_REVIEW" | "APPROVED";
+    status: "PENDING_REVIEW" | "APPROVED" | "REJECTED";
     id: string;
-    photo_type: "SINGLE" | "FAMILY";
     url: string;
-    uploaded_at: string;
-    rejection_reason: string | null;
     is_primary: boolean;
+    photo_type: "SINGLE" | "FAMILY";
+    rejection_reason: string | null;
+    uploaded_at: string;
 }>;
 export type AdminProfilePhoto = z.infer<typeof AdminProfilePhotoSchema>;
 /**
@@ -1392,21 +1392,21 @@ export declare const AdminProfileDetailSchema: z.ZodObject<{
         uploaded_at: z.ZodString;
         rejection_reason: z.ZodNullable<z.ZodString>;
     }, "strict", z.ZodTypeAny, {
-        status: "REJECTED" | "PENDING_REVIEW" | "APPROVED";
+        status: "PENDING_REVIEW" | "APPROVED" | "REJECTED";
         id: string;
-        photo_type: "SINGLE" | "FAMILY";
         url: string;
-        uploaded_at: string;
-        rejection_reason: string | null;
         is_primary: boolean;
+        photo_type: "SINGLE" | "FAMILY";
+        rejection_reason: string | null;
+        uploaded_at: string;
     }, {
-        status: "REJECTED" | "PENDING_REVIEW" | "APPROVED";
+        status: "PENDING_REVIEW" | "APPROVED" | "REJECTED";
         id: string;
-        photo_type: "SINGLE" | "FAMILY";
         url: string;
-        uploaded_at: string;
-        rejection_reason: string | null;
         is_primary: boolean;
+        photo_type: "SINGLE" | "FAMILY";
+        rejection_reason: string | null;
+        uploaded_at: string;
     }>, "many">;
     first_name: z.ZodString;
     last_name: z.ZodNullable<z.ZodString>;
@@ -1466,22 +1466,6 @@ export declare const AdminProfileDetailSchema: z.ZodObject<{
     rejection_reason: z.ZodNullable<z.ZodString>;
     updated_at: z.ZodString;
 }, "strict", z.ZodTypeAny, {
-    status: "SUSPENDED" | "DELETED" | "REJECTED" | "PENDING_REVIEW" | "APPROVED" | "DRAFT";
-    id: string;
-    rejection_reason: string | null;
-    photos: {
-        status: "REJECTED" | "PENDING_REVIEW" | "APPROVED";
-        id: string;
-        photo_type: "SINGLE" | "FAMILY";
-        url: string;
-        uploaded_at: string;
-        rejection_reason: string | null;
-        is_primary: boolean;
-    }[];
-    user_id: string;
-    city: string | null;
-    submitted_at: string;
-    visibility: "ACTIVE" | "PAUSED" | "HIDDEN";
     first_name: string;
     last_name: string | null;
     gender: "MALE" | "FEMALE" | "OTHER" | "PREFER_NOT_TO_SAY";
@@ -1489,14 +1473,10 @@ export declare const AdminProfileDetailSchema: z.ZodObject<{
     time_of_birth: string | null;
     place_of_birth: string | null;
     height_cm: number | null;
-    weight_kg: number | null;
     marital_status: string | null;
-    physical_status: string | null;
     religion: string | null;
-    sub_caste: string | null;
     community: string | null;
     mother_tongue: string | null;
-    languages_known: string[];
     swagotra: string | null;
     maternal_gothra: string | null;
     rashi: string | null;
@@ -1505,7 +1485,6 @@ export declare const AdminProfileDetailSchema: z.ZodObject<{
     manglik_status: string | null;
     education: string | null;
     profession: string | null;
-    employed_in: string | null;
     company: string | null;
     annual_income: string | null;
     work_location: string | null;
@@ -1514,6 +1493,34 @@ export declare const AdminProfileDetailSchema: z.ZodObject<{
     siblings: string | null;
     family_location: string | null;
     family_description: string | null;
+    food_preference: string | null;
+    smoking: string | null;
+    drinking: string | null;
+    about_me: string | null;
+    country: string | null;
+    state: string | null;
+    city: string | null;
+    status: "PENDING_REVIEW" | "DRAFT" | "APPROVED" | "REJECTED" | "SUSPENDED" | "DELETED";
+    id: string;
+    photos: {
+        status: "PENDING_REVIEW" | "APPROVED" | "REJECTED";
+        id: string;
+        url: string;
+        is_primary: boolean;
+        photo_type: "SINGLE" | "FAMILY";
+        rejection_reason: string | null;
+        uploaded_at: string;
+    }[];
+    sub_caste: string | null;
+    district: string | null;
+    employed_in: string | null;
+    weight_kg: number | null;
+    physical_status: string | null;
+    languages_known: string[];
+    hobbies: string[];
+    favourite_music: string[];
+    sports: string[];
+    favourite_food: string[];
     family_value: string | null;
     family_type: string | null;
     family_status: string | null;
@@ -1522,37 +1529,14 @@ export declare const AdminProfileDetailSchema: z.ZodObject<{
     brothers_married_count: number | null;
     sisters_count: number | null;
     sisters_married_count: number | null;
-    food_preference: string | null;
-    smoking: string | null;
-    drinking: string | null;
-    about_me: string | null;
-    hobbies: string[];
-    favourite_music: string[];
-    sports: string[];
-    favourite_food: string[];
-    country: string | null;
-    state: string | null;
-    district: string | null;
+    rejection_reason: string | null;
+    visibility: "ACTIVE" | "PAUSED" | "HIDDEN";
+    updated_at: string;
+    user_id: string;
+    submitted_at: string;
     approved_at: string | null;
     rejected_at: string | null;
-    updated_at: string;
 }, {
-    status: "SUSPENDED" | "DELETED" | "REJECTED" | "PENDING_REVIEW" | "APPROVED" | "DRAFT";
-    id: string;
-    rejection_reason: string | null;
-    photos: {
-        status: "REJECTED" | "PENDING_REVIEW" | "APPROVED";
-        id: string;
-        photo_type: "SINGLE" | "FAMILY";
-        url: string;
-        uploaded_at: string;
-        rejection_reason: string | null;
-        is_primary: boolean;
-    }[];
-    user_id: string;
-    city: string | null;
-    submitted_at: string;
-    visibility: "ACTIVE" | "PAUSED" | "HIDDEN";
     first_name: string;
     last_name: string | null;
     gender: "MALE" | "FEMALE" | "OTHER" | "PREFER_NOT_TO_SAY";
@@ -1560,14 +1544,10 @@ export declare const AdminProfileDetailSchema: z.ZodObject<{
     time_of_birth: string | null;
     place_of_birth: string | null;
     height_cm: number | null;
-    weight_kg: number | null;
     marital_status: string | null;
-    physical_status: string | null;
     religion: string | null;
-    sub_caste: string | null;
     community: string | null;
     mother_tongue: string | null;
-    languages_known: string[];
     swagotra: string | null;
     maternal_gothra: string | null;
     rashi: string | null;
@@ -1576,7 +1556,6 @@ export declare const AdminProfileDetailSchema: z.ZodObject<{
     manglik_status: string | null;
     education: string | null;
     profession: string | null;
-    employed_in: string | null;
     company: string | null;
     annual_income: string | null;
     work_location: string | null;
@@ -1585,6 +1564,34 @@ export declare const AdminProfileDetailSchema: z.ZodObject<{
     siblings: string | null;
     family_location: string | null;
     family_description: string | null;
+    food_preference: string | null;
+    smoking: string | null;
+    drinking: string | null;
+    about_me: string | null;
+    country: string | null;
+    state: string | null;
+    city: string | null;
+    status: "PENDING_REVIEW" | "DRAFT" | "APPROVED" | "REJECTED" | "SUSPENDED" | "DELETED";
+    id: string;
+    photos: {
+        status: "PENDING_REVIEW" | "APPROVED" | "REJECTED";
+        id: string;
+        url: string;
+        is_primary: boolean;
+        photo_type: "SINGLE" | "FAMILY";
+        rejection_reason: string | null;
+        uploaded_at: string;
+    }[];
+    sub_caste: string | null;
+    district: string | null;
+    employed_in: string | null;
+    weight_kg: number | null;
+    physical_status: string | null;
+    languages_known: string[];
+    hobbies: string[];
+    favourite_music: string[];
+    sports: string[];
+    favourite_food: string[];
     family_value: string | null;
     family_type: string | null;
     family_status: string | null;
@@ -1593,20 +1600,13 @@ export declare const AdminProfileDetailSchema: z.ZodObject<{
     brothers_married_count: number | null;
     sisters_count: number | null;
     sisters_married_count: number | null;
-    food_preference: string | null;
-    smoking: string | null;
-    drinking: string | null;
-    about_me: string | null;
-    hobbies: string[];
-    favourite_music: string[];
-    sports: string[];
-    favourite_food: string[];
-    country: string | null;
-    state: string | null;
-    district: string | null;
+    rejection_reason: string | null;
+    visibility: "ACTIVE" | "PAUSED" | "HIDDEN";
+    updated_at: string;
+    user_id: string;
+    submitted_at: string;
     approved_at: string | null;
     rejected_at: string | null;
-    updated_at: string;
 }>;
 export type AdminProfileDetail = z.infer<typeof AdminProfileDetailSchema>;
 /**
@@ -1672,25 +1672,19 @@ export declare const AdminProfileUpdateSchema: z.ZodObject<{
     city: z.ZodOptional<z.ZodNullable<z.ZodString>>;
 }, "strict", z.ZodTypeAny, {
     reason: string;
-    city?: string | null | undefined;
     first_name?: string | undefined;
     last_name?: string | null | undefined;
     date_of_birth?: string | undefined;
     height_cm?: number | null | undefined;
-    weight_kg?: number | null | undefined;
     marital_status?: "NEVER_MARRIED" | "DIVORCED" | "WIDOWED" | "AWAITING_DIVORCE" | "ANNULLED" | null | undefined;
-    physical_status?: "NORMAL" | "PHYSICALLY_CHALLENGED" | null | undefined;
     religion?: string | null | undefined;
-    sub_caste?: string | null | undefined;
     mother_tongue?: string | null | undefined;
-    languages_known?: string[] | undefined;
     swagotra?: string | null | undefined;
     maternal_gothra?: string | null | undefined;
     rashi?: string | null | undefined;
     nakshatra?: string | null | undefined;
     gan?: string | null | undefined;
     manglik_status?: "YES" | "NO" | "DONT_KNOW" | null | undefined;
-    employed_in?: "Government" | "Private" | "Business" | "Self-employed" | "Not working" | null | undefined;
     company?: string | null | undefined;
     annual_income?: string | null | undefined;
     work_location?: string | null | undefined;
@@ -1699,6 +1693,23 @@ export declare const AdminProfileUpdateSchema: z.ZodObject<{
     siblings?: string | null | undefined;
     family_location?: string | null | undefined;
     family_description?: string | null | undefined;
+    food_preference?: "Vegetarian" | "Non-vegetarian" | "Eggetarian" | "Vegan" | null | undefined;
+    smoking?: "Non-smoker" | "Light smoker" | "Social smoker" | "Regular smoker" | null | undefined;
+    drinking?: "Non-drinker" | "Light drinker" | "Social drinker" | "Regular drinker" | null | undefined;
+    about_me?: string | null | undefined;
+    country?: string | null | undefined;
+    state?: string | null | undefined;
+    city?: string | null | undefined;
+    sub_caste?: string | null | undefined;
+    district?: string | null | undefined;
+    employed_in?: "Government" | "Private" | "Business" | "Self-employed" | "Not working" | null | undefined;
+    weight_kg?: number | null | undefined;
+    physical_status?: "NORMAL" | "PHYSICALLY_CHALLENGED" | null | undefined;
+    languages_known?: string[] | undefined;
+    hobbies?: string[] | undefined;
+    favourite_music?: string[] | undefined;
+    sports?: string[] | undefined;
+    favourite_food?: string[] | undefined;
     family_value?: "ORTHODOX" | "TRADITIONAL" | "MODERATE" | "LIBERAL" | null | undefined;
     family_type?: "JOINT" | "NUCLEAR" | null | undefined;
     family_status?: "MIDDLE_CLASS" | "UPPER_MIDDLE_CLASS" | "RICH_AFFLUENT" | null | undefined;
@@ -1707,38 +1718,21 @@ export declare const AdminProfileUpdateSchema: z.ZodObject<{
     brothers_married_count?: number | null | undefined;
     sisters_count?: number | null | undefined;
     sisters_married_count?: number | null | undefined;
-    food_preference?: "Vegetarian" | "Non-vegetarian" | "Eggetarian" | "Vegan" | null | undefined;
-    smoking?: "Non-smoker" | "Light smoker" | "Social smoker" | "Regular smoker" | null | undefined;
-    drinking?: "Non-drinker" | "Light drinker" | "Social drinker" | "Regular drinker" | null | undefined;
-    about_me?: string | null | undefined;
-    hobbies?: string[] | undefined;
-    favourite_music?: string[] | undefined;
-    sports?: string[] | undefined;
-    favourite_food?: string[] | undefined;
-    country?: string | null | undefined;
-    state?: string | null | undefined;
-    district?: string | null | undefined;
 }, {
     reason: string;
-    city?: string | null | undefined;
     first_name?: string | undefined;
     last_name?: string | null | undefined;
     date_of_birth?: string | undefined;
     height_cm?: number | null | undefined;
-    weight_kg?: number | null | undefined;
     marital_status?: "NEVER_MARRIED" | "DIVORCED" | "WIDOWED" | "AWAITING_DIVORCE" | "ANNULLED" | null | undefined;
-    physical_status?: "NORMAL" | "PHYSICALLY_CHALLENGED" | null | undefined;
     religion?: string | null | undefined;
-    sub_caste?: string | null | undefined;
     mother_tongue?: string | null | undefined;
-    languages_known?: string[] | undefined;
     swagotra?: string | null | undefined;
     maternal_gothra?: string | null | undefined;
     rashi?: string | null | undefined;
     nakshatra?: string | null | undefined;
     gan?: string | null | undefined;
     manglik_status?: "YES" | "NO" | "DONT_KNOW" | null | undefined;
-    employed_in?: "Government" | "Private" | "Business" | "Self-employed" | "Not working" | null | undefined;
     company?: string | null | undefined;
     annual_income?: string | null | undefined;
     work_location?: string | null | undefined;
@@ -1747,6 +1741,23 @@ export declare const AdminProfileUpdateSchema: z.ZodObject<{
     siblings?: string | null | undefined;
     family_location?: string | null | undefined;
     family_description?: string | null | undefined;
+    food_preference?: "Vegetarian" | "Non-vegetarian" | "Eggetarian" | "Vegan" | null | undefined;
+    smoking?: "Non-smoker" | "Light smoker" | "Social smoker" | "Regular smoker" | null | undefined;
+    drinking?: "Non-drinker" | "Light drinker" | "Social drinker" | "Regular drinker" | null | undefined;
+    about_me?: string | null | undefined;
+    country?: string | null | undefined;
+    state?: string | null | undefined;
+    city?: string | null | undefined;
+    sub_caste?: string | null | undefined;
+    district?: string | null | undefined;
+    employed_in?: "Government" | "Private" | "Business" | "Self-employed" | "Not working" | null | undefined;
+    weight_kg?: number | null | undefined;
+    physical_status?: "NORMAL" | "PHYSICALLY_CHALLENGED" | null | undefined;
+    languages_known?: string[] | undefined;
+    hobbies?: string[] | undefined;
+    favourite_music?: string[] | undefined;
+    sports?: string[] | undefined;
+    favourite_food?: string[] | undefined;
     family_value?: "ORTHODOX" | "TRADITIONAL" | "MODERATE" | "LIBERAL" | null | undefined;
     family_type?: "JOINT" | "NUCLEAR" | null | undefined;
     family_status?: "MIDDLE_CLASS" | "UPPER_MIDDLE_CLASS" | "RICH_AFFLUENT" | null | undefined;
@@ -1755,17 +1766,6 @@ export declare const AdminProfileUpdateSchema: z.ZodObject<{
     brothers_married_count?: number | null | undefined;
     sisters_count?: number | null | undefined;
     sisters_married_count?: number | null | undefined;
-    food_preference?: "Vegetarian" | "Non-vegetarian" | "Eggetarian" | "Vegan" | null | undefined;
-    smoking?: "Non-smoker" | "Light smoker" | "Social smoker" | "Regular smoker" | null | undefined;
-    drinking?: "Non-drinker" | "Light drinker" | "Social drinker" | "Regular drinker" | null | undefined;
-    about_me?: string | null | undefined;
-    hobbies?: string[] | undefined;
-    favourite_music?: string[] | undefined;
-    sports?: string[] | undefined;
-    favourite_food?: string[] | undefined;
-    country?: string | null | undefined;
-    state?: string | null | undefined;
-    district?: string | null | undefined;
 }>;
 export type AdminProfileUpdateInput = z.infer<typeof AdminProfileUpdateSchema>;
 /**
@@ -1803,15 +1803,15 @@ export declare const AdminMasterListValueViewSchema: z.ZodObject<{
 }, "strict", z.ZodTypeAny, {
     value: string;
     id: string;
+    sort_order: number;
     group: string | null;
     is_active: boolean;
-    sort_order: number;
 }, {
     value: string;
     id: string;
+    sort_order: number;
     group: string | null;
     is_active: boolean;
-    sort_order: number;
 }>;
 export type AdminMasterListValueView = z.infer<typeof AdminMasterListValueViewSchema>;
 export declare const AdminMasterListViewSchema: z.ZodObject<{
@@ -1827,38 +1827,38 @@ export declare const AdminMasterListViewSchema: z.ZodObject<{
     }, "strict", z.ZodTypeAny, {
         value: string;
         id: string;
+        sort_order: number;
         group: string | null;
         is_active: boolean;
-        sort_order: number;
     }, {
         value: string;
         id: string;
+        sort_order: number;
         group: string | null;
         is_active: boolean;
-        sort_order: number;
     }>, "many">;
 }, "strict", z.ZodTypeAny, {
     values: {
         value: string;
         id: string;
+        sort_order: number;
         group: string | null;
         is_active: boolean;
-        sort_order: number;
     }[];
-    is_active: boolean;
-    key: "RELIGION" | "MOTHER_TONGUE" | "EDUCATION" | "PROFESSION" | "CASTE" | "COMMUNITY" | "STATE" | "DISTRICT";
     label: string;
+    key: "RELIGION" | "MOTHER_TONGUE" | "EDUCATION" | "PROFESSION" | "CASTE" | "COMMUNITY" | "STATE" | "DISTRICT";
+    is_active: boolean;
 }, {
     values: {
         value: string;
         id: string;
+        sort_order: number;
         group: string | null;
         is_active: boolean;
-        sort_order: number;
     }[];
-    is_active: boolean;
-    key: "RELIGION" | "MOTHER_TONGUE" | "EDUCATION" | "PROFESSION" | "CASTE" | "COMMUNITY" | "STATE" | "DISTRICT";
     label: string;
+    key: "RELIGION" | "MOTHER_TONGUE" | "EDUCATION" | "PROFESSION" | "CASTE" | "COMMUNITY" | "STATE" | "DISTRICT";
+    is_active: boolean;
 }>;
 export type AdminMasterListView = z.infer<typeof AdminMasterListViewSchema>;
 export declare const AdminMasterListsResponseSchema: z.ZodObject<{
@@ -1875,64 +1875,64 @@ export declare const AdminMasterListsResponseSchema: z.ZodObject<{
         }, "strict", z.ZodTypeAny, {
             value: string;
             id: string;
+            sort_order: number;
             group: string | null;
             is_active: boolean;
-            sort_order: number;
         }, {
             value: string;
             id: string;
+            sort_order: number;
             group: string | null;
             is_active: boolean;
-            sort_order: number;
         }>, "many">;
     }, "strict", z.ZodTypeAny, {
         values: {
             value: string;
             id: string;
+            sort_order: number;
             group: string | null;
             is_active: boolean;
-            sort_order: number;
         }[];
-        is_active: boolean;
-        key: "RELIGION" | "MOTHER_TONGUE" | "EDUCATION" | "PROFESSION" | "CASTE" | "COMMUNITY" | "STATE" | "DISTRICT";
         label: string;
+        key: "RELIGION" | "MOTHER_TONGUE" | "EDUCATION" | "PROFESSION" | "CASTE" | "COMMUNITY" | "STATE" | "DISTRICT";
+        is_active: boolean;
     }, {
         values: {
             value: string;
             id: string;
+            sort_order: number;
             group: string | null;
             is_active: boolean;
-            sort_order: number;
         }[];
-        is_active: boolean;
-        key: "RELIGION" | "MOTHER_TONGUE" | "EDUCATION" | "PROFESSION" | "CASTE" | "COMMUNITY" | "STATE" | "DISTRICT";
         label: string;
+        key: "RELIGION" | "MOTHER_TONGUE" | "EDUCATION" | "PROFESSION" | "CASTE" | "COMMUNITY" | "STATE" | "DISTRICT";
+        is_active: boolean;
     }>, "many">;
 }, "strict", z.ZodTypeAny, {
     lists: {
         values: {
             value: string;
             id: string;
+            sort_order: number;
             group: string | null;
             is_active: boolean;
-            sort_order: number;
         }[];
-        is_active: boolean;
-        key: "RELIGION" | "MOTHER_TONGUE" | "EDUCATION" | "PROFESSION" | "CASTE" | "COMMUNITY" | "STATE" | "DISTRICT";
         label: string;
+        key: "RELIGION" | "MOTHER_TONGUE" | "EDUCATION" | "PROFESSION" | "CASTE" | "COMMUNITY" | "STATE" | "DISTRICT";
+        is_active: boolean;
     }[];
 }, {
     lists: {
         values: {
             value: string;
             id: string;
+            sort_order: number;
             group: string | null;
             is_active: boolean;
-            sort_order: number;
         }[];
-        is_active: boolean;
-        key: "RELIGION" | "MOTHER_TONGUE" | "EDUCATION" | "PROFESSION" | "CASTE" | "COMMUNITY" | "STATE" | "DISTRICT";
         label: string;
+        key: "RELIGION" | "MOTHER_TONGUE" | "EDUCATION" | "PROFESSION" | "CASTE" | "COMMUNITY" | "STATE" | "DISTRICT";
+        is_active: boolean;
     }[];
 }>;
 export type AdminMasterListsResponse = z.infer<typeof AdminMasterListsResponseSchema>;

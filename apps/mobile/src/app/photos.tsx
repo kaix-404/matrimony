@@ -95,7 +95,11 @@ export default function PhotosScreen() {
     setBusy(true);
     try {
       const ticket = await apiClient.initiatePhotoUpload(
-        { mime_type: mime as (typeof ALLOWED_MIME)[number], byte_size: asset.fileSize, photo_type: 'SINGLE' },
+        {
+          mime_type: mime as (typeof ALLOWED_MIME)[number],
+          byte_size: asset.fileSize,
+          photo_type: 'SINGLE',
+        },
         token,
       );
       await uploadPickedFile({
@@ -144,9 +148,7 @@ export default function PhotosScreen() {
       title="Your photos"
       subtitle="A photo is visible to others only after it is approved."
       back
-      footer={
-        <PrimaryButton label="Add photo" onPress={() => void addPhoto()} loading={busy} />
-      }
+      footer={<PrimaryButton label="Add photo" onPress={() => void addPhoto()} loading={busy} />}
     >
       {error !== null ? <Text style={styles.error}>{error}</Text> : null}
 

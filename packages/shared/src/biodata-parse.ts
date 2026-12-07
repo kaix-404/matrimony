@@ -148,7 +148,10 @@ function escapeRegExp(text: string): string {
 }
 
 function cleanValue(value: string): string {
-  return value.replace(/\s+/g, ' ').replace(/^[\s:.\u2013\u2014-]+|[\s:.\u2013\u2014-]+$/g, '').trim();
+  return value
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s:.\u2013\u2014-]+|[\s:.\u2013\u2014-]+$/g, '')
+    .trim();
 }
 
 const GENDER_WORDS: { pattern: RegExp; value: string }[] = [
@@ -159,7 +162,10 @@ const GENDER_WORDS: { pattern: RegExp; value: string }[] = [
 ];
 
 const MARITAL_WORDS: { pattern: RegExp; value: string }[] = [
-  { pattern: /\bnever married\b|\bunmarried\b|\bsingle\b|\bbachelor\b|\bspinster\b/i, value: 'NEVER_MARRIED' },
+  {
+    pattern: /\bnever married\b|\bunmarried\b|\bsingle\b|\bbachelor\b|\bspinster\b/i,
+    value: 'NEVER_MARRIED',
+  },
   { pattern: /\bdivorced\b/i, value: 'DIVORCED' },
   { pattern: /\bwidow(ed)?\b/i, value: 'WIDOWED' },
   { pattern: /\bawaiting divorce\b|\bdivorce pending\b|\bseparated\b/i, value: 'AWAITING_DIVORCE' },
@@ -236,8 +242,18 @@ export function parseDateOfBirth(value: string): string | null {
 }
 
 const MONTHS: Record<string, number> = {
-  jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6,
-  jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
+  jan: 1,
+  feb: 2,
+  mar: 3,
+  apr: 4,
+  may: 5,
+  jun: 6,
+  jul: 7,
+  aug: 8,
+  sep: 9,
+  oct: 10,
+  nov: 11,
+  dec: 12,
 };
 
 function normaliseYear(year: number): number {

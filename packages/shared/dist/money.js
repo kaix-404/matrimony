@@ -157,8 +157,18 @@ exports.DEFAULT_PRICING = {
  */
 exports.NET_WORTH_BANDS = [
     { key: 'BELOW_2CR', label: 'Net Worth Below ₹2 Crores', minInr: null, maxInr: 20000000n },
-    { key: 'TWO_CR_TO_FIVE_CR', label: 'Net Worth ₹2 Crores to ₹5 Crores', minInr: 20000000n, maxInr: 50000000n },
-    { key: 'FIVE_CR_TO_TEN_CR', label: 'Net Worth ₹5 Crores to ₹10 Crores', minInr: 50000000n, maxInr: 100000000n },
+    {
+        key: 'TWO_CR_TO_FIVE_CR',
+        label: 'Net Worth ₹2 Crores to ₹5 Crores',
+        minInr: 20000000n,
+        maxInr: 50000000n,
+    },
+    {
+        key: 'FIVE_CR_TO_TEN_CR',
+        label: 'Net Worth ₹5 Crores to ₹10 Crores',
+        minInr: 50000000n,
+        maxInr: 100000000n,
+    },
     { key: 'ABOVE_10CR', label: 'Net Worth Above ₹10 Crores', minInr: 100000000n, maxInr: null },
 ];
 exports.CRORE_INR = 10000000n;

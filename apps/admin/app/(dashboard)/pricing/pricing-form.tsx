@@ -1,11 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import {
-  quotePayment,
-  type NetWorthCategoryOption,
-  type PricingQuote,
-} from '@matrimony/shared';
+import { quotePayment, type NetWorthCategoryOption, type PricingQuote } from '@matrimony/shared';
 import { useAdminAction } from '@/lib/use-admin-action';
 import { publishPricingAction } from './actions';
 
@@ -149,7 +145,11 @@ export function PublishForm({
       ) : null}
 
       <div className="actions">
-        <button className="btn" type="submit" disabled={pending || quoted === null || category === ''}>
+        <button
+          className="btn"
+          type="submit"
+          disabled={pending || quoted === null || category === ''}
+        >
           {pending ? 'Publishing...' : 'Publish version'}
         </button>
       </div>

@@ -100,8 +100,8 @@ export function CreateAdminForm({ roles }: { roles: AdminRoleView[] }) {
           onChange={(event) => setPhone(event.target.value)}
         />
         <p className="notice">
-          With a number here and no authenticator enrolled, this administrator signs in with
-          the password plus a code texted to it. Leave it empty for a password-only account.
+          With a number here and no authenticator enrolled, this administrator signs in with the
+          password plus a code texted to it. Leave it empty for a password-only account.
         </p>
 
         <fieldset>

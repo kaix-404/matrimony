@@ -61,7 +61,7 @@ export declare const VerificationStatusResponseSchema: z.ZodObject<{
     /** Absolute expiry of `redirect_url`; past this the app must start again. */
     providerReferenceExpiresAt: z.ZodNullable<z.ZodOptional<z.ZodString>>;
 }, "strip", z.ZodTypeAny, {
-    status: "NOT_STARTED" | "PENDING" | "VERIFIED" | "FAILED" | "EXPIRED";
+    status: "PENDING" | "FAILED" | "EXPIRED" | "NOT_STARTED" | "VERIFIED";
     provider?: "DIGILOCKER" | "AADHAAR_UIDAI" | "MANUAL_DOCUMENT" | null | undefined;
     vendor?: "CASHFREE" | null | undefined;
     aadhaarLast4?: string | null | undefined;
@@ -73,7 +73,7 @@ export declare const VerificationStatusResponseSchema: z.ZodObject<{
     redirect_url?: string | null | undefined;
     providerReferenceExpiresAt?: string | null | undefined;
 }, {
-    status: "NOT_STARTED" | "PENDING" | "VERIFIED" | "FAILED" | "EXPIRED";
+    status: "PENDING" | "FAILED" | "EXPIRED" | "NOT_STARTED" | "VERIFIED";
     provider?: "DIGILOCKER" | "AADHAAR_UIDAI" | "MANUAL_DOCUMENT" | null | undefined;
     vendor?: "CASHFREE" | null | undefined;
     aadhaarLast4?: string | null | undefined;
@@ -106,13 +106,13 @@ export declare const VerificationWebhookDataSchema: z.ZodObject<{
         dob: z.ZodOptional<z.ZodOptional<z.ZodString>>;
         gender: z.ZodOptional<z.ZodOptional<z.ZodString>>;
     }, "strip", z.ZodTypeAny, {
+        gender?: string | undefined;
         name?: string | undefined;
         dob?: string | undefined;
-        gender?: string | undefined;
     }, {
+        gender?: string | undefined;
         name?: string | undefined;
         dob?: string | undefined;
-        gender?: string | undefined;
     }>>;
     document_requested: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     document_consent: z.ZodOptional<z.ZodNullable<z.ZodArray<z.ZodString, "many">>>;
@@ -125,13 +125,13 @@ export declare const VerificationWebhookDataSchema: z.ZodObject<{
         dob: z.ZodOptional<z.ZodOptional<z.ZodString>>;
         gender: z.ZodOptional<z.ZodOptional<z.ZodString>>;
     }, "strip", z.ZodTypeAny, {
+        gender?: string | undefined;
         name?: string | undefined;
         dob?: string | undefined;
-        gender?: string | undefined;
     }, {
+        gender?: string | undefined;
         name?: string | undefined;
         dob?: string | undefined;
-        gender?: string | undefined;
     }>>;
     document_requested: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     document_consent: z.ZodOptional<z.ZodNullable<z.ZodArray<z.ZodString, "many">>>;
@@ -144,13 +144,13 @@ export declare const VerificationWebhookDataSchema: z.ZodObject<{
         dob: z.ZodOptional<z.ZodOptional<z.ZodString>>;
         gender: z.ZodOptional<z.ZodOptional<z.ZodString>>;
     }, "strip", z.ZodTypeAny, {
+        gender?: string | undefined;
         name?: string | undefined;
         dob?: string | undefined;
-        gender?: string | undefined;
     }, {
+        gender?: string | undefined;
         name?: string | undefined;
         dob?: string | undefined;
-        gender?: string | undefined;
     }>>;
     document_requested: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     document_consent: z.ZodOptional<z.ZodNullable<z.ZodArray<z.ZodString, "many">>>;
@@ -168,13 +168,13 @@ export declare const VerificationWebhookSchema: z.ZodObject<{
             dob: z.ZodOptional<z.ZodOptional<z.ZodString>>;
             gender: z.ZodOptional<z.ZodOptional<z.ZodString>>;
         }, "strip", z.ZodTypeAny, {
+            gender?: string | undefined;
             name?: string | undefined;
             dob?: string | undefined;
-            gender?: string | undefined;
         }, {
+            gender?: string | undefined;
             name?: string | undefined;
             dob?: string | undefined;
-            gender?: string | undefined;
         }>>;
         document_requested: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
         document_consent: z.ZodOptional<z.ZodNullable<z.ZodArray<z.ZodString, "many">>>;
@@ -187,13 +187,13 @@ export declare const VerificationWebhookSchema: z.ZodObject<{
             dob: z.ZodOptional<z.ZodOptional<z.ZodString>>;
             gender: z.ZodOptional<z.ZodOptional<z.ZodString>>;
         }, "strip", z.ZodTypeAny, {
+            gender?: string | undefined;
             name?: string | undefined;
             dob?: string | undefined;
-            gender?: string | undefined;
         }, {
+            gender?: string | undefined;
             name?: string | undefined;
             dob?: string | undefined;
-            gender?: string | undefined;
         }>>;
         document_requested: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
         document_consent: z.ZodOptional<z.ZodNullable<z.ZodArray<z.ZodString, "many">>>;
@@ -206,13 +206,13 @@ export declare const VerificationWebhookSchema: z.ZodObject<{
             dob: z.ZodOptional<z.ZodOptional<z.ZodString>>;
             gender: z.ZodOptional<z.ZodOptional<z.ZodString>>;
         }, "strip", z.ZodTypeAny, {
+            gender?: string | undefined;
             name?: string | undefined;
             dob?: string | undefined;
-            gender?: string | undefined;
         }, {
+            gender?: string | undefined;
             name?: string | undefined;
             dob?: string | undefined;
-            gender?: string | undefined;
         }>>;
         document_requested: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
         document_consent: z.ZodOptional<z.ZodNullable<z.ZodArray<z.ZodString, "many">>>;
@@ -230,13 +230,13 @@ export declare const VerificationWebhookSchema: z.ZodObject<{
             dob: z.ZodOptional<z.ZodOptional<z.ZodString>>;
             gender: z.ZodOptional<z.ZodOptional<z.ZodString>>;
         }, "strip", z.ZodTypeAny, {
+            gender?: string | undefined;
             name?: string | undefined;
             dob?: string | undefined;
-            gender?: string | undefined;
         }, {
+            gender?: string | undefined;
             name?: string | undefined;
             dob?: string | undefined;
-            gender?: string | undefined;
         }>>;
         document_requested: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
         document_consent: z.ZodOptional<z.ZodNullable<z.ZodArray<z.ZodString, "many">>>;
@@ -249,13 +249,13 @@ export declare const VerificationWebhookSchema: z.ZodObject<{
             dob: z.ZodOptional<z.ZodOptional<z.ZodString>>;
             gender: z.ZodOptional<z.ZodOptional<z.ZodString>>;
         }, "strip", z.ZodTypeAny, {
+            gender?: string | undefined;
             name?: string | undefined;
             dob?: string | undefined;
-            gender?: string | undefined;
         }, {
+            gender?: string | undefined;
             name?: string | undefined;
             dob?: string | undefined;
-            gender?: string | undefined;
         }>>;
         document_requested: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
         document_consent: z.ZodOptional<z.ZodNullable<z.ZodArray<z.ZodString, "many">>>;
@@ -268,13 +268,13 @@ export declare const VerificationWebhookSchema: z.ZodObject<{
             dob: z.ZodOptional<z.ZodOptional<z.ZodString>>;
             gender: z.ZodOptional<z.ZodOptional<z.ZodString>>;
         }, "strip", z.ZodTypeAny, {
+            gender?: string | undefined;
             name?: string | undefined;
             dob?: string | undefined;
-            gender?: string | undefined;
         }, {
+            gender?: string | undefined;
             name?: string | undefined;
             dob?: string | undefined;
-            gender?: string | undefined;
         }>>;
         document_requested: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
         document_consent: z.ZodOptional<z.ZodNullable<z.ZodArray<z.ZodString, "many">>>;
@@ -292,13 +292,13 @@ export declare const VerificationWebhookSchema: z.ZodObject<{
             dob: z.ZodOptional<z.ZodOptional<z.ZodString>>;
             gender: z.ZodOptional<z.ZodOptional<z.ZodString>>;
         }, "strip", z.ZodTypeAny, {
+            gender?: string | undefined;
             name?: string | undefined;
             dob?: string | undefined;
-            gender?: string | undefined;
         }, {
+            gender?: string | undefined;
             name?: string | undefined;
             dob?: string | undefined;
-            gender?: string | undefined;
         }>>;
         document_requested: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
         document_consent: z.ZodOptional<z.ZodNullable<z.ZodArray<z.ZodString, "many">>>;
@@ -311,13 +311,13 @@ export declare const VerificationWebhookSchema: z.ZodObject<{
             dob: z.ZodOptional<z.ZodOptional<z.ZodString>>;
             gender: z.ZodOptional<z.ZodOptional<z.ZodString>>;
         }, "strip", z.ZodTypeAny, {
+            gender?: string | undefined;
             name?: string | undefined;
             dob?: string | undefined;
-            gender?: string | undefined;
         }, {
+            gender?: string | undefined;
             name?: string | undefined;
             dob?: string | undefined;
-            gender?: string | undefined;
         }>>;
         document_requested: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
         document_consent: z.ZodOptional<z.ZodNullable<z.ZodArray<z.ZodString, "many">>>;
@@ -330,13 +330,13 @@ export declare const VerificationWebhookSchema: z.ZodObject<{
             dob: z.ZodOptional<z.ZodOptional<z.ZodString>>;
             gender: z.ZodOptional<z.ZodOptional<z.ZodString>>;
         }, "strip", z.ZodTypeAny, {
+            gender?: string | undefined;
             name?: string | undefined;
             dob?: string | undefined;
-            gender?: string | undefined;
         }, {
+            gender?: string | undefined;
             name?: string | undefined;
             dob?: string | undefined;
-            gender?: string | undefined;
         }>>;
         document_requested: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
         document_consent: z.ZodOptional<z.ZodNullable<z.ZodArray<z.ZodString, "many">>>;
@@ -377,13 +377,13 @@ export declare const ManualDocumentTicketSchema: z.ZodObject<{
     object_key: z.ZodString;
     expires_in_seconds: z.ZodNumber;
 }, "strict", z.ZodTypeAny, {
-    upload_url: string;
-    object_key: string;
     expires_in_seconds: number;
+    object_key: string;
+    upload_url: string;
 }, {
-    upload_url: string;
-    object_key: string;
     expires_in_seconds: number;
+    object_key: string;
+    upload_url: string;
 }>;
 export type ManualDocumentTicket = z.infer<typeof ManualDocumentTicketSchema>;
 /**
@@ -397,11 +397,11 @@ export declare const SubmitManualDocumentSchema: z.ZodObject<{
     object_key: z.ZodString;
     policy_version: z.ZodString;
 }, "strict", z.ZodTypeAny, {
-    policy_version: string;
     object_key: string;
+    policy_version: string;
 }, {
-    policy_version: string;
     object_key: string;
+    policy_version: string;
 }>;
 export type SubmitManualDocumentInput = z.infer<typeof SubmitManualDocumentSchema>;
 /** Event names Cashfree Secure ID sends for the DigiLocker journey. */

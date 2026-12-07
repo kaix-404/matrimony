@@ -93,7 +93,13 @@ exports.DRINKING_HABITS = [
     'Regular drinker',
 ];
 /** "Employed In" from the client's partner-preference reference. */
-exports.EMPLOYED_IN = ['Government', 'Private', 'Business', 'Self-employed', 'Not working'];
+exports.EMPLOYED_IN = [
+    'Government',
+    'Private',
+    'Business',
+    'Self-employed',
+    'Not working',
+];
 /**
  * Annual income, in bands.
  *

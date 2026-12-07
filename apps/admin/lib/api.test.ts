@@ -24,7 +24,10 @@ function respond(status: number, body: string): void {
 
 function lastCall(): { url: string; init: RequestInit } {
   const fetchMock = fetch as unknown as jest.Mock;
-  const [url, init] = fetchMock.mock.calls[fetchMock.mock.calls.length - 1] as [string, RequestInit];
+  const [url, init] = fetchMock.mock.calls[fetchMock.mock.calls.length - 1] as [
+    string,
+    RequestInit,
+  ];
   return { url, init };
 }
 

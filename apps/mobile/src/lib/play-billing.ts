@@ -213,9 +213,7 @@ async function finishQuietly(iap: Billing, purchase: Purchase): Promise<void> {
 }
 
 type Collected =
-  | { kind: 'purchase'; purchase: Purchase }
-  | { kind: 'cancelled' }
-  | { kind: 'pending' };
+  { kind: 'purchase'; purchase: Purchase } | { kind: 'cancelled' } | { kind: 'pending' };
 
 /**
  * Wait for the purchase Google's sheet produces.

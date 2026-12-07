@@ -40,13 +40,17 @@ export function decodeJwtPayload(token: string | undefined | null): Record<strin
 
   try {
     const parsed: unknown = JSON.parse(decoded);
-    return typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : null;
+    return typeof parsed === 'object' && parsed !== null
+      ? (parsed as Record<string, unknown>)
+      : null;
   } catch {
     return null;
   }
 }
 
-function isAdminAccessClaims(value: Record<string, unknown>): value is Record<string, unknown> & AdminAccessTokenClaims {
+function isAdminAccessClaims(
+  value: Record<string, unknown>,
+): value is Record<string, unknown> & AdminAccessTokenClaims {
   return (
     value.typ === 'admin_access' &&
     typeof value.sub === 'string' &&
@@ -69,7 +73,11 @@ export function readAdminClaims(token: string | undefined | null): AdminAccessTo
 }
 
 /** True when the token's `exp` is further away than `skewSeconds`. */
-export function isFresh(token: string | undefined | null, skewSeconds: number, nowSeconds: number): boolean {
+export function isFresh(
+  token: string | undefined | null,
+  skewSeconds: number,
+  nowSeconds: number,
+): boolean {
   const claims = readAdminClaims(token);
   if (claims === null) {
     return false;

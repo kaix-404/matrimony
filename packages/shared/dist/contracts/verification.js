@@ -128,11 +128,7 @@ exports.MAX_MANUAL_DOCUMENT_BYTES = 10 * 1024 * 1024;
 exports.InitiateManualDocumentUploadSchema = zod_1.z
     .object({
     mime_type: zod_1.z.enum(exports.MANUAL_DOCUMENT_MIME_TYPES),
-    byte_size: zod_1.z
-        .number()
-        .int()
-        .positive()
-        .max(exports.MAX_MANUAL_DOCUMENT_BYTES),
+    byte_size: zod_1.z.number().int().positive().max(exports.MAX_MANUAL_DOCUMENT_BYTES),
 })
     .strict();
 /** A reserved upload slot, the same shape the other uploads return. */

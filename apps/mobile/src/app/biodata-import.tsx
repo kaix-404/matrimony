@@ -2,11 +2,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import { router, useLocalSearchParams } from 'expo-router';
-import {
-  BIODATA_FIELD_LABELS,
-  type BiodataExtraction,
-  type BiodataValue,
-} from '@matrimony/shared';
+import { BIODATA_FIELD_LABELS, type BiodataExtraction, type BiodataValue } from '@matrimony/shared';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
 import { apiClient } from '../lib/api-client';
@@ -71,7 +67,10 @@ export default function BiodataImportScreen() {
 
     setBusy(true);
     try {
-      const ticket = await apiClient.initiateBiodataUpload({ mime_type: mime, byte_size: size }, token);
+      const ticket = await apiClient.initiateBiodataUpload(
+        { mime_type: mime, byte_size: size },
+        token,
+      );
       await uploadPickedFile({
         presignedUrl: ticket.upload_url,
         fileUri: asset.uri,

@@ -79,8 +79,10 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   }
 
-  const maybeEmail = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>).email : undefined;
-  const email = typeof maybeEmail === 'string' && maybeEmail.length > 0 ? maybeEmail : 'administrator';
+  const maybeEmail =
+    typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>).email : undefined;
+  const email =
+    typeof maybeEmail === 'string' && maybeEmail.length > 0 ? maybeEmail : 'administrator';
 
   await writeSessionCookies(pair.data, email);
   return NextResponse.json({ ok: true });

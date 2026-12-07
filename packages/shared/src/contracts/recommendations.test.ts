@@ -98,9 +98,9 @@ describe('RecommendationsQuerySchema', () => {
   });
 
   it('rejects a limit above the server cap', () => {
-    expect(RecommendationsQuerySchema.safeParse({ limit: RECOMMENDATION_MAX_LIMIT + 1 }).success).toBe(
-      false,
-    );
+    expect(
+      RecommendationsQuerySchema.safeParse({ limit: RECOMMENDATION_MAX_LIMIT + 1 }).success,
+    ).toBe(false);
   });
 
   it('rejects zero and non-numeric limits', () => {

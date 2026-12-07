@@ -77,7 +77,8 @@ function sendFile(res, filePath, { cache }) {
       return;
     }
     res.writeHead(200, {
-      'Content-Type': CONTENT_TYPES[path.extname(filePath).toLowerCase()] || 'application/octet-stream',
+      'Content-Type':
+        CONTENT_TYPES[path.extname(filePath).toLowerCase()] || 'application/octet-stream',
       'Cache-Control': cache,
     });
     res.end(data);
@@ -115,7 +116,9 @@ function serveApp(req, res, pathname) {
   fs.stat(candidate, (err, stats) => {
     if (err || !stats.isFile()) return serveAppIndex(res);
     const immutable = pathname.includes('/_expo/');
-    sendFile(res, candidate, { cache: immutable ? 'public, max-age=31536000, immutable' : 'no-cache' });
+    sendFile(res, candidate, {
+      cache: immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
+    });
   });
 }
 

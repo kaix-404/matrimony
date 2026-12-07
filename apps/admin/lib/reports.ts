@@ -62,7 +62,10 @@ export function reviewFormError(action: ReportActionType, notes: string): string
 }
 
 /** Builds the request body, omitting `notes` entirely when it is blank. */
-export function buildReviewPayload(action: ReportActionType, notes: string): AdminReviewReportInput {
+export function buildReviewPayload(
+  action: ReportActionType,
+  notes: string,
+): AdminReviewReportInput {
   const trimmed = notes.trim();
   const base = { status: statusForAction(action), action };
   return trimmed.length > 0 ? { ...base, notes: trimmed } : base;

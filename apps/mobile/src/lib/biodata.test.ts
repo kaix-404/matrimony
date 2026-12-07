@@ -32,7 +32,12 @@ describe('biodataValuesToPatch', () => {
 
   it('sends a master-list field as its resolved id', () => {
     const values: BiodataValue[] = [
-      { field: 'profession', value: 'Software Engineer', confidence: 'high', master_list_id: 'prof-1' },
+      {
+        field: 'profession',
+        value: 'Software Engineer',
+        confidence: 'high',
+        master_list_id: 'prof-1',
+      },
     ];
 
     expect(biodataValuesToPatch(values)).toEqual({ profession_id: 'prof-1' });

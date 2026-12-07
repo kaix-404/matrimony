@@ -104,7 +104,13 @@ describe('section 38 — locked profile response', () => {
   });
 
   it('permits null dob/time when the owner has not supplied them', () => {
-    const sparse = { ...VALID_LOCKED, date_of_birth: null, time_of_birth: null, age: null, religion: null };
+    const sparse = {
+      ...VALID_LOCKED,
+      date_of_birth: null,
+      time_of_birth: null,
+      age: null,
+      religion: null,
+    };
     expect(LockedProfileResponseSchema.safeParse(sparse).success).toBe(true);
   });
 

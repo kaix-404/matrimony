@@ -102,7 +102,13 @@ export const DRINKING_HABITS = [
 ] as const;
 
 /** "Employed In" from the client's partner-preference reference. */
-export const EMPLOYED_IN = ['Government', 'Private', 'Business', 'Self-employed', 'Not working'] as const;
+export const EMPLOYED_IN = [
+  'Government',
+  'Private',
+  'Business',
+  'Self-employed',
+  'Not working',
+] as const;
 
 /**
  * Annual income, in bands.

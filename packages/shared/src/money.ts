@@ -182,8 +182,18 @@ export const NET_WORTH_BANDS: ReadonlyArray<{
   maxInr: bigint | null;
 }> = [
   { key: 'BELOW_2CR', label: 'Net Worth Below ₹2 Crores', minInr: null, maxInr: 20_000_000n },
-  { key: 'TWO_CR_TO_FIVE_CR', label: 'Net Worth ₹2 Crores to ₹5 Crores', minInr: 20_000_000n, maxInr: 50_000_000n },
-  { key: 'FIVE_CR_TO_TEN_CR', label: 'Net Worth ₹5 Crores to ₹10 Crores', minInr: 50_000_000n, maxInr: 100_000_000n },
+  {
+    key: 'TWO_CR_TO_FIVE_CR',
+    label: 'Net Worth ₹2 Crores to ₹5 Crores',
+    minInr: 20_000_000n,
+    maxInr: 50_000_000n,
+  },
+  {
+    key: 'FIVE_CR_TO_TEN_CR',
+    label: 'Net Worth ₹5 Crores to ₹10 Crores',
+    minInr: 50_000_000n,
+    maxInr: 100_000_000n,
+  },
   { key: 'ABOVE_10CR', label: 'Net Worth Above ₹10 Crores', minInr: 100_000_000n, maxInr: null },
 ];
 
@@ -196,7 +206,9 @@ export const CRORE_INR = 10_000_000n;
  * would let an admin-review user start browsing, which is the one thing the
  * whole category mechanism exists to prevent.
  */
-export function classifyNetWorth(netWorthInr: bigint): PricedBandKey | typeof NET_WORTH_PENDING_REVIEW_KEY {
+export function classifyNetWorth(
+  netWorthInr: bigint,
+): PricedBandKey | typeof NET_WORTH_PENDING_REVIEW_KEY {
   if (netWorthInr < 0n) throw new RangeError(`Net worth cannot be negative: ${netWorthInr}`);
   for (const band of NET_WORTH_BANDS) {
     const aboveLower = band.minInr === null || netWorthInr >= band.minInr;

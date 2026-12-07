@@ -9,9 +9,10 @@ import { RegisterDeviceTokenSchema, DeviceTokenResponseSchema } from './devices.
  */
 describe('RegisterDeviceTokenSchema', () => {
   it('accepts a token, a known platform and an optional device id', () => {
-    expect(
-      RegisterDeviceTokenSchema.parse({ token: 'abc:123', platform: 'ANDROID' }),
-    ).toEqual({ token: 'abc:123', platform: 'ANDROID' });
+    expect(RegisterDeviceTokenSchema.parse({ token: 'abc:123', platform: 'ANDROID' })).toEqual({
+      token: 'abc:123',
+      platform: 'ANDROID',
+    });
     expect(
       RegisterDeviceTokenSchema.parse({
         token: 'abc:123',

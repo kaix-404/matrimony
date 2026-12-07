@@ -3,11 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 're
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { MasterList } from '@matrimony/shared';
-import {
-  DISCOVERY_SORTS,
-  type DiscoverySort,
-  type TemporaryFilter,
-} from '@matrimony/shared';
+import { DISCOVERY_SORTS, type DiscoverySort, type TemporaryFilter } from '@matrimony/shared';
 import { apiClient } from '../lib/api-client';
 import { PrimaryButton } from './PrimaryButton';
 import { TextField } from './TextField';
@@ -296,15 +292,7 @@ function ChoiceGroup({
   );
 }
 
-function Chip({
-  label,
-  active,
-  onPress,
-}: {
-  label: string;
-  active: boolean;
-  onPress: () => void;
-}) {
+function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"

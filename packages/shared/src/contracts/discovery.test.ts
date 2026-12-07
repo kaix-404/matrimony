@@ -44,7 +44,7 @@ describe('NetWorthCategoryKeySchema', () => {
 });
 
 describe('NetWorthSelectionSchema', () => {
-  it('still takes exactly one category for the user\'s own band', () => {
+  it("still takes exactly one category for the user's own band", () => {
     expect(NetWorthSelectionSchema.parse({ category: 'BELOW_2CR' })).toEqual({
       category: 'BELOW_2CR',
     });
@@ -119,8 +119,7 @@ describe('NetWorthVisibilityPreferenceSchema', () => {
     // As above: the schema checks shape, the database checks existence. A test
     // asserting rejection here would force the band list into the contract.
     expect(
-      NetWorthVisibilityPreferenceSchema.safeParse({ discover: ['NOPE'], visible_to: [] })
-        .success,
+      NetWorthVisibilityPreferenceSchema.safeParse({ discover: ['NOPE'], visible_to: [] }).success,
     ).toBe(true);
   });
 
@@ -262,15 +261,9 @@ describe('DiscoveryQuerySchema', () => {
     // The preference is saved and server-read. Allowing a category on the query
     // would let a client widen its own scope for one call, bypassing the setting
     // the user actually chose.
-    expect(
-      DiscoveryQuerySchema.safeParse({ category: 'ABOVE_10CR' }).success,
-    ).toBe(false);
-    expect(
-      DiscoveryQuerySchema.safeParse({ categories: ['ABOVE_10CR'] }).success,
-    ).toBe(false);
-    expect(
-      DiscoveryQuerySchema.safeParse({ networth_category: 'ABOVE_10CR' }).success,
-    ).toBe(false);
+    expect(DiscoveryQuerySchema.safeParse({ category: 'ABOVE_10CR' }).success).toBe(false);
+    expect(DiscoveryQuerySchema.safeParse({ categories: ['ABOVE_10CR'] }).success).toBe(false);
+    expect(DiscoveryQuerySchema.safeParse({ networth_category: 'ABOVE_10CR' }).success).toBe(false);
   });
 
   it('applies its defaults', () => {
@@ -289,8 +282,12 @@ describe('DiscoveryQuerySchema', () => {
   it('reads use_saved_preference=false as false, not as truthiness', () => {
     // z.coerce.boolean() maps every non-empty string to true, which would invert
     // the caller's explicit instruction.
-    expect(DiscoveryQuerySchema.parse({ use_saved_preference: 'false' }).use_saved_preference).toBe(false);
-    expect(DiscoveryQuerySchema.parse({ use_saved_preference: 'true' }).use_saved_preference).toBe(true);
+    expect(DiscoveryQuerySchema.parse({ use_saved_preference: 'false' }).use_saved_preference).toBe(
+      false,
+    );
+    expect(DiscoveryQuerySchema.parse({ use_saved_preference: 'true' }).use_saved_preference).toBe(
+      true,
+    );
     expect(DiscoveryQuerySchema.safeParse({ use_saved_preference: '0' }).success).toBe(false);
     expect(DiscoveryQuerySchema.safeParse({ use_saved_preference: 'yes' }).success).toBe(false);
   });

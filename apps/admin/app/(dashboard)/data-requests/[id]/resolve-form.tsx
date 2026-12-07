@@ -67,9 +67,7 @@ export function ResolveForm({ requestId }: { requestId: string }) {
           : 'A refusal is a decision the member is entitled to read, so the note is required and is kept with the request.'}
       </p>
 
-      <label htmlFor="notes">
-        Resolution notes {notesRequired ? '(required)' : '(optional)'}
-      </label>
+      <label htmlFor="notes">Resolution notes {notesRequired ? '(required)' : '(optional)'}</label>
       <textarea
         id="notes"
         name="notes"

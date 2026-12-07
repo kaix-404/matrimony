@@ -108,8 +108,8 @@ export default function ForYouScreen() {
       {!loading && pickerOpen ? (
         <View style={styles.section}>
           <Text style={styles.lead}>
-            Pick a few things you enjoy. We will show profiles that share at least one of them,
-            most in common first.
+            Pick a few things you enjoy. We will show profiles that share at least one of them, most
+            in common first.
           </Text>
           <CheckboxList
             options={interestOptions(interests?.available ?? [])}

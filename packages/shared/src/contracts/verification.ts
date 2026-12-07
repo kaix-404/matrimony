@@ -147,17 +147,11 @@ export const MAX_MANUAL_DOCUMENT_BYTES = 10 * 1024 * 1024;
 export const InitiateManualDocumentUploadSchema = z
   .object({
     mime_type: z.enum(MANUAL_DOCUMENT_MIME_TYPES),
-    byte_size: z
-      .number()
-      .int()
-      .positive()
-      .max(MAX_MANUAL_DOCUMENT_BYTES),
+    byte_size: z.number().int().positive().max(MAX_MANUAL_DOCUMENT_BYTES),
   })
   .strict();
 
-export type InitiateManualDocumentUploadInput = z.infer<
-  typeof InitiateManualDocumentUploadSchema
->;
+export type InitiateManualDocumentUploadInput = z.infer<typeof InitiateManualDocumentUploadSchema>;
 
 /** A reserved upload slot, the same shape the other uploads return. */
 export const ManualDocumentTicketSchema = z

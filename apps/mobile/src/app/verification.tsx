@@ -165,7 +165,9 @@ export default function VerificationScreen() {
             {state?.yearOfBirth ? (
               <Row label="Year of birth" value={String(state.yearOfBirth)} />
             ) : null}
-            {state?.aadhaarLast4 ? <Row label="Aadhaar" value={`XXXX XXXX ${state.aadhaarLast4}`} /> : null}
+            {state?.aadhaarLast4 ? (
+              <Row label="Aadhaar" value={`XXXX XXXX ${state.aadhaarLast4}`} />
+            ) : null}
             {state?.verifiedAt ? (
               <Row label="Verified on" value={new Date(state.verifiedAt).toLocaleDateString()} />
             ) : null}
@@ -178,9 +180,7 @@ export default function VerificationScreen() {
             be taken to DigiLocker to sign in and share your Aadhaar details, so that the person
             behind a profile is real.
           </Text>
-          <Text style={styles.note}>
-            Your profile will be offline until KYC is completed.
-          </Text>
+          <Text style={styles.note}>Your profile will be offline until KYC is completed.</Text>
 
           {manualFlow ? (
             manualPending ? (
@@ -196,8 +196,8 @@ export default function VerificationScreen() {
               </Text>
             ) : (
               <Text style={styles.note}>
-                Upload a photo or scan of your Aadhaar and our team will review it. This path keeps a
-                copy of the document; DigiLocker does not.
+                Upload a photo or scan of your Aadhaar and our team will review it. This path keeps
+                a copy of the document; DigiLocker does not.
               </Text>
             )
           ) : (
@@ -232,8 +232,8 @@ export default function VerificationScreen() {
 
               <Text style={styles.note}>
                 By continuing you consent to your Aadhaar details being processed for identity
-                verification. No Aadhaar number or document copy is stored — only a masked reference,
-                the name and year of birth that appear on the ID.
+                verification. No Aadhaar number or document copy is stored — only a masked
+                reference, the name and year of birth that appear on the ID.
               </Text>
             </>
           )}

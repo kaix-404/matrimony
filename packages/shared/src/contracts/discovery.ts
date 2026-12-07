@@ -68,7 +68,8 @@ export const PartnerPreferenceSchema = z
     path: ['age_min'],
   })
   .refine(
-    (v) => v.height_min_cm === null || v.height_max_cm === null || v.height_min_cm <= v.height_max_cm,
+    (v) =>
+      v.height_min_cm === null || v.height_max_cm === null || v.height_min_cm <= v.height_max_cm,
     { message: 'height_min_cm must not exceed height_max_cm', path: ['height_min_cm'] },
   );
 
@@ -145,9 +146,9 @@ export const DiscoveryResponseSchema = z
      * keeps the guarantee checkable: if an item's band is not in this list, the
      * query is wrong.
      */
-applied_categories: z.array(z.string().min(1)).max(64),
-  /** Always true in practice; see `use_saved_preference` below. */
-  preference_applied: z.boolean(),
+    applied_categories: z.array(z.string().min(1)).max(64),
+    /** Always true in practice; see `use_saved_preference` below. */
+    preference_applied: z.boolean(),
   })
   .strict();
 

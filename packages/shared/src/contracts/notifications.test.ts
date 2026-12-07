@@ -95,8 +95,12 @@ describe('NotificationResponseSchema', () => {
   });
 
   it('requires the channel and status to be known values', () => {
-    expect(NotificationResponseSchema.safeParse({ ...row, channel: 'WHATSAPP' }).success).toBe(false);
-    expect(NotificationResponseSchema.safeParse({ ...row, status: 'DELIVERED' }).success).toBe(false);
+    expect(NotificationResponseSchema.safeParse({ ...row, channel: 'WHATSAPP' }).success).toBe(
+      false,
+    );
+    expect(NotificationResponseSchema.safeParse({ ...row, status: 'DELIVERED' }).success).toBe(
+      false,
+    );
   });
 });
 

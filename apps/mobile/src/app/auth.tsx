@@ -56,27 +56,30 @@ export default function AuthScreen() {
     return () => clearTimeout(timer);
   }, [resendIn]);
 
-  const sendCode = useCallback(async (nextPurpose: Purpose) => {
-    if (requestRef.current) return;
-    requestRef.current = true;
-    setBusy(true);
-    setError(null);
-    setDeliveryWarning(null);
-    try {
-      const response = await apiClient.requestOtp({ mobile: normalized, purpose: nextPurpose });
-      setPurpose(nextPurpose);
-      setDevCode(response.dev_code ?? null);
-      setDeliveryWarning(response.delivery_warning ?? null);
-      setResendIn(response.resend_after_seconds);
-      setStep('code');
-      setCode('');
-    } catch (e) {
-      setError(describeOtpSendFailure(e));
-    } finally {
-      setBusy(false);
-      requestRef.current = false;
-    }
-  }, [normalized]);
+  const sendCode = useCallback(
+    async (nextPurpose: Purpose) => {
+      if (requestRef.current) return;
+      requestRef.current = true;
+      setBusy(true);
+      setError(null);
+      setDeliveryWarning(null);
+      try {
+        const response = await apiClient.requestOtp({ mobile: normalized, purpose: nextPurpose });
+        setPurpose(nextPurpose);
+        setDevCode(response.dev_code ?? null);
+        setDeliveryWarning(response.delivery_warning ?? null);
+        setResendIn(response.resend_after_seconds);
+        setStep('code');
+        setCode('');
+      } catch (e) {
+        setError(describeOtpSendFailure(e));
+      } finally {
+        setBusy(false);
+        requestRef.current = false;
+      }
+    },
+    [normalized],
+  );
 
   const verify = useCallback(async () => {
     setBusy(true);
@@ -155,12 +158,8 @@ export default function AuthScreen() {
             autoFocus
             error={error}
           />
-          {deliveryWarning ? (
-            <Text style={styles.warning}>{deliveryWarning}</Text>
-          ) : null}
-          {devCode ? (
-            <Text style={styles.devHint}>Development code: {devCode}</Text>
-          ) : null}
+          {deliveryWarning ? <Text style={styles.warning}>{deliveryWarning}</Text> : null}
+          {devCode ? <Text style={styles.devHint}>Development code: {devCode}</Text> : null}
           {notice ? <Text style={styles.notice}>{notice}</Text> : null}
           <PrimaryButton
             label={resendIn > 0 ? `Resend in ${resendIn}s` : 'Resend code'}

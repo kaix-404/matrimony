@@ -164,12 +164,7 @@ export type DevicePlatform = (typeof DEVICE_PLATFORMS)[number];
 export const DATA_REQUEST_TYPES = ['EXPORT', 'ERASURE'] as const;
 export type DataRequestType = (typeof DATA_REQUEST_TYPES)[number];
 
-export const DATA_REQUEST_STATUSES = [
-  'REQUESTED',
-  'IN_PROGRESS',
-  'COMPLETED',
-  'REJECTED',
-] as const;
+export const DATA_REQUEST_STATUSES = ['REQUESTED', 'IN_PROGRESS', 'COMPLETED', 'REJECTED'] as const;
 export type DataRequestStatus = (typeof DATA_REQUEST_STATUSES)[number];
 
 /**

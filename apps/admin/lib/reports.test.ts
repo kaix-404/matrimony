@@ -34,7 +34,10 @@ describe('actionRequiresNotes', () => {
 
 describe('buildReviewPayload', () => {
   it('omits notes entirely when they are blank', () => {
-    expect(buildReviewPayload('DISMISS', '   ')).toEqual({ status: 'DISMISSED', action: 'DISMISS' });
+    expect(buildReviewPayload('DISMISS', '   ')).toEqual({
+      status: 'DISMISSED',
+      action: 'DISMISS',
+    });
   });
 
   it('trims and includes notes when present', () => {

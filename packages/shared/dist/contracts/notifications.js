@@ -19,7 +19,13 @@ exports.NotificationChannelSchema = zod_1.z.enum(enums_js_1.NOTIFICATION_CHANNEL
  * workers cannot both send the same notification. A row left `SENDING` by a
  * crashed worker is requeued once it goes stale.
  */
-exports.NotificationStatusSchema = zod_1.z.enum(['PENDING', 'SENDING', 'SENT', 'FAILED', 'SUPPRESSED']);
+exports.NotificationStatusSchema = zod_1.z.enum([
+    'PENDING',
+    'SENDING',
+    'SENT',
+    'FAILED',
+    'SUPPRESSED',
+]);
 /** Free-form event key as stored on the row; may be any section-42 string. */
 exports.NotificationEventSchema = zod_1.z.string().min(1).max(200);
 exports.NotificationEventEnumSchema = zod_1.z.nativeEnum(enums_js_1.NOTIFICATION_EVENTS);

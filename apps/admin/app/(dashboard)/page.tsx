@@ -15,12 +15,10 @@ export default async function OverviewPage() {
 
       <div className="card">
         <h2>Your access</h2>
+        <p className="notice">Roles: {roles.length > 0 ? roles.join(', ') : 'none'}</p>
         <p className="notice">
-          Roles: {roles.length > 0 ? roles.join(', ') : 'none'}
-        </p>
-        <p className="notice">
-          Every action you take is permission-checked by the API and, where it matters, written to the
-          audit log. This console cannot do anything the API does not allow.
+          Every action you take is permission-checked by the API and, where it matters, written to
+          the audit log. This console cannot do anything the API does not allow.
         </p>
       </div>
 
@@ -35,8 +33,8 @@ export default async function OverviewPage() {
             check passed, and why it failed if it did not.
           </li>
           <li>
-            <Link href="/data-requests">Data requests</Link> - access and erasure requests, and
-            the deadlines they carry.
+            <Link href="/data-requests">Data requests</Link> - access and erasure requests, and the
+            deadlines they carry.
           </li>
           <li>
             <Link href="/users">Members</Link> - member accounts, newest first.

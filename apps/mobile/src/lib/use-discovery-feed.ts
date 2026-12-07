@@ -1,9 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  DISCOVERY_PAGE_SIZE,
-  type DiscoverySort,
-  type TemporaryFilter,
-} from '@matrimony/shared';
+import { DISCOVERY_PAGE_SIZE, type DiscoverySort, type TemporaryFilter } from '@matrimony/shared';
 import { feedItems } from '../data/sample';
 import { apiClient } from './api-client';
 import { useAuth } from './auth-context';

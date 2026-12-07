@@ -33,7 +33,9 @@ export function SelectList({ options, value, onChange }: SelectListProps) {
           >
             <View style={styles.texts}>
               <Text style={styles.label}>{option.label}</Text>
-              {option.description ? <Text style={styles.description}>{option.description}</Text> : null}
+              {option.description ? (
+                <Text style={styles.description}>{option.description}</Text>
+              ) : null}
             </View>
             <Ionicons
               name={selected ? 'radio-button-on' : 'radio-button-off'}

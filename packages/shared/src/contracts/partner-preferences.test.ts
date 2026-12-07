@@ -62,7 +62,7 @@ describe('PartnerPreferenceValuesSchema', () => {
     ).toBeNull();
   });
 
-  it('accepts the client\'s added preference answers and their compulsory ticks', () => {
+  it("accepts the client's added preference answers and their compulsory ticks", () => {
     const parsed = PartnerPreferenceValuesSchema.parse({
       ...EMPTY_VALUES,
       physical_status: ['NORMAL'],
@@ -90,7 +90,9 @@ describe('PartnerPreferenceValuesSchema', () => {
   });
 
   it('does not count a compulsory tick as a constraint on its own', () => {
-    expect(hasPartnerPreferenceConstraints({ ...EMPTY_VALUES, compulsory: ['country'] })).toBe(false);
+    expect(hasPartnerPreferenceConstraints({ ...EMPTY_VALUES, compulsory: ['country'] })).toBe(
+      false,
+    );
   });
 
   it('counts any set field as a constraint', () => {

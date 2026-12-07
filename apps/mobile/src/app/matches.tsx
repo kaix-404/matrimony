@@ -129,10 +129,7 @@ export default function MatchesScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />
         }
         ListHeaderComponent={
-          <ScreenHeader
-            title="Matches"
-            subtitle="Profiles you unlocked or shortlisted."
-          />
+          <ScreenHeader title="Matches" subtitle="Profiles you unlocked or shortlisted." />
         }
         ListEmptyComponent={
           <View style={styles.state}>
@@ -164,7 +161,9 @@ export default function MatchesScreen() {
               accessibilityRole="button"
               accessibilityLabel={`Open ${title}`}
               style={styles.card}
-              onPress={() => router.push({ pathname: '/member/[id]', params: { id: item.profile_id } })}
+              onPress={() =>
+                router.push({ pathname: '/member/[id]', params: { id: item.profile_id } })
+              }
             >
               {item.photo ? (
                 <Image source={{ uri: item.photo.url }} style={styles.photo} />

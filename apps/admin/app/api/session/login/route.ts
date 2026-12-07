@@ -21,9 +21,7 @@ import { writeSessionCookies } from '@/lib/cookies';
  * posts here instead, and a form post is answered with a redirect rather than
  * JSON - there is no script to read a body.
  */
-async function readCredentials(
-  request: Request,
-): Promise<{ raw: unknown; formPost: boolean }> {
+async function readCredentials(request: Request): Promise<{ raw: unknown; formPost: boolean }> {
   const type = request.headers.get('content-type') ?? '';
   if (type.includes('application/x-www-form-urlencoded') || type.includes('multipart/form-data')) {
     const data = await request.formData().catch(() => null);

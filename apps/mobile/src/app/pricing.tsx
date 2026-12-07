@@ -69,8 +69,8 @@ export default function PricingScreen() {
 
           <Text style={styles.sectionTitle}>Unlocking a contact</Text>
           <Text style={styles.hint}>
-            The price is set by the band of the profile you want to contact, not by your own. You pay
-            only when you choose to unlock, and the contact stays open for 24 hours.
+            The price is set by the band of the profile you want to contact, not by your own. You
+            pay only when you choose to unlock, and the contact stays open for 24 hours.
           </Text>
 
           {schedule.bands.map((band) =>
@@ -79,7 +79,8 @@ export default function PricingScreen() {
                 <View style={styles.rowText}>
                   <Text style={styles.rowLabel}>{band.label}</Text>
                   <Text style={styles.breakdown}>
-                    ₹ {band.unlock_price.base_amount} + {gstPercent(band.unlock_price.gst_rate)}% GST
+                    ₹ {band.unlock_price.base_amount} + {gstPercent(band.unlock_price.gst_rate)}%
+                    GST
                   </Text>
                 </View>
                 <Text style={styles.rowAmount}>₹ {band.unlock_price.total_amount}</Text>

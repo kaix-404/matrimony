@@ -130,9 +130,7 @@ export default async function PricingPage() {
                         </div>
                       </td>
                       <td className="mono">{money(version.baseAmount)}</td>
-                      <td className="mono">
-                        {(Number(version.gstRate) * 100).toFixed(0)}%
-                      </td>
+                      <td className="mono">{(Number(version.gstRate) * 100).toFixed(0)}%</td>
                       <td className="mono">{quoted === null ? '-' : money(quoted.totalAmount)}</td>
                       <td className="mono">{version.version}</td>
                       <td>{formatDateTime(version.effectiveFrom)}</td>

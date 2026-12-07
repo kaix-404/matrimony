@@ -55,7 +55,7 @@ export declare const NotificationResponseSchema: z.ZodObject<{
     createdAt: z.ZodDate;
     updatedAt: z.ZodDate;
 }, "strip", z.ZodTypeAny, {
-    status: "PENDING" | "SENDING" | "SENT" | "FAILED" | "SUPPRESSED";
+    status: "PENDING" | "FAILED" | "SENDING" | "SENT" | "SUPPRESSED";
     id: string;
     userId: string | null;
     event: string;
@@ -72,7 +72,7 @@ export declare const NotificationResponseSchema: z.ZodObject<{
     updatedAt: Date;
     payload?: Record<string, unknown> | undefined;
 }, {
-    status: "PENDING" | "SENDING" | "SENT" | "FAILED" | "SUPPRESSED";
+    status: "PENDING" | "FAILED" | "SENDING" | "SENT" | "SUPPRESSED";
     id: string;
     userId: string | null;
     event: string;
@@ -97,13 +97,13 @@ export declare const ListNotificationsQuerySchema: z.ZodObject<{
     status: z.ZodOptional<z.ZodEnum<["PENDING", "SENDING", "SENT", "FAILED", "SUPPRESSED"]>>;
 }, "strip", z.ZodTypeAny, {
     limit: number;
-    status?: "PENDING" | "SENDING" | "SENT" | "FAILED" | "SUPPRESSED" | undefined;
+    status?: "PENDING" | "FAILED" | "SENDING" | "SENT" | "SUPPRESSED" | undefined;
     cursor?: string | undefined;
     channel?: "PUSH" | "SMS" | "EMAIL" | "IN_APP" | undefined;
 }, {
-    status?: "PENDING" | "SENDING" | "SENT" | "FAILED" | "SUPPRESSED" | undefined;
-    limit?: number | undefined;
+    status?: "PENDING" | "FAILED" | "SENDING" | "SENT" | "SUPPRESSED" | undefined;
     cursor?: string | undefined;
+    limit?: number | undefined;
     channel?: "PUSH" | "SMS" | "EMAIL" | "IN_APP" | undefined;
 }>;
 export type ListNotificationsQuery = z.infer<typeof ListNotificationsQuerySchema>;
@@ -126,7 +126,7 @@ export declare const ListNotificationsResponseSchema: z.ZodObject<{
         createdAt: z.ZodDate;
         updatedAt: z.ZodDate;
     }, "strip", z.ZodTypeAny, {
-        status: "PENDING" | "SENDING" | "SENT" | "FAILED" | "SUPPRESSED";
+        status: "PENDING" | "FAILED" | "SENDING" | "SENT" | "SUPPRESSED";
         id: string;
         userId: string | null;
         event: string;
@@ -143,7 +143,7 @@ export declare const ListNotificationsResponseSchema: z.ZodObject<{
         updatedAt: Date;
         payload?: Record<string, unknown> | undefined;
     }, {
-        status: "PENDING" | "SENDING" | "SENT" | "FAILED" | "SUPPRESSED";
+        status: "PENDING" | "FAILED" | "SENDING" | "SENT" | "SUPPRESSED";
         id: string;
         userId: string | null;
         event: string;
@@ -164,7 +164,7 @@ export declare const ListNotificationsResponseSchema: z.ZodObject<{
     hasMore: z.ZodBoolean;
 }, "strip", z.ZodTypeAny, {
     notifications: {
-        status: "PENDING" | "SENDING" | "SENT" | "FAILED" | "SUPPRESSED";
+        status: "PENDING" | "FAILED" | "SENDING" | "SENT" | "SUPPRESSED";
         id: string;
         userId: string | null;
         event: string;
@@ -185,7 +185,7 @@ export declare const ListNotificationsResponseSchema: z.ZodObject<{
     hasMore: boolean;
 }, {
     notifications: {
-        status: "PENDING" | "SENDING" | "SENT" | "FAILED" | "SUPPRESSED";
+        status: "PENDING" | "FAILED" | "SENDING" | "SENT" | "SUPPRESSED";
         id: string;
         userId: string | null;
         event: string;

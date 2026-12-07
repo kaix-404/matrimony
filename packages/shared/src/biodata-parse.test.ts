@@ -1,9 +1,4 @@
-import {
-  extractBiodata,
-  parseDateOfBirth,
-  parseHeight,
-  splitLines,
-} from './biodata-parse';
+import { extractBiodata, parseDateOfBirth, parseHeight, splitLines } from './biodata-parse';
 
 /**
  * Biodata extraction tests.
@@ -29,9 +24,7 @@ describe('splitLines', () => {
   });
 
   it('tolerates an en dash separator', () => {
-    expect(splitLines('Religion \u2013 Hindu')).toEqual([
-      { label: 'Religion', value: 'Hindu' },
-    ]);
+    expect(splitLines('Religion \u2013 Hindu')).toEqual([{ label: 'Religion', value: 'Hindu' }]);
   });
 
   it('ignores blank lines', () => {
@@ -41,7 +34,7 @@ describe('splitLines', () => {
 
 describe('parseHeight', () => {
   it('reads feet and inches', () => {
-    expect(parseHeight("5'4\"")).toBe('163');
+    expect(parseHeight('5\'4"')).toBe('163');
     expect(parseHeight('5 ft 4 in')).toBe('163');
   });
 

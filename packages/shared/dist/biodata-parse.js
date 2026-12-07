@@ -142,7 +142,10 @@ function escapeRegExp(text) {
     return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 function cleanValue(value) {
-    return value.replace(/\s+/g, ' ').replace(/^[\s:.\u2013\u2014-]+|[\s:.\u2013\u2014-]+$/g, '').trim();
+    return value
+        .replace(/\s+/g, ' ')
+        .replace(/^[\s:.\u2013\u2014-]+|[\s:.\u2013\u2014-]+$/g, '')
+        .trim();
 }
 const GENDER_WORDS = [
     { pattern: /\b(female|girl|lady|woman|bride)\b/i, value: 'FEMALE' },
@@ -151,7 +154,10 @@ const GENDER_WORDS = [
     { pattern: /\bprefer not to say\b/i, value: 'PREFER_NOT_TO_SAY' },
 ];
 const MARITAL_WORDS = [
-    { pattern: /\bnever married\b|\bunmarried\b|\bsingle\b|\bbachelor\b|\bspinster\b/i, value: 'NEVER_MARRIED' },
+    {
+        pattern: /\bnever married\b|\bunmarried\b|\bsingle\b|\bbachelor\b|\bspinster\b/i,
+        value: 'NEVER_MARRIED',
+    },
     { pattern: /\bdivorced\b/i, value: 'DIVORCED' },
     { pattern: /\bwidow(ed)?\b/i, value: 'WIDOWED' },
     { pattern: /\bawaiting divorce\b|\bdivorce pending\b|\bseparated\b/i, value: 'AWAITING_DIVORCE' },
@@ -218,8 +224,18 @@ function parseDateOfBirth(value) {
     return null;
 }
 const MONTHS = {
-    jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6,
-    jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
+    jan: 1,
+    feb: 2,
+    mar: 3,
+    apr: 4,
+    may: 5,
+    jun: 6,
+    jul: 7,
+    aug: 8,
+    sep: 9,
+    oct: 10,
+    nov: 11,
+    dec: 12,
 };
 function normaliseYear(year) {
     if (year < 100)

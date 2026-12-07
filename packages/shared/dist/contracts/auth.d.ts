@@ -291,8 +291,8 @@ export declare const CurrentUserSchema: z.ZodObject<{
      */
     has_profile: z.ZodBoolean;
 }, "strict", z.ZodTypeAny, {
+    status: "SUSPENDED" | "DELETED" | "ACTIVE" | "PENDING_CATEGORY" | "PENDING_VERIFICATION" | "AWAITING_SETUP_FEE";
     mobile: string;
-    status: "PENDING_CATEGORY" | "PENDING_VERIFICATION" | "AWAITING_SETUP_FEE" | "ACTIVE" | "SUSPENDED" | "DELETED";
     email: string | null;
     networth_category: string;
     id: string;
@@ -303,8 +303,8 @@ export declare const CurrentUserSchema: z.ZodObject<{
     profile_complete: boolean;
     has_profile: boolean;
 }, {
+    status: "SUSPENDED" | "DELETED" | "ACTIVE" | "PENDING_CATEGORY" | "PENDING_VERIFICATION" | "AWAITING_SETUP_FEE";
     mobile: string;
-    status: "PENDING_CATEGORY" | "PENDING_VERIFICATION" | "AWAITING_SETUP_FEE" | "ACTIVE" | "SUSPENDED" | "DELETED";
     email: string | null;
     networth_category: string;
     id: string;

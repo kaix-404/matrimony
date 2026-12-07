@@ -53,8 +53,7 @@ export default async function DataRequestDetailPage({
       {request !== null ? (
         <>
           <h1>
-            {DATA_REQUEST_TYPE_LABELS[request.type]}{' '}
-            <span className="mono">{request.id}</span>
+            {DATA_REQUEST_TYPE_LABELS[request.type]} <span className="mono">{request.id}</span>
           </h1>
           <p className="lede">
             <DataRequestStatusBadge status={request.status} /> - filed{' '}

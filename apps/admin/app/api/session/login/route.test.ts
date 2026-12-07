@@ -44,11 +44,12 @@ function formRequest(): Request {
 }
 
 function upstream(status: number, body: unknown): void {
-  global.fetch = jest.fn(async () =>
-    new Response(JSON.stringify(body), {
-      status,
-      headers: { 'content-type': 'application/json' },
-    }),
+  global.fetch = jest.fn(
+    async () =>
+      new Response(JSON.stringify(body), {
+        status,
+        headers: { 'content-type': 'application/json' },
+      }),
   ) as unknown as typeof fetch;
 }
 

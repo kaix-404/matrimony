@@ -44,7 +44,11 @@ export async function adminFetch<T>(path: string, options: AdminFetchOptions = {
   }
 
   if (!response.ok) {
-    throw new ApiError(response.status, extractMessage(data) ?? `Request failed (${response.status})`, data);
+    throw new ApiError(
+      response.status,
+      extractMessage(data) ?? `Request failed (${response.status})`,
+      data,
+    );
   }
 
   return data as T;

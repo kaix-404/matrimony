@@ -108,12 +108,7 @@ exports.DEVICE_PLATFORMS = ['ANDROID', 'IOS', 'WEB'];
  * administrator against a statutory deadline (`DataRequest.dueAt`).
  */
 exports.DATA_REQUEST_TYPES = ['EXPORT', 'ERASURE'];
-exports.DATA_REQUEST_STATUSES = [
-    'REQUESTED',
-    'IN_PROGRESS',
-    'COMPLETED',
-    'REJECTED',
-];
+exports.DATA_REQUEST_STATUSES = ['REQUESTED', 'IN_PROGRESS', 'COMPLETED', 'REJECTED'];
 /**
  * Section 42 notification events. Kept as constants rather than a union so the
  * admin notification composer (section 31) can enumerate them at runtime.

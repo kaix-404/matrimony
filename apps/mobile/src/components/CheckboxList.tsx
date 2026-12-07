@@ -32,7 +32,9 @@ export function CheckboxList({ options, selected, onToggle }: CheckboxListProps)
           >
             <View style={styles.texts}>
               <Text style={styles.label}>{option.label}</Text>
-              {option.description ? <Text style={styles.description}>{option.description}</Text> : null}
+              {option.description ? (
+                <Text style={styles.description}>{option.description}</Text>
+              ) : null}
             </View>
             <Ionicons
               name={isSelected ? 'checkbox' : 'square-outline'}

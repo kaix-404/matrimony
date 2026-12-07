@@ -72,10 +72,7 @@ export function isOverdue(
  * is a decision the data subject is entitled to read, while a completed export
  * speaks for itself.
  */
-export function resolveFormError(
-  status: 'COMPLETED' | 'REJECTED',
-  notes: string,
-): string | null {
+export function resolveFormError(status: 'COMPLETED' | 'REJECTED', notes: string): string | null {
   if (status === 'REJECTED' && notes.trim().length === 0) {
     return 'Add a note explaining why the request was refused; the member is entitled to it.';
   }

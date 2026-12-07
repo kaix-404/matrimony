@@ -43,7 +43,9 @@ export default function NotificationsScreen() {
           limit: 20,
           cursor: pageCursor ?? undefined,
         });
-        setItems((prev) => (replace ? response.notifications : [...prev, ...response.notifications]));
+        setItems((prev) =>
+          replace ? response.notifications : [...prev, ...response.notifications],
+        );
         setCursor(response.nextCursor);
         setHasMore(response.hasMore);
       } catch (e) {
@@ -82,7 +84,9 @@ export default function NotificationsScreen() {
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />
         }
-        ListHeaderComponent={<ScreenHeader title="Messages" subtitle="Updates about your account." />}
+        ListHeaderComponent={
+          <ScreenHeader title="Messages" subtitle="Updates about your account." />
+        }
         ListEmptyComponent={
           <View style={styles.state}>
             {loading ? (
