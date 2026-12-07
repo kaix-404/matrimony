@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
+import { ClockModule } from '../common/clock/clock.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { VerificationService } from './verification.service';
 import { VerificationController } from './verification.controller';
@@ -18,7 +19,9 @@ import { createVerificationGateway, VerificationGateway } from './verification.g
  * a test can substitute a gateway without the network.
  */
 @Module({
-  imports: [AuthModule, NotificationsModule],
+  // `ClockModule` supplies server time: the reconciliation sweep's consent
+  // window and lookback are instants, not calendar dates read ad hoc.
+  imports: [AuthModule, ClockModule, NotificationsModule],
   controllers: [VerificationController],
   providers: [
     VerificationService,

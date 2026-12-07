@@ -92,8 +92,14 @@ export class ReconciliationStatusService {
    * itself: a boolean stored at finish time would be wrong from the moment it was
    * written. Deriving it in one place also keeps the API's `checks.reconciliation`
    * and the console's pill from reaching different verdicts.
+   *
+   * `now` is required rather than defaulted: this service holds no dependencies
+   * on purpose (the health module reads it without dragging the payments and
+   * verification modules into every bootstrap), and a `new Date()` default would
+   * put a wall clock back into the one boundary it exists to report. The caller
+   * passes the injected clock's instant; /health/ready already does.
    */
-  snapshot(now: Date = new Date()): ReconciliationStatus {
+  snapshot(now: Date): ReconciliationStatus {
     const activity = lastActivityAt(this.status);
     return {
       ...structuredClone(this.status),

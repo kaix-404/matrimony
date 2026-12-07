@@ -125,8 +125,7 @@ export function toPreferenceValues(row: PreferenceRow): PartnerPreferenceValues 
     smoking_habits: row.smokingHabits as PartnerPreferenceValues['smoking_habits'],
     kuja_dosham: row.kujaDosham as PartnerPreferenceValues['kuja_dosham'],
     employed_in: row.employedIn as PartnerPreferenceValues['employed_in'],
-    annual_income_bands:
-      row.annualIncomeBands as PartnerPreferenceValues['annual_income_bands'],
+    annual_income_bands: row.annualIncomeBands as PartnerPreferenceValues['annual_income_bands'],
     compulsory: row.compulsoryFilters as PartnerPreferenceValues['compulsory'],
   };
 }
@@ -180,12 +179,15 @@ export function toPreferenceColumns(
  * to be shown profiles of unknown religion.
  *
  * Age is a date range rather than a computed age so the query can use the
- * `(gender, dateOfBirth)` index, and `now` is a parameter so the boundaries are
- * testable without freezing the clock.
+ * `(gender, dateOfBirth)` index, and `now` is a required parameter so the
+ * boundaries are testable without freezing the clock. It is deliberately not
+ * defaulted: a `new Date()` default reads the wall clock at whatever moment the
+ * caller forgot to pass one, which is exactly the UTC-year boundary that shifts
+ * on 1 January.
  */
 export function partnerPreferenceWhere(
   preference: PartnerPreferenceValues | null,
-  now: Date = new Date(),
+  now: Date,
   only?: ReadonlySet<PreferenceFilterKey>,
 ): Prisma.ProfileWhereInput {
   if (preference === null || !hasPartnerPreferenceConstraints(preference)) return {};
@@ -332,7 +334,9 @@ const is = (stored: string | null, wanted: string): boolean =>
 export function meetsCompulsoryFilters(
   preference: PartnerPreferenceValues,
   viewer: ViewerProfileFacts,
-  now: Date = new Date(),
+  // Required, like `partnerPreferenceWhere`'s: this compares completed years, so
+  // a defaulted wall clock would make a birthday boundary the caller's problem.
+  now: Date,
 ): boolean {
   const ticked = new Set<PreferenceFilterKey>(preference.compulsory);
   if (ticked.size === 0) return true;
@@ -349,10 +353,16 @@ export function meetsCompulsoryFilters(
 
   if (ticked.has('height')) {
     const height = viewer.heightCm;
-    if (preference.height_min_cm !== null && (height === null || height < preference.height_min_cm)) {
+    if (
+      preference.height_min_cm !== null &&
+      (height === null || height < preference.height_min_cm)
+    ) {
       return false;
     }
-    if (preference.height_max_cm !== null && (height === null || height > preference.height_max_cm)) {
+    if (
+      preference.height_max_cm !== null &&
+      (height === null || height > preference.height_max_cm)
+    ) {
       return false;
     }
   }
@@ -365,7 +375,11 @@ export function meetsCompulsoryFilters(
     return false;
   }
 
-  if (ticked.has('religion') && preference.religion !== null && !is(viewer.religion, preference.religion)) {
+  if (
+    ticked.has('religion') &&
+    preference.religion !== null &&
+    !is(viewer.religion, preference.religion)
+  ) {
     return false;
   }
   if (
@@ -382,7 +396,11 @@ export function meetsCompulsoryFilters(
   ) {
     return false;
   }
-  if (ticked.has('country') && preference.country !== null && !is(viewer.country, preference.country)) {
+  if (
+    ticked.has('country') &&
+    preference.country !== null &&
+    !is(viewer.country, preference.country)
+  ) {
     return false;
   }
   if (ticked.has('state') && preference.state !== null && !is(viewer.state, preference.state)) {
@@ -417,7 +435,8 @@ export function meetsCompulsoryFilters(
   if (ticked.has('eating') && !inSet(viewer.foodPreference, preference.eating_habits)) return false;
   if (ticked.has('drinking') && !inSet(viewer.drinking, preference.drinking_habits)) return false;
   if (ticked.has('smoking') && !inSet(viewer.smoking, preference.smoking_habits)) return false;
-  if (ticked.has('kuja_dosham') && !inSet(viewer.manglikStatus, preference.kuja_dosham)) return false;
+  if (ticked.has('kuja_dosham') && !inSet(viewer.manglikStatus, preference.kuja_dosham))
+    return false;
   if (ticked.has('employed_in') && !inSet(viewer.employedIn, preference.employed_in)) return false;
 
   return true;

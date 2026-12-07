@@ -256,7 +256,7 @@ describe('ProviderReconciliationSweeper — published status', () => {
     await settle();
     sweeper.onModuleDestroy();
 
-    const snapshot = status.snapshot();
+    const snapshot = status.snapshot(new Date());
     expect(snapshot).toMatchObject({
       runs: 1,
       inFlight: false,
@@ -283,19 +283,19 @@ describe('ProviderReconciliationSweeper — published status', () => {
     await jest.advanceTimersByTimeAsync(0);
     await jest.advanceTimersByTimeAsync(10 * 60_000);
 
-    expect(status.snapshot()).toMatchObject({
+    expect(status.snapshot(new Date())).toMatchObject({
       runs: 2,
       consecutiveFailures: 2,
       lastError: 'db down',
     });
     // The pass that threw publishes null rather than a summary full of zeros,
     // which would read as "nothing outstanding".
-    expect(status.snapshot().lastRun?.payments).toBeNull();
+    expect(status.snapshot(new Date()).lastRun?.payments).toBeNull();
 
     options.paymentsFails = false;
     await jest.advanceTimersByTimeAsync(10 * 60_000);
 
-    expect(status.snapshot()).toMatchObject({
+    expect(status.snapshot(new Date())).toMatchObject({
       runs: 3,
       consecutiveFailures: 0,
       // Kept after recovery: "it failed, then it worked" is the useful history,

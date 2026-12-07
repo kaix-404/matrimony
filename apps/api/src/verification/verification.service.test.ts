@@ -6,6 +6,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { NOTIFICATION_EVENTS } from '@matrimony/shared';
+import { FrozenClock } from '../common/clock/clock.service';
 import { VerificationService, parseBirthYear } from './verification.service';
 import type { VerificationGateway } from './verification.gateway';
 import type { NotificationsService } from '../notifications/notifications.service';
@@ -237,12 +238,21 @@ function harness() {
       users.push(row);
       return row;
     },
-    service(gateway: VerificationGateway): VerificationService {
+    /**
+     * The service under test.
+     *
+     * `now` pins the clock. The sweep's consent window is a boundary, and a test
+     * reading the real clock could not say which side of it an attempt fell on:
+     * every fixture is either long lapsed or not yet, whichever day the suite
+     * happens to run.
+     */
+    service(gateway: VerificationGateway, now: Date = new Date()): VerificationService {
       return new VerificationService(
         prisma as never,
         gateway,
         notifications as unknown as NotificationsService,
         storage as never,
+        new FrozenClock(now),
       );
     },
   };
@@ -776,6 +786,44 @@ describe('VerificationService.decideManualVerification', () => {
  */
 describe('VerificationService.reconcilePending', () => {
   const LAPSED = new Date('2026-10-04T09:00:00.000Z');
+
+  it('reads its consent window from the injected clock, not the wall clock', async () => {
+    // Two minutes before the attempt's link lapses — exactly `RECONCILE.graceMs`,
+    // so the member may still be inside the session. This suite runs months
+    // later, so the same row read against the wall clock is long lapsed and would
+    // be swept. Only the injected clock separates the two answers.
+    const NOW = new Date('2026-10-04T09:00:00.000Z');
+
+    const live = harness();
+    live.seedIdentity({ providerReferenceExpiresAt: new Date('2026-10-04T09:02:00.000Z') });
+    live.seedUser('u1', 'PENDING_VERIFICATION');
+
+    const reads: string[] = [];
+    const untouched = await live
+      .service(
+        gateway({
+          fetchDigiLockerStatus: async (input) => {
+            reads.push(input.verificationId);
+            return { status: 'PENDING' };
+          },
+        }),
+        NOW,
+      )
+      .reconcilePending();
+
+    // Not fetched at all, rather than fetched and discarded.
+    expect(reads).toEqual([]);
+    expect(untouched.checked).toBe(0);
+
+    // One second the other side of the boundary: now the link has lapsed, so the
+    // sweep does ask.
+    const lapsed = harness();
+    lapsed.seedIdentity({ providerReferenceExpiresAt: new Date('2026-10-04T08:57:59.000Z') });
+    lapsed.seedUser('u1', 'PENDING_VERIFICATION');
+
+    const due = await lapsed.service(gateway(), NOW).reconcilePending();
+    expect(due.checked).toBe(1);
+  });
 
   it('applies a pass the supplier recorded for an attempt whose webhook never arrived', async () => {
     const h = harness();

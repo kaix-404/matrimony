@@ -19,6 +19,7 @@ import {
   type VerificationStatusResponse,
   type VerificationWebhook,
 } from '@matrimony/shared';
+import { ClockService } from '../common/clock/clock.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { StorageService } from '../storage/s3.service';
 import { VerificationGateway } from './verification.gateway';
@@ -110,6 +111,7 @@ export class VerificationService {
     private readonly gateway: VerificationGateway,
     private readonly notifications: NotificationsService,
     private readonly storage: StorageService,
+    private readonly clock: ClockService,
   ) {}
 
   /**
@@ -149,7 +151,7 @@ export class VerificationService {
     const existing = await this.prisma.identityVerification.findUnique({ where: { userId } });
     if (existing?.status === 'VERIFIED') return this.toResponse(existing);
 
-    const now = new Date();
+    const now = this.clock.now();
 
     const consent = await this.prisma.consentRecord.create({
       data: {
@@ -321,7 +323,7 @@ export class VerificationService {
     }
     if (head.contentType !== null) assertDocumentType(head.contentType);
 
-    const now = new Date();
+    const now = this.clock.now();
 
     const consent = await this.prisma.consentRecord.create({
       data: {
@@ -393,7 +395,7 @@ export class VerificationService {
       throw new ConflictException('This check is no longer awaiting review');
     }
 
-    const now = new Date();
+    const now = this.clock.now();
 
     if (input.decision === 'APPROVE') {
       await this.prisma.$transaction(async (tx) => {
@@ -564,7 +566,12 @@ export class VerificationService {
     // graph, does no work and makes no vendor call.
     if (!this.gateway.configured) return summary;
 
-    const now = new Date();
+    // The consent window and the lookback are both instants computed from the
+    // injected clock. They decide which attempts this sweep may touch, so a wall
+    // clock here would be the one pair of bounds in this service no test could pin
+    // down: the fixture either lapsed long ago or has not yet, and either way the
+    // answer would say nothing about the boundary.
+    const now = this.clock.now();
     const attempts = await this.prisma.identityVerification.findMany({
       where: {
         // Manual checks are excluded by `vendor`: a human decides those, and
@@ -652,7 +659,7 @@ export class VerificationService {
     failureCode: string,
     reason: string | null = null,
   ): Promise<void> {
-    const now = new Date();
+    const now = this.clock.now();
     // Read before the write: the row goes on to be updated, and the decision to
     // announce an outcome is about what changed, not about what it now says.
     const previousStatus = identity.status;
