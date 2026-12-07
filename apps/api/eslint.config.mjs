@@ -31,7 +31,10 @@ export default tseslint.config(
     rules: {
       // Unused arguments prefixed with `_` are the deliberate "required by the
       // interface, not used here" case, e.g. pipe signatures.
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
       // An `any` defeats the point of the typed Prisma client, so it has to be
       // justified rather than slipped in.
       '@typescript-eslint/no-explicit-any': 'error',

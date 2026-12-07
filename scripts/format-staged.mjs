@@ -15,10 +15,11 @@
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 
-// The same set as the root `format` / `format:check` scripts. `.mjs` and `.cjs`
-// are deliberately absent: the gates do not check them either, and a hook that
-// reformatted files the gate ignores would make commits differ from CI.
-const FORMATTED = /\.(?:ts|tsx|js|jsx|json|md|yml|yaml)$/;
+// The same set as the root `format` / `format:check` scripts, including the
+// `.mjs` scripts that build the report and this hook itself. A hook narrower than
+// the gate would let a drifted file through to CI; one broader than the gate
+// would rewrite files CI never checks.
+const FORMATTED = /\.(?:ts|tsx|js|jsx|mjs|cjs|json|md|yml|yaml)$/;
 
 const git = (args) => execFileSync('git', args, { encoding: 'utf8' });
 

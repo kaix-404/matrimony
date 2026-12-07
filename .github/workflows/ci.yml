@@ -131,7 +131,13 @@ jobs:
       - name: Test the report builder
         run: npm run test:scripts
 
+      # Nothing commits on a runner, so the hooks are dead weight there, and the
+      # package's own postinstall would write them into the checkout. It reads
+      # only `SKIP_INSTALL_SIMPLE_GIT_HOOKS` — not `CI` — so set that as well as
+      # relying on the guard in scripts/install-git-hooks.mjs.
       - name: Install dependencies
+        env:
+          SKIP_INSTALL_SIMPLE_GIT_HOOKS: '1'
         run: npm ci --legacy-peer-deps
 
       # Nothing else here reads formatting, so drift is invisible until a

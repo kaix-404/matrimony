@@ -119,7 +119,10 @@ describe('the committed report', () => {
     // the failure this file exists to catch before CI does.
     const synced = syncFacts(markdown, metrics);
 
-    assert.match(synced, /^\*\*Report Date:\*\* December 7, 2026 \| \*\*Branch:\*\* main \(1a2b3c4\)/m);
+    assert.match(
+      synced,
+      /^\*\*Report Date:\*\* December 7, 2026 \| \*\*Branch:\*\* main \(1a2b3c4\)/m,
+    );
     assert.match(synced, /All gates are green with 1600 automated tests passing\./);
   });
 

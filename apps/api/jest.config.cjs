@@ -5,7 +5,17 @@ module.exports = {
   rootDir: 'src',
   testMatch: ['**/*.test.ts', '**/*.spec.ts'],
   transform: {
-    '^.+\\.ts$': ['ts-jest', { tsconfig: { module: 'CommonJS', target: 'ES2022', experimentalDecorators: true, emitDecoratorMetadata: true } }],
+    '^.+\\.ts$': [
+      'ts-jest',
+      {
+        tsconfig: {
+          module: 'CommonJS',
+          target: 'ES2022',
+          experimentalDecorators: true,
+          emitDecoratorMetadata: true,
+        },
+      },
+    ],
   },
   moduleNameMapper: {
     '^@matrimony/shared$': '<rootDir>/../../../packages/shared/src/index.ts',

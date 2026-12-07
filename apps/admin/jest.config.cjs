@@ -8,7 +8,10 @@ module.exports = {
   // Server components are still exercised through `next build` and a real API.
   testMatch: ['<rootDir>/lib/**/*.test.ts', '<rootDir>/app/**/*.test.ts'],
   transform: {
-    '^.+\\.ts$': ['ts-jest', { tsconfig: { module: 'CommonJS', target: 'ES2022', esModuleInterop: true } }],
+    '^.+\\.ts$': [
+      'ts-jest',
+      { tsconfig: { module: 'CommonJS', target: 'ES2022', esModuleInterop: true } },
+    ],
   },
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/$1',

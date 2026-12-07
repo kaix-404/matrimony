@@ -17,8 +17,8 @@
     "lint": "npm run lint --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "test:scripts": "node --test \"scripts/lib/*.test.mjs\"",
-    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md,yml,yaml}\"",
-    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md,yml,yaml}\"",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,mjs,cjs,json,md,yml,yaml}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,mjs,cjs,json,md,yml,yaml}\"",
     "report:build": "node scripts/build-status-report.mjs",
     "docs:pdf": "node scripts/build-doc-pdf.mjs",
     "docs:check": "node scripts/check-docs-render.mjs",
@@ -42,7 +42,7 @@
     "dev:logs": "docker compose -f infra/docker/docker-compose.yml logs -f",
     "setup": "npm install && npm run prisma:generate && npm run prisma:migrate && npm run prisma:seed",
     "verify": "npm run prisma:validate && npm run prisma:generate && npm run typecheck && npm run lint && npm run format:check && npm run test:scripts && npm run test && npm run docs:check && npm run email-copy:check && npm run token-copy:check && npm run providers:check && npm run test:health-alert && npm run build && npm run report:build -- --last-code",
-    "prepare": "simple-git-hooks"
+    "prepare": "node scripts/install-git-hooks.mjs"
   },
   "simple-git-hooks": {
     "pre-commit": "node scripts/format-staged.mjs"
