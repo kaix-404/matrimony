@@ -123,6 +123,14 @@ jobs:
       - name: Check provider roles
         run: npm run providers:check
 
+      # The report builder decides what the committed report says, and CI fails
+      # when a rebuild differs — but nothing tested the rewrites themselves, so a
+      # reworded heading that broke an anchor surfaced only as a failed push. The
+      # tests are fixtures over the pure half and use Node's own runner, so like
+      # `docs:check` this needs no dependencies and fails before an install.
+      - name: Test the report builder
+        run: npm run test:scripts
+
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
 
