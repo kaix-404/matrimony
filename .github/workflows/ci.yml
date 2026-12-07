@@ -126,6 +126,13 @@ jobs:
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
 
+      # Nothing else here reads formatting, so drift is invisible until a
+      # reflow lands as review noise — that is how 132 files once drifted while
+      # every gate stayed green. Prettier is a root devDependency, so this runs
+      # after the install and fails in seconds, ahead of the slower gates.
+      - name: Check formatting
+        run: npm run format:check
+
       - name: Verify schema
         run: npm run prisma:validate
 
