@@ -6,6 +6,12 @@ import { mockRequestOtp, mockRouter, resetScreenMocks } from '../../testing/scre
 // screen in behind it.
 import AuthScreen from '../../app/auth';
 
+// A cold first run has to transform the whole expo-router graph before the first
+// press, which has taken over Jest's five-second default on this machine and
+// failed the suite on the one run that matters — the first after a change. The
+// work is bounded, just slower than the default allows.
+jest.setTimeout(20_000);
+
 /**
  * What the sign-in screen says when its code cannot be sent.
  *

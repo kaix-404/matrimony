@@ -1,4 +1,5 @@
 import { Test } from '@nestjs/testing';
+import { ClockService, FrozenClock } from '../common/clock/clock.service';
 import { PrismaClient } from '../prisma/prisma-client';
 import { StorageService } from '../storage/s3.service';
 import { DiscoveryService } from './discovery.service';
@@ -192,7 +193,11 @@ class FakePrisma {
       where: { userId: { in: string[] }; compulsoryFilters?: { isEmpty?: boolean } };
     }) => {
       return where.userId.in
-        .map((userId) => ({ ...EMPTY_CANDIDATE_PREFERENCE, ...this.candidatePreferences[userId], userId }))
+        .map((userId) => ({
+          ...EMPTY_CANDIDATE_PREFERENCE,
+          ...this.candidatePreferences[userId],
+          userId,
+        }))
         .filter((row) => {
           if (where.compulsoryFilters?.isEmpty === false) {
             return (row.compulsoryFilters as string[]).length > 0;
@@ -408,6 +413,7 @@ describe('DiscoveryService', () => {
   let prisma: FakePrisma;
   let service: DiscoveryService;
   let preferences: { effectiveDiscoveryCategories: jest.Mock };
+  let clock: FrozenClock;
 
   const query = (over: Partial<DiscoveryQuery> = {}): DiscoveryQuery => ({
     limit: 20,
@@ -419,6 +425,10 @@ describe('DiscoveryService', () => {
   beforeEach(async () => {
     prisma = new FakePrisma();
     preferences = { effectiveDiscoveryCategories: jest.fn() };
+    // Age bounds are UTC-year date ranges, so the year they land in is the
+    // clock's. Fixed here rather than read from the machine: a suite that reads
+    // the wall clock answers differently on 1 January.
+    clock = new FrozenClock(new Date('2026-06-01T12:00:00Z'));
 
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -432,6 +442,7 @@ describe('DiscoveryService', () => {
         },
         { provide: VisibilityPreferenceService, useValue: preferences },
         PartnerPreferenceService,
+        { provide: ClockService, useValue: clock },
       ],
     }).compile();
 
@@ -806,6 +817,7 @@ describe('DiscoveryService', () => {
           },
           { provide: VisibilityPreferenceService, useValue: preferences },
           PartnerPreferenceService,
+          { provide: ClockService, useValue: clock },
         ],
       }).compile();
 
@@ -964,7 +976,7 @@ describe('DiscoveryService', () => {
       ]);
     });
 
-    it("hides the viewer from a candidate whose compulsory filters they fail", async () => {
+    it('hides the viewer from a candidate whose compulsory filters they fail', async () => {
       // The client's reference makes the ticks mutual: a member's compulsory
       // filters decide who may appear to them, so this viewer must not turn up in
       // the feed of someone who insisted on a different eating habit.
@@ -979,7 +991,7 @@ describe('DiscoveryService', () => {
       expect(result.items.map((item) => item.profile_id)).toEqual([pid('hindu')]);
     });
 
-    it('keeps the viewer when the candidate\'s compulsory filters are unticked', async () => {
+    it("keeps the viewer when the candidate's compulsory filters are unticked", async () => {
       // Same answers, no tick: stated, not enforced — in either direction.
       both();
       prisma.viewerFacts = { ...prisma.viewerFacts, foodPreference: 'Vegetarian' };
@@ -1021,6 +1033,57 @@ describe('DiscoveryService', () => {
 
       const result = await service.search('viewer', query());
       expect(result.items.map((item) => item.profile_id)).toEqual([pid('hindu')]);
+    });
+  });
+
+  /**
+   * Age bounds are UTC-year date ranges, so the year they land in is the clock's.
+   *
+   * Read from the wall clock, the same request answers differently a second after
+   * midnight on 1 January — a once-a-year boundary that would surface as one
+   * unattributable failure in whichever run happened to be awake for it, not as
+   * a failing test. Injecting the clock puts the boundary under test.
+   */
+  describe('age bounds', () => {
+    beforeEach(() => {
+      preferences.effectiveDiscoveryCategories.mockResolvedValue(['LOW']);
+      prisma.pricing = [{ category: 'LOW', baseAmount: dec(99), gstRate: dec(0.18) }];
+      // A candidate who accepts the viewer, so the scope is non-empty and the
+      // candidate query — the thing carrying the age bounds — actually runs.
+      seedEligible('a', 'LOW', { visibilityConfigured: true, visibleTo: ['LOW'] });
+    });
+
+    const birthRange = () =>
+      (prisma.lastProfileWhere as { dateOfBirth?: { gte?: Date; lte?: Date } }).dateOfBirth;
+
+    it("computes a temporary age filter in the clock's year, not the wall clock's", async () => {
+      // Half a minute into 2027. The wall clock would say 2026 and move both ends
+      // of the range back a year.
+      clock.set('2027-01-01T00:00:30Z');
+
+      await service.search('viewer', query({ filters: { age_min: 18, age_max: 40 } }));
+
+      expect(birthRange()).toEqual({
+        gte: new Date(Date.UTC(2027 - 40, 0, 1)),
+        lte: new Date(Date.UTC(2027 - 18, 11, 31)),
+      });
+    });
+
+    it("does the same for a saved preference's ticked age range", async () => {
+      clock.set('2027-01-01T00:00:30Z');
+      prisma.partnerPreferenceRow = {
+        ...EMPTY_CANDIDATE_PREFERENCE,
+        ageMin: 25,
+        ageMax: 35,
+        compulsoryFilters: ['age'],
+      };
+
+      await service.search('viewer', query());
+
+      expect(birthRange()).toEqual({
+        gte: new Date(Date.UTC(2027 - 35, 0, 1)),
+        lte: new Date(Date.UTC(2027 - 25, 11, 31)),
+      });
     });
   });
 

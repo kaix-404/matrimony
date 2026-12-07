@@ -5,6 +5,10 @@ import { mockRequestEmailOtp, resetScreenMocks } from '../../testing/screen-mock
 // screen in behind it.
 import ChangeEmailScreen from '../../app/change-email';
 
+// Cold first run: see auth.test.tsx. Rendering this screen pulls the same
+// expo-router graph, which has exceeded Jest's five-second default while cold.
+jest.setTimeout(20_000);
+
 /**
  * What the email code screen says when the send is refused.
  *

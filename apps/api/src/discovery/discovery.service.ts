@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma, PrismaClient, type PhotoType } from '../prisma/prisma-client';
+import { ClockService } from '../common/clock/clock.service';
 import { StorageService } from '../storage/s3.service';
 import { VisibilityPreferenceService } from './visibility-preference.service';
 import {
@@ -119,6 +120,7 @@ export class DiscoveryService {
     private readonly storage: StorageService,
     private readonly preferences: VisibilityPreferenceService,
     private readonly partnerPreferences: PartnerPreferenceService,
+    private readonly clock: ClockService,
   ) {}
 
   async search(viewerId: string, query: DiscoveryQuery): Promise<DiscoveryResponse> {
@@ -139,14 +141,20 @@ export class DiscoveryService {
     // feed rather than a permission: a candidate outside them can still be opened
     // directly by id.
     const partnerPreference = await this.partnerPreferences.get(viewerId);
-    const now = new Date();
+    // One clock read for the whole request, from the injected clock. Both age
+    // filters below become `dateOfBirth` bounds computed from the current UTC
+    // year, and a second wall-clock read could straddle midnight on 1 January and
+    // evaluate the temporary filter and the saved preference in different years.
+    // Injecting the clock also means the boundary itself can be tested rather
+    // than only showing up in whichever run happens to be awake for it.
+    const now = this.clock.now();
     // One rule: the member's ticked preferences filter, and nothing else does.
     // Rows saved before the ticks existed were backfilled with a tick on every
     // answer they had, so no feed silently widened when the rule arrived.
     const where: Prisma.ProfileWhereInput = {
       ...this.candidateWhere(viewerId, viewerBand, scope),
       ...partnerPreferenceWhere(partnerPreference.preference, now),
-      ...this.temporaryFilter(query),
+      ...this.temporaryFilter(query, now),
     };
 
     // A candidate's own compulsory filters can remove a row the query already
@@ -303,11 +311,7 @@ export class DiscoveryService {
    * discovery and recommendations spread it and then add their own filters, so
    * a recommendation can never surface a profile the viewer could not discover.
    */
-  candidateWhere(
-    viewerId: string,
-    viewerBand: string,
-    scope: string[],
-  ): Prisma.ProfileWhereInput {
+  candidateWhere(viewerId: string, viewerBand: string, scope: string[]): Prisma.ProfileWhereInput {
     return {
       status: 'APPROVED',
       // Section 21/36: a paused or deleted profile stays private.
@@ -409,7 +413,7 @@ export class DiscoveryService {
    * preferences." Every field here is ANDed with the category scope rather than
    * ORed, so a filter can only ever remove candidates.
    */
-  private temporaryFilter(query: DiscoveryQuery): Prisma.ProfileWhereInput {
+  private temporaryFilter(query: DiscoveryQuery, now: Date): Prisma.ProfileWhereInput {
     const filters = query.filters;
     if (!filters) return {};
 
@@ -439,9 +443,11 @@ export class DiscoveryService {
 
     // Age is bounded as a date range in the database rather than computed in
     // application code, so it can use the (gender, dateOfBirth) index. Years are
-    // inclusive at both ends.
+    // inclusive at both ends, and come from the request's single clock read
+    // rather than a fresh `new Date()`: the bound is a UTC year, so a per-call
+    // read is the one way this filter could shift under a request at New Year.
     if (filters.age_min !== undefined || filters.age_max !== undefined) {
-      const thisYear = new Date().getUTCFullYear();
+      const thisYear = now.getUTCFullYear();
       where.dateOfBirth = {
         ...(filters.age_max !== undefined
           ? { gte: new Date(Date.UTC(thisYear - filters.age_max, 0, 1)) }

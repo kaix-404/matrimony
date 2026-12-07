@@ -5,6 +5,10 @@ import { mockRequestOtp, resetScreenMocks } from '../../testing/screen-mocks';
 // screen in behind it.
 import ChangeMobileScreen from '../../app/change-mobile';
 
+// Cold first run: see auth.test.tsx. Rendering this screen pulls the same
+// expo-router graph, which has exceeded Jest's five-second default while cold.
+jest.setTimeout(20_000);
+
 /**
  * What the number-change screen says when the code cannot be sent.
  *

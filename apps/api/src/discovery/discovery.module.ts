@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
+import { ClockModule } from '../common/clock/clock.module';
 import { StorageModule } from '../storage/storage.module';
 import { VisibilityPreferenceService } from './visibility-preference.service';
 import { VisibilityPreferenceController } from './visibility-preference.controller';
@@ -21,7 +22,9 @@ import { DiscoveryController } from './discovery.controller';
  * the same eligibility/visibility predicate instead of restating it.
  */
 @Module({
-  imports: [AuthModule, StorageModule],
+  // `ClockModule` supplies server time: discovery's age bounds are UTC-year
+  // date ranges, so they read the injected clock like every other expiry rule.
+  imports: [AuthModule, ClockModule, StorageModule],
   controllers: [VisibilityPreferenceController, PartnerPreferenceController, DiscoveryController],
   providers: [VisibilityPreferenceService, PartnerPreferenceService, DiscoveryService],
   exports: [VisibilityPreferenceService, PartnerPreferenceService, DiscoveryService],
