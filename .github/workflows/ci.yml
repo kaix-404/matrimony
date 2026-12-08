@@ -67,6 +67,15 @@ jobs:
         with:
           fetch-depth: 0
 
+      # This job runs its steps individually rather than through
+      # `npm run verify`, so the guard that chain ends with never runs here: a
+      # step that rewrote a tracked file during a build or a test would pass.
+      # Recorded before anything else touches the checkout, so the comparison at
+      # the end is against the commit itself and not against a tree some earlier
+      # step already changed. Needs no dependencies, only git and node.
+      - name: Record the tree this job starts from
+        run: node scripts/check-tree-unchanged.mjs --save
+
       # Lints the workflows, which nothing else here does. health-alert.yml runs
       # only on cron and manual dispatch, so a defect in it cannot redden a pull
       # request: the probe just stops alerting, the one failure it exists to catch.
@@ -261,3 +270,10 @@ jobs:
 
           kill "$API_PID" 2>/dev/null || true
           exit 0
+
+      # The counterpart of the snapshot at the top: fails, naming the file, if
+      # any step above rewrote a tracked path. Ignored output (node_modules,
+      # `.next`, the mobile exports) is not tracked, so rebuilding it is fine;
+      # what this catches is a step editing something the commit owns.
+      - name: Check no step modified the tree
+        run: node scripts/check-tree-unchanged.mjs --check

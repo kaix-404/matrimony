@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 /**
- * Fails `npm run verify` when it leaves a tracked file modified.
+ * Fails a run that leaves a tracked file modified.
+ *
+ * Used in two places: at either end of `npm run verify`, and at either end of
+ * CI's job, which runs its steps individually rather than through that chain.
  *
  * `verify` used to end by rebuilding the status report and by building the admin
  * app, which rewrote `next-env.d.ts`; both changed the tree they were judging.
@@ -93,14 +96,14 @@ function snapshot() {
 
 function save() {
   writeFileSync(snapshotPath, JSON.stringify(snapshot(), null, 2));
-  console.log('Recorded the tracked state `verify` starts from.');
+  console.log('Recorded the tracked state this run starts from.');
 }
 
 function check() {
   if (!existsSync(snapshotPath)) {
     throw new Error(
-      'No starting snapshot: run this through `npm run verify` (it saves one first) rather than ' +
-        '`--check` on its own.',
+      'No starting snapshot: run this through `npm run verify` or CI (both save one first) rather ' +
+        'than `--check` on its own.',
     );
   }
 
@@ -130,12 +133,12 @@ function check() {
   }
 
   if (changed.length === 0) {
-    console.log('`verify` left every tracked file as it found it.');
+    console.log('No tracked file changed during the run.');
     return;
   }
 
-  console.error('`verify` modified tracked files, so its result is not reproducible from what it');
-  console.error('checked. Each of these changed during the run:');
+  console.error('This run modified tracked files, so what it reported is not reproducible from');
+  console.error('what it checked. Each of these changed during the run:');
   for (const line of changed) console.error(line);
   console.error(
     'A verification step is writing to the tree: make it check instead, or stop tracking the ' +
