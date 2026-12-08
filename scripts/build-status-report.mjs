@@ -28,6 +28,15 @@
  * run for no change at all. The hash beside the branch name is that same commit,
  * so the whole header is derived and a bump needs no edit by hand.
  *
+ * `--check` ASKS INSTEAD OF WRITING
+ * ---------------------------------
+ * `npm run verify` used to end by rebuilding this report, so the one command
+ * that is supposed to tell you whether the tree is sound could leave it
+ * modified — a verification that changes what it verifies. `report:check`
+ * measures the same facts and compares them with the committed markdown without
+ * writing anything, and exits non-zero naming the lines that differ. The
+ * builder itself still writes, because that is what a report bump is.
+ *
  * The rendering — parser, HTML, text and the print path — lives in
  * `scripts/lib/markdown-doc.mjs`, shared with `build-doc-pdf.mjs` so a second
  * document cannot drift from this one in how it is laid out.
@@ -271,35 +280,87 @@ function measure() {
 // ---------------------------------------------------------------------------
 
 const metrics = measure();
+const summary =
+  `${metrics.tests} tests in ${metrics.suites} suites (` +
+  metrics.counts
+    .map((workspace) => `${workspace.label} ${workspace.tests}/${workspace.suites}`)
+    .join(', ') +
+  `), ${metrics.permissionKeys} permission keys, commit ${metrics.commit}, ${metrics.date}.`;
 
 const original = readFileSync(markdownPath, 'utf8').replace(/^\uFEFF/, '');
 const markdown = syncFacts(original, metrics);
-if (markdown !== original) {
-  writeFileSync(markdownPath, markdown, 'utf8');
-  console.log('Recorded the measured counts in the markdown.');
+
+/**
+ * Where the committed report and the measured one part company, line by line.
+ *
+ * A bare "the report is stale" leaves the reader to rebuild and diff it
+ * themselves, which is the work this is meant to save. Stops at twenty lines so
+ * a report generated for a different commit cannot bury the actual message.
+ */
+function differences(current, expected) {
+  const before = current.split('\n');
+  const after = expected.split('\n');
+  const lines = [];
+  for (let index = 0; index < Math.max(before.length, after.length); index += 1) {
+    if (before[index] === after[index]) continue;
+    if (lines.length >= 20) {
+      lines.push('  ...more differences not shown.');
+      break;
+    }
+    if (before[index] !== undefined) lines.push(`  line ${index + 1} says: ${before[index]}`);
+    if (after[index] !== undefined) lines.push(`  line ${index + 1} should say: ${after[index]}`);
+  }
+  return lines;
 }
 
-const blocks = parse(markdown);
-const { html, counts } = renderHtml(blocks, { title: TITLE });
-const text = renderText(blocks);
-assertNothingLost(markdown, html, text, blocks);
-
-writeFileSync(htmlPath, html, 'utf8');
-writeFileSync(textPath, text, 'utf8');
-console.log(
-  `Wrote the HTML and text copies: ${counts.heading} headings, ${counts.item} items, ${counts.row} table rows, wrapped to ${TEXT_WIDTH} columns.`,
-);
-console.log(
-  `Measured ${metrics.tests} tests in ${metrics.suites} suites (${metrics.counts
-    .map((workspace) => `${workspace.label} ${workspace.tests}/${workspace.suites}`)
-    .join(', ')}), ${metrics.permissionKeys} permission keys.`,
-);
-
-const converter = findConverter();
-if (converter === null) {
-  console.log(
-    'PDF skipped: no pandoc, wkhtmltopdf or Chromium browser found. The .pdf beside the other copies is stale until one is available or the HTML is printed from a browser.',
+/** The report as a build would leave it, without touching the file. */
+function checkReport() {
+  if (markdown === original) {
+    console.log(`The report is current: ${summary}`);
+    return;
+  }
+  console.error(`The report is stale. Measured: ${summary}`);
+  for (const line of differences(original, markdown)) console.error(line);
+  console.error(
+    'Run `npm run report:build -- --last-code` and commit the result, or the report no ' +
+      'longer describes this tree.',
   );
+  process.exitCode = 1;
+}
+
+/** Writes the markdown bump and the copies rendered from it. */
+function writeReport() {
+  if (markdown !== original) {
+    writeFileSync(markdownPath, markdown, 'utf8');
+    console.log('Recorded the measured counts in the markdown.');
+  }
+
+  const blocks = parse(markdown);
+  const { html, counts } = renderHtml(blocks, { title: TITLE });
+  const text = renderText(blocks);
+  assertNothingLost(markdown, html, text, blocks);
+
+  writeFileSync(htmlPath, html, 'utf8');
+  writeFileSync(textPath, text, 'utf8');
+  console.log(
+    `Wrote the HTML and text copies: ${counts.heading} headings, ${counts.item} items, ${counts.row} table rows, wrapped to ${TEXT_WIDTH} columns.`,
+  );
+  console.log(`Measured ${summary}`);
+
+  const converter = findConverter();
+  if (converter === null) {
+    console.log(
+      'PDF skipped: no pandoc, wkhtmltopdf or Chromium browser found. The .pdf beside the other copies is stale until one is available or the HTML is printed from a browser.',
+    );
+  } else {
+    console.log(`Wrote ${writePdf(converter, { markdownPath, htmlPath, pdfPath, title: TITLE })}.`);
+  }
+}
+
+// `--check` also leaves the rendered copies alone: they are build output, and a
+// check that rewrote them would make the same promise `verify` used to break.
+if (process.argv.includes('--check')) {
+  checkReport();
 } else {
-  console.log(`Wrote ${writePdf(converter, { markdownPath, htmlPath, pdfPath, title: TITLE })}.`);
+  writeReport();
 }
