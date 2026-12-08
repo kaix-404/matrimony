@@ -5,6 +5,9 @@ node_modules/
 
 # build output
 dist/
+# The Android export CI writes (`expo export --output-dir dist-android`); `dist/`
+# alone does not match it, so it would land in the tree as an untracked file.
+dist-android/
 # Allow shared package dist (needed for mobile app EAS builds)
 !packages/shared/dist/
 build/

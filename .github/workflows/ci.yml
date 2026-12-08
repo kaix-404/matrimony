@@ -272,8 +272,9 @@ jobs:
           exit 0
 
       # The counterpart of the snapshot at the top: fails, naming the file, if
-      # any step above rewrote a tracked path. Ignored output (node_modules,
-      # `.next`, the mobile exports) is not tracked, so rebuilding it is fine;
-      # what this catches is a step editing something the commit owns.
+      # any step above rewrote a tracked path or dropped a new untracked one.
+      # Ignored output (node_modules, `.next`, the mobile exports) is excluded,
+      # so rebuilding it is fine; what this catches is a step changing what the
+      # commit says, or leaving an artifact the next `git add -A` would take.
       - name: Check no step modified the tree
         run: node scripts/check-tree-unchanged.mjs --check
