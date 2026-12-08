@@ -197,3 +197,5 @@ is a working assumption pending confirmation (see the gaps in `docs/decisions`).
   dependencies. The only offered fix downgrades to Prisma 6, which would break
   the typed client described above. Left in place deliberately; revisit when
   Prisma ships a fix.
+
+<!-- Temporary: exercising the pull-request path in CI. -->
