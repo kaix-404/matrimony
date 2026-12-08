@@ -11,6 +11,9 @@ build/
 .next/
 out/
 *.tsbuildinfo
+# Written by `next build` and `next dev`, naming the routes they just generated.
+# Tracked, it made every build dirty the tree — and `verify` builds.
+apps/admin/next-env.d.ts
 
 # environment / secrets  (NEVER commit these)
 .env
