@@ -13,7 +13,7 @@
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
-    "typecheck": "npm run build -w @matrimony/shared && npm run typecheck --workspaces --if-present && npm run typecheck:tools -w @matrimony/api",
+    "typecheck": "npm run build -w @matrimony/shared -- --force && npm run typecheck --workspaces --if-present && npm run typecheck:tools -w @matrimony/api",
     "lint": "npm run lint --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "test:scripts": "node --test \"scripts/lib/*.test.mjs\"",

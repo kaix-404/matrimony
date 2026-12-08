@@ -66,8 +66,8 @@ export declare const MasterListSchema: z.ZodObject<{
         id: string;
         group: string | null;
     }[];
-    key: string;
     label: string;
+    key: string;
     is_sensitive: boolean;
 }, {
     values: {
@@ -75,8 +75,8 @@ export declare const MasterListSchema: z.ZodObject<{
         id: string;
         group: string | null;
     }[];
-    key: string;
     label: string;
+    key: string;
     is_sensitive: boolean;
 }>;
 export type MasterList = z.infer<typeof MasterListSchema>;
@@ -110,8 +110,8 @@ export declare const MasterListsResponseSchema: z.ZodObject<{
             id: string;
             group: string | null;
         }[];
-        key: string;
         label: string;
+        key: string;
         is_sensitive: boolean;
     }, {
         values: {
@@ -119,8 +119,8 @@ export declare const MasterListsResponseSchema: z.ZodObject<{
             id: string;
             group: string | null;
         }[];
-        key: string;
         label: string;
+        key: string;
         is_sensitive: boolean;
     }>, "many">;
 }, "strict", z.ZodTypeAny, {
@@ -130,8 +130,8 @@ export declare const MasterListsResponseSchema: z.ZodObject<{
             id: string;
             group: string | null;
         }[];
-        key: string;
         label: string;
+        key: string;
         is_sensitive: boolean;
     }[];
 }, {
@@ -141,8 +141,8 @@ export declare const MasterListsResponseSchema: z.ZodObject<{
             id: string;
             group: string | null;
         }[];
-        key: string;
         label: string;
+        key: string;
         is_sensitive: boolean;
     }[];
 }>;

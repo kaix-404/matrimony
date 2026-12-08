@@ -45,7 +45,7 @@ export declare const DataRequestSchema: z.ZodObject<{
     resolution_notes: z.ZodNullable<z.ZodString>;
 }, "strict", z.ZodTypeAny, {
     type: "EXPORT" | "ERASURE";
-    status: "REQUESTED" | "IN_PROGRESS" | "COMPLETED" | "REJECTED";
+    status: "REJECTED" | "REQUESTED" | "IN_PROGRESS" | "COMPLETED";
     id: string;
     requested_at: string;
     due_at: string;
@@ -53,7 +53,7 @@ export declare const DataRequestSchema: z.ZodObject<{
     resolution_notes: string | null;
 }, {
     type: "EXPORT" | "ERASURE";
-    status: "REQUESTED" | "IN_PROGRESS" | "COMPLETED" | "REJECTED";
+    status: "REJECTED" | "REQUESTED" | "IN_PROGRESS" | "COMPLETED";
     id: string;
     requested_at: string;
     due_at: string;
@@ -78,7 +78,7 @@ export declare const DataRequestListResponseSchema: z.ZodObject<{
         resolution_notes: z.ZodNullable<z.ZodString>;
     }, "strict", z.ZodTypeAny, {
         type: "EXPORT" | "ERASURE";
-        status: "REQUESTED" | "IN_PROGRESS" | "COMPLETED" | "REJECTED";
+        status: "REJECTED" | "REQUESTED" | "IN_PROGRESS" | "COMPLETED";
         id: string;
         requested_at: string;
         due_at: string;
@@ -86,7 +86,7 @@ export declare const DataRequestListResponseSchema: z.ZodObject<{
         resolution_notes: string | null;
     }, {
         type: "EXPORT" | "ERASURE";
-        status: "REQUESTED" | "IN_PROGRESS" | "COMPLETED" | "REJECTED";
+        status: "REJECTED" | "REQUESTED" | "IN_PROGRESS" | "COMPLETED";
         id: string;
         requested_at: string;
         due_at: string;
@@ -96,7 +96,7 @@ export declare const DataRequestListResponseSchema: z.ZodObject<{
 }, "strict", z.ZodTypeAny, {
     requests: {
         type: "EXPORT" | "ERASURE";
-        status: "REQUESTED" | "IN_PROGRESS" | "COMPLETED" | "REJECTED";
+        status: "REJECTED" | "REQUESTED" | "IN_PROGRESS" | "COMPLETED";
         id: string;
         requested_at: string;
         due_at: string;
@@ -106,7 +106,7 @@ export declare const DataRequestListResponseSchema: z.ZodObject<{
 }, {
     requests: {
         type: "EXPORT" | "ERASURE";
-        status: "REQUESTED" | "IN_PROGRESS" | "COMPLETED" | "REJECTED";
+        status: "REJECTED" | "REQUESTED" | "IN_PROGRESS" | "COMPLETED";
         id: string;
         requested_at: string;
         due_at: string;

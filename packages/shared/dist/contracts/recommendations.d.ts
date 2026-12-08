@@ -17,13 +17,13 @@ export declare const InterestOptionSchema: z.ZodObject<{
     label: z.ZodString;
     sort_order: z.ZodNumber;
 }, "strict", z.ZodTypeAny, {
-    key: string;
     label: string;
     sort_order: number;
+    key: string;
 }, {
-    key: string;
     label: string;
     sort_order: number;
+    key: string;
 }>;
 export type InterestOption = z.infer<typeof InterestOptionSchema>;
 /**
@@ -51,27 +51,27 @@ export declare const ProfileInterestsSchema: z.ZodObject<{
         label: z.ZodString;
         sort_order: z.ZodNumber;
     }, "strict", z.ZodTypeAny, {
-        key: string;
         label: string;
         sort_order: number;
+        key: string;
     }, {
-        key: string;
         label: string;
         sort_order: number;
+        key: string;
     }>, "many">;
 }, "strict", z.ZodTypeAny, {
     selected: string[];
     available: {
-        key: string;
         label: string;
         sort_order: number;
+        key: string;
     }[];
 }, {
     selected: string[];
     available: {
-        key: string;
         label: string;
         sort_order: number;
+        key: string;
     }[];
 }>;
 export type ProfileInterests = z.infer<typeof ProfileInterestsSchema>;

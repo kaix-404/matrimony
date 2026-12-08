@@ -65,7 +65,6 @@ export declare const PricingBandSchema: z.ZodObject<{
         currency: "INR";
     }>>;
 }, "strict", z.ZodTypeAny, {
-    key: string;
     label: string;
     unlock_price: {
         base_amount: string;
@@ -74,8 +73,8 @@ export declare const PricingBandSchema: z.ZodObject<{
         total_amount: string;
         currency: "INR";
     } | null;
+    key: string;
 }, {
-    key: string;
     label: string;
     unlock_price: {
         base_amount: string;
@@ -84,6 +83,7 @@ export declare const PricingBandSchema: z.ZodObject<{
         total_amount: string;
         currency: "INR";
     } | null;
+    key: string;
 }>;
 export type PricingBand = z.infer<typeof PricingBandSchema>;
 export declare const PricingScheduleSchema: z.ZodObject<{
@@ -139,7 +139,6 @@ export declare const PricingScheduleSchema: z.ZodObject<{
             currency: "INR";
         }>>;
     }, "strict", z.ZodTypeAny, {
-        key: string;
         label: string;
         unlock_price: {
             base_amount: string;
@@ -148,8 +147,8 @@ export declare const PricingScheduleSchema: z.ZodObject<{
             total_amount: string;
             currency: "INR";
         } | null;
+        key: string;
     }, {
-        key: string;
         label: string;
         unlock_price: {
             base_amount: string;
@@ -158,6 +157,7 @@ export declare const PricingScheduleSchema: z.ZodObject<{
             total_amount: string;
             currency: "INR";
         } | null;
+        key: string;
     }>, "many">;
     generated_at: z.ZodString;
 }, "strict", z.ZodTypeAny, {
@@ -169,7 +169,6 @@ export declare const PricingScheduleSchema: z.ZodObject<{
         total_amount: string;
     };
     bands: {
-        key: string;
         label: string;
         unlock_price: {
             base_amount: string;
@@ -178,6 +177,7 @@ export declare const PricingScheduleSchema: z.ZodObject<{
             total_amount: string;
             currency: "INR";
         } | null;
+        key: string;
     }[];
     generated_at: string;
 }, {
@@ -189,7 +189,6 @@ export declare const PricingScheduleSchema: z.ZodObject<{
         total_amount: string;
     };
     bands: {
-        key: string;
         label: string;
         unlock_price: {
             base_amount: string;
@@ -198,6 +197,7 @@ export declare const PricingScheduleSchema: z.ZodObject<{
             total_amount: string;
             currency: "INR";
         } | null;
+        key: string;
     }[];
     generated_at: string;
 }>;

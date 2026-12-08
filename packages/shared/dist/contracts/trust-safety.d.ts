@@ -266,13 +266,13 @@ export declare const ReportReasonSchema: z.ZodObject<{
     /** Tells the app to render a free-text box before it can submit. */
     requires_description: z.ZodBoolean;
 }, "strict", z.ZodTypeAny, {
-    code: "FAKE_PROFILE" | "INCORRECT_INFORMATION" | "INAPPROPRIATE_CONTENT" | "INCORRECT_CONTACT" | "HARASSMENT" | "OTHER";
+    code: "OTHER" | "FAKE_PROFILE" | "INCORRECT_INFORMATION" | "INAPPROPRIATE_CONTENT" | "INCORRECT_CONTACT" | "HARASSMENT";
     label: string;
     description: string | null;
     reason_id: string;
     requires_description: boolean;
 }, {
-    code: "FAKE_PROFILE" | "INCORRECT_INFORMATION" | "INAPPROPRIATE_CONTENT" | "INCORRECT_CONTACT" | "HARASSMENT" | "OTHER";
+    code: "OTHER" | "FAKE_PROFILE" | "INCORRECT_INFORMATION" | "INAPPROPRIATE_CONTENT" | "INCORRECT_CONTACT" | "HARASSMENT";
     label: string;
     description: string | null;
     reason_id: string;
@@ -288,13 +288,13 @@ export declare const ReportReasonListResponseSchema: z.ZodObject<{
         /** Tells the app to render a free-text box before it can submit. */
         requires_description: z.ZodBoolean;
     }, "strict", z.ZodTypeAny, {
-        code: "FAKE_PROFILE" | "INCORRECT_INFORMATION" | "INAPPROPRIATE_CONTENT" | "INCORRECT_CONTACT" | "HARASSMENT" | "OTHER";
+        code: "OTHER" | "FAKE_PROFILE" | "INCORRECT_INFORMATION" | "INAPPROPRIATE_CONTENT" | "INCORRECT_CONTACT" | "HARASSMENT";
         label: string;
         description: string | null;
         reason_id: string;
         requires_description: boolean;
     }, {
-        code: "FAKE_PROFILE" | "INCORRECT_INFORMATION" | "INAPPROPRIATE_CONTENT" | "INCORRECT_CONTACT" | "HARASSMENT" | "OTHER";
+        code: "OTHER" | "FAKE_PROFILE" | "INCORRECT_INFORMATION" | "INAPPROPRIATE_CONTENT" | "INCORRECT_CONTACT" | "HARASSMENT";
         label: string;
         description: string | null;
         reason_id: string;
@@ -302,7 +302,7 @@ export declare const ReportReasonListResponseSchema: z.ZodObject<{
     }>, "many">;
 }, "strict", z.ZodTypeAny, {
     items: {
-        code: "FAKE_PROFILE" | "INCORRECT_INFORMATION" | "INAPPROPRIATE_CONTENT" | "INCORRECT_CONTACT" | "HARASSMENT" | "OTHER";
+        code: "OTHER" | "FAKE_PROFILE" | "INCORRECT_INFORMATION" | "INAPPROPRIATE_CONTENT" | "INCORRECT_CONTACT" | "HARASSMENT";
         label: string;
         description: string | null;
         reason_id: string;
@@ -310,7 +310,7 @@ export declare const ReportReasonListResponseSchema: z.ZodObject<{
     }[];
 }, {
     items: {
-        code: "FAKE_PROFILE" | "INCORRECT_INFORMATION" | "INAPPROPRIATE_CONTENT" | "INCORRECT_CONTACT" | "HARASSMENT" | "OTHER";
+        code: "OTHER" | "FAKE_PROFILE" | "INCORRECT_INFORMATION" | "INAPPROPRIATE_CONTENT" | "INCORRECT_CONTACT" | "HARASSMENT";
         label: string;
         description: string | null;
         reason_id: string;
@@ -359,13 +359,13 @@ export declare const ReportSummarySchema: z.ZodObject<{
     profile_id: string;
     created_at: string;
     report_id: string;
-    reason_code: "FAKE_PROFILE" | "INCORRECT_INFORMATION" | "INAPPROPRIATE_CONTENT" | "INCORRECT_CONTACT" | "HARASSMENT" | "OTHER";
+    reason_code: "OTHER" | "FAKE_PROFILE" | "INCORRECT_INFORMATION" | "INAPPROPRIATE_CONTENT" | "INCORRECT_CONTACT" | "HARASSMENT";
 }, {
     status: "OPEN" | "IN_REVIEW" | "DISMISSED" | "ACTIONED";
     profile_id: string;
     created_at: string;
     report_id: string;
-    reason_code: "FAKE_PROFILE" | "INCORRECT_INFORMATION" | "INAPPROPRIATE_CONTENT" | "INCORRECT_CONTACT" | "HARASSMENT" | "OTHER";
+    reason_code: "OTHER" | "FAKE_PROFILE" | "INCORRECT_INFORMATION" | "INAPPROPRIATE_CONTENT" | "INCORRECT_CONTACT" | "HARASSMENT";
 }>;
 export type ReportSummary = z.infer<typeof ReportSummarySchema>;
 /**

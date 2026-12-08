@@ -82,13 +82,13 @@ export declare const OtpRequestedSchema: z.ZodObject<{
     delivery_warning: z.ZodOptional<z.ZodString>;
 }, "strict", z.ZodTypeAny, {
     message: string;
-    resend_after_seconds: number;
     expires_in_seconds: number;
+    resend_after_seconds: number;
     delivery_warning?: string | undefined;
 }, {
     message: string;
-    resend_after_seconds: number;
     expires_in_seconds: number;
+    resend_after_seconds: number;
     delivery_warning?: string | undefined;
 }>;
 export type OtpRequested = z.infer<typeof OtpRequestedSchema>;

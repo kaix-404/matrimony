@@ -110,18 +110,19 @@ export declare const PaymentOrderSchema: z.ZodObject<{
         profile_id: z.ZodString;
         first_name: z.ZodString;
     }, "strict", z.ZodTypeAny, {
-        profile_id: string;
         first_name: string;
+        profile_id: string;
     }, {
-        profile_id: string;
         first_name: string;
+        profile_id: string;
     }>>;
     /** Section 15: the disclosure window, so the app can show a countdown. */
     unlock_window_hours: z.ZodOptional<z.ZodNumber>;
     created_at: z.ZodString;
 }, "strict", z.ZodTypeAny, {
-    payment_id: string;
     purpose: "UNLOCK" | "SETUP_FEE";
+    created_at: string;
+    payment_id: string;
     gateway: "RAZORPAY" | "PLAY";
     gateway_order_id: string;
     amount: {
@@ -131,17 +132,17 @@ export declare const PaymentOrderSchema: z.ZodObject<{
         total_amount: string;
         currency: "INR";
     };
-    created_at: string;
     product_id?: string | undefined;
     key_id?: string | undefined;
     profile?: {
-        profile_id: string;
         first_name: string;
+        profile_id: string;
     } | undefined;
     unlock_window_hours?: number | undefined;
 }, {
-    payment_id: string;
     purpose: "UNLOCK" | "SETUP_FEE";
+    created_at: string;
+    payment_id: string;
     gateway: "RAZORPAY" | "PLAY";
     gateway_order_id: string;
     amount: {
@@ -151,12 +152,11 @@ export declare const PaymentOrderSchema: z.ZodObject<{
         total_amount: string;
         currency: "INR";
     };
-    created_at: string;
     product_id?: string | undefined;
     key_id?: string | undefined;
     profile?: {
-        profile_id: string;
         first_name: string;
+        profile_id: string;
     } | undefined;
     unlock_window_hours?: number | undefined;
 }>;
@@ -222,21 +222,22 @@ export declare const PaymentStatusSchema: z.ZodObject<{
         status: z.ZodEnum<["ACTIVE", "EXPIRED", "REVOKED"]>;
     }, "strict", z.ZodTypeAny, {
         status: "ACTIVE" | "EXPIRED" | "REVOKED";
-        unlocked_at: string;
         unlock_expires_at: string;
+        unlocked_at: string;
         remaining_ms: number;
     }, {
         status: "ACTIVE" | "EXPIRED" | "REVOKED";
-        unlocked_at: string;
         unlock_expires_at: string;
+        unlocked_at: string;
         remaining_ms: number;
     }>>;
     created_at: z.ZodString;
     paid_at: z.ZodNullable<z.ZodString>;
 }, "strict", z.ZodTypeAny, {
     status: "CREATED" | "PENDING" | "SUCCESS" | "FAILED" | "CANCELLED" | "REFUND_PENDING" | "REFUNDED" | "PARTIALLY_REFUNDED";
-    payment_id: string;
     purpose: "UNLOCK" | "SETUP_FEE";
+    created_at: string;
+    payment_id: string;
     amount: {
         base_amount: string;
         gst_rate: string;
@@ -244,18 +245,18 @@ export declare const PaymentStatusSchema: z.ZodObject<{
         total_amount: string;
         currency: "INR";
     };
-    created_at: string;
     paid_at: string | null;
     unlock?: {
         status: "ACTIVE" | "EXPIRED" | "REVOKED";
-        unlocked_at: string;
         unlock_expires_at: string;
+        unlocked_at: string;
         remaining_ms: number;
     } | undefined;
 }, {
     status: "CREATED" | "PENDING" | "SUCCESS" | "FAILED" | "CANCELLED" | "REFUND_PENDING" | "REFUNDED" | "PARTIALLY_REFUNDED";
-    payment_id: string;
     purpose: "UNLOCK" | "SETUP_FEE";
+    created_at: string;
+    payment_id: string;
     amount: {
         base_amount: string;
         gst_rate: string;
@@ -263,12 +264,11 @@ export declare const PaymentStatusSchema: z.ZodObject<{
         total_amount: string;
         currency: "INR";
     };
-    created_at: string;
     paid_at: string | null;
     unlock?: {
         status: "ACTIVE" | "EXPIRED" | "REVOKED";
-        unlocked_at: string;
         unlock_expires_at: string;
+        unlocked_at: string;
         remaining_ms: number;
     } | undefined;
 }>;
@@ -289,19 +289,19 @@ export declare const UnlockSummarySchema: z.ZodObject<{
     unlock_expires_at: z.ZodString;
     remaining_ms: z.ZodNumber;
 }, "strict", z.ZodTypeAny, {
-    profile_id: string;
     status: "ACTIVE" | "EXPIRED" | "REVOKED";
-    unlocked_at: string;
+    profile_id: string;
     unlock_expires_at: string;
-    remaining_ms: number;
     display_name: string | null;
+    unlocked_at: string;
+    remaining_ms: number;
 }, {
-    profile_id: string;
     status: "ACTIVE" | "EXPIRED" | "REVOKED";
-    unlocked_at: string;
+    profile_id: string;
     unlock_expires_at: string;
-    remaining_ms: number;
     display_name: string | null;
+    unlocked_at: string;
+    remaining_ms: number;
 }>;
 export type UnlockSummary = z.infer<typeof UnlockSummarySchema>;
 export declare const UnlockListResponseSchema: z.ZodObject<{
@@ -313,37 +313,37 @@ export declare const UnlockListResponseSchema: z.ZodObject<{
         unlock_expires_at: z.ZodString;
         remaining_ms: z.ZodNumber;
     }, "strict", z.ZodTypeAny, {
-        profile_id: string;
         status: "ACTIVE" | "EXPIRED" | "REVOKED";
-        unlocked_at: string;
+        profile_id: string;
         unlock_expires_at: string;
-        remaining_ms: number;
         display_name: string | null;
+        unlocked_at: string;
+        remaining_ms: number;
     }, {
-        profile_id: string;
         status: "ACTIVE" | "EXPIRED" | "REVOKED";
-        unlocked_at: string;
+        profile_id: string;
         unlock_expires_at: string;
-        remaining_ms: number;
         display_name: string | null;
+        unlocked_at: string;
+        remaining_ms: number;
     }>, "many">;
 }, "strict", z.ZodTypeAny, {
     items: {
-        profile_id: string;
         status: "ACTIVE" | "EXPIRED" | "REVOKED";
-        unlocked_at: string;
+        profile_id: string;
         unlock_expires_at: string;
-        remaining_ms: number;
         display_name: string | null;
+        unlocked_at: string;
+        remaining_ms: number;
     }[];
 }, {
     items: {
-        profile_id: string;
         status: "ACTIVE" | "EXPIRED" | "REVOKED";
-        unlocked_at: string;
+        profile_id: string;
         unlock_expires_at: string;
-        remaining_ms: number;
         display_name: string | null;
+        unlocked_at: string;
+        remaining_ms: number;
     }[];
 }>;
 export type UnlockListResponse = z.infer<typeof UnlockListResponseSchema>;

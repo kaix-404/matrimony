@@ -1238,9 +1238,9 @@ export declare const AdminProfileViewSchema: z.ZodObject<{
     reviewed_at: z.ZodNullable<z.ZodString>;
     rejection_reason: z.ZodNullable<z.ZodString>;
 }, "strict", z.ZodTypeAny, {
+    status: "PENDING_REVIEW" | "DRAFT" | "APPROVED" | "REJECTED" | "SUSPENDED" | "DELETED";
     city: string | null;
     name: string;
-    status: "PENDING_REVIEW" | "DRAFT" | "APPROVED" | "REJECTED" | "SUSPENDED" | "DELETED";
     id: string;
     age: number | null;
     rejection_reason: string | null;
@@ -1249,9 +1249,9 @@ export declare const AdminProfileViewSchema: z.ZodObject<{
     photo_url: string | null;
     submitted_at: string;
 }, {
+    status: "PENDING_REVIEW" | "DRAFT" | "APPROVED" | "REJECTED" | "SUSPENDED" | "DELETED";
     city: string | null;
     name: string;
-    status: "PENDING_REVIEW" | "DRAFT" | "APPROVED" | "REJECTED" | "SUSPENDED" | "DELETED";
     id: string;
     age: number | null;
     rejection_reason: string | null;
@@ -1274,9 +1274,9 @@ export declare const AdminProfileListResponseSchema: z.ZodObject<{
         reviewed_at: z.ZodNullable<z.ZodString>;
         rejection_reason: z.ZodNullable<z.ZodString>;
     }, "strict", z.ZodTypeAny, {
+        status: "PENDING_REVIEW" | "DRAFT" | "APPROVED" | "REJECTED" | "SUSPENDED" | "DELETED";
         city: string | null;
         name: string;
-        status: "PENDING_REVIEW" | "DRAFT" | "APPROVED" | "REJECTED" | "SUSPENDED" | "DELETED";
         id: string;
         age: number | null;
         rejection_reason: string | null;
@@ -1285,9 +1285,9 @@ export declare const AdminProfileListResponseSchema: z.ZodObject<{
         photo_url: string | null;
         submitted_at: string;
     }, {
+        status: "PENDING_REVIEW" | "DRAFT" | "APPROVED" | "REJECTED" | "SUSPENDED" | "DELETED";
         city: string | null;
         name: string;
-        status: "PENDING_REVIEW" | "DRAFT" | "APPROVED" | "REJECTED" | "SUSPENDED" | "DELETED";
         id: string;
         age: number | null;
         rejection_reason: string | null;
@@ -1305,9 +1305,9 @@ export declare const AdminProfileListResponseSchema: z.ZodObject<{
     hasMore: boolean;
     cursorReset: boolean;
     profiles: {
+        status: "PENDING_REVIEW" | "DRAFT" | "APPROVED" | "REJECTED" | "SUSPENDED" | "DELETED";
         city: string | null;
         name: string;
-        status: "PENDING_REVIEW" | "DRAFT" | "APPROVED" | "REJECTED" | "SUSPENDED" | "DELETED";
         id: string;
         age: number | null;
         rejection_reason: string | null;
@@ -1321,9 +1321,9 @@ export declare const AdminProfileListResponseSchema: z.ZodObject<{
     hasMore: boolean;
     cursorReset: boolean;
     profiles: {
+        status: "PENDING_REVIEW" | "DRAFT" | "APPROVED" | "REJECTED" | "SUSPENDED" | "DELETED";
         city: string | null;
         name: string;
-        status: "PENDING_REVIEW" | "DRAFT" | "APPROVED" | "REJECTED" | "SUSPENDED" | "DELETED";
         id: string;
         age: number | null;
         rejection_reason: string | null;
@@ -1466,6 +1466,7 @@ export declare const AdminProfileDetailSchema: z.ZodObject<{
     rejection_reason: z.ZodNullable<z.ZodString>;
     updated_at: z.ZodString;
 }, "strict", z.ZodTypeAny, {
+    status: "PENDING_REVIEW" | "DRAFT" | "APPROVED" | "REJECTED" | "SUSPENDED" | "DELETED";
     first_name: string;
     last_name: string | null;
     gender: "MALE" | "FEMALE" | "OTHER" | "PREFER_NOT_TO_SAY";
@@ -1500,7 +1501,6 @@ export declare const AdminProfileDetailSchema: z.ZodObject<{
     country: string | null;
     state: string | null;
     city: string | null;
-    status: "PENDING_REVIEW" | "DRAFT" | "APPROVED" | "REJECTED" | "SUSPENDED" | "DELETED";
     id: string;
     photos: {
         status: "PENDING_REVIEW" | "APPROVED" | "REJECTED";
@@ -1537,6 +1537,7 @@ export declare const AdminProfileDetailSchema: z.ZodObject<{
     approved_at: string | null;
     rejected_at: string | null;
 }, {
+    status: "PENDING_REVIEW" | "DRAFT" | "APPROVED" | "REJECTED" | "SUSPENDED" | "DELETED";
     first_name: string;
     last_name: string | null;
     gender: "MALE" | "FEMALE" | "OTHER" | "PREFER_NOT_TO_SAY";
@@ -1571,7 +1572,6 @@ export declare const AdminProfileDetailSchema: z.ZodObject<{
     country: string | null;
     state: string | null;
     city: string | null;
-    status: "PENDING_REVIEW" | "DRAFT" | "APPROVED" | "REJECTED" | "SUSPENDED" | "DELETED";
     id: string;
     photos: {
         status: "PENDING_REVIEW" | "APPROVED" | "REJECTED";
@@ -1702,7 +1702,7 @@ export declare const AdminProfileUpdateSchema: z.ZodObject<{
     city?: string | null | undefined;
     sub_caste?: string | null | undefined;
     district?: string | null | undefined;
-    employed_in?: "Government" | "Private" | "Business" | "Self-employed" | "Not working" | null | undefined;
+    employed_in?: "Business" | "Government" | "Private" | "Self-employed" | "Not working" | null | undefined;
     weight_kg?: number | null | undefined;
     physical_status?: "NORMAL" | "PHYSICALLY_CHALLENGED" | null | undefined;
     languages_known?: string[] | undefined;
@@ -1750,7 +1750,7 @@ export declare const AdminProfileUpdateSchema: z.ZodObject<{
     city?: string | null | undefined;
     sub_caste?: string | null | undefined;
     district?: string | null | undefined;
-    employed_in?: "Government" | "Private" | "Business" | "Self-employed" | "Not working" | null | undefined;
+    employed_in?: "Business" | "Government" | "Private" | "Self-employed" | "Not working" | null | undefined;
     weight_kg?: number | null | undefined;
     physical_status?: "NORMAL" | "PHYSICALLY_CHALLENGED" | null | undefined;
     languages_known?: string[] | undefined;

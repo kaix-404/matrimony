@@ -364,10 +364,10 @@ export declare const InitiateManualDocumentUploadSchema: z.ZodObject<{
     mime_type: z.ZodEnum<["image/jpeg", "image/png", "image/webp", "application/pdf"]>;
     byte_size: z.ZodNumber;
 }, "strict", z.ZodTypeAny, {
-    mime_type: "image/jpeg" | "image/png" | "image/webp" | "application/pdf";
+    mime_type: "application/pdf" | "image/jpeg" | "image/png" | "image/webp";
     byte_size: number;
 }, {
-    mime_type: "image/jpeg" | "image/png" | "image/webp" | "application/pdf";
+    mime_type: "application/pdf" | "image/jpeg" | "image/png" | "image/webp";
     byte_size: number;
 }>;
 export type InitiateManualDocumentUploadInput = z.infer<typeof InitiateManualDocumentUploadSchema>;
@@ -377,13 +377,13 @@ export declare const ManualDocumentTicketSchema: z.ZodObject<{
     object_key: z.ZodString;
     expires_in_seconds: z.ZodNumber;
 }, "strict", z.ZodTypeAny, {
-    expires_in_seconds: number;
     object_key: string;
     upload_url: string;
+    expires_in_seconds: number;
 }, {
-    expires_in_seconds: number;
     object_key: string;
     upload_url: string;
+    expires_in_seconds: number;
 }>;
 export type ManualDocumentTicket = z.infer<typeof ManualDocumentTicketSchema>;
 /**

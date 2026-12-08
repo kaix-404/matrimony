@@ -35,17 +35,17 @@ export declare const DeviceTokenResponseSchema: z.ZodObject<{
     last_seen_at: z.ZodDate;
     created_at: z.ZodDate;
 }, "strip", z.ZodTypeAny, {
-    id: string;
     device_id: string | null;
+    id: string;
+    created_at: Date;
     platform: "ANDROID" | "IOS" | "WEB";
     last_seen_at: Date;
-    created_at: Date;
 }, {
-    id: string;
     device_id: string | null;
+    id: string;
+    created_at: Date;
     platform: "ANDROID" | "IOS" | "WEB";
     last_seen_at: Date;
-    created_at: Date;
 }>;
 export type DeviceTokenResponse = z.infer<typeof DeviceTokenResponseSchema>;
 export declare const DeviceTokenListResponseSchema: z.ZodObject<{
@@ -56,33 +56,33 @@ export declare const DeviceTokenListResponseSchema: z.ZodObject<{
         last_seen_at: z.ZodDate;
         created_at: z.ZodDate;
     }, "strip", z.ZodTypeAny, {
-        id: string;
         device_id: string | null;
+        id: string;
+        created_at: Date;
         platform: "ANDROID" | "IOS" | "WEB";
         last_seen_at: Date;
-        created_at: Date;
     }, {
-        id: string;
         device_id: string | null;
+        id: string;
+        created_at: Date;
         platform: "ANDROID" | "IOS" | "WEB";
         last_seen_at: Date;
-        created_at: Date;
     }>, "many">;
 }, "strip", z.ZodTypeAny, {
     devices: {
-        id: string;
         device_id: string | null;
+        id: string;
+        created_at: Date;
         platform: "ANDROID" | "IOS" | "WEB";
         last_seen_at: Date;
-        created_at: Date;
     }[];
 }, {
     devices: {
-        id: string;
         device_id: string | null;
+        id: string;
+        created_at: Date;
         platform: "ANDROID" | "IOS" | "WEB";
         last_seen_at: Date;
-        created_at: Date;
     }[];
 }>;
 export type DeviceTokenListResponse = z.infer<typeof DeviceTokenListResponseSchema>;

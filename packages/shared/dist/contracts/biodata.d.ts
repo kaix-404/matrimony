@@ -69,13 +69,13 @@ export declare const BiodataUploadTicketSchema: z.ZodObject<{
     object_key: z.ZodString;
     expires_in_seconds: z.ZodNumber;
 }, "strict", z.ZodTypeAny, {
-    expires_in_seconds: number;
     object_key: string;
     upload_url: string;
+    expires_in_seconds: number;
 }, {
-    expires_in_seconds: number;
     object_key: string;
     upload_url: string;
+    expires_in_seconds: number;
 }>;
 export type BiodataUploadTicket = z.infer<typeof BiodataUploadTicketSchema>;
 /**
@@ -108,13 +108,13 @@ export declare const BiodataValueSchema: z.ZodObject<{
      */
     master_list_id: z.ZodOptional<z.ZodString>;
 }, "strict", z.ZodTypeAny, {
-    field: "first_name" | "last_name" | "gender" | "date_of_birth" | "time_of_birth" | "place_of_birth" | "height_cm" | "marital_status" | "religion" | "community" | "mother_tongue" | "swagotra" | "maternal_gothra" | "rashi" | "nakshatra" | "gan" | "manglik_status" | "education" | "profession" | "company" | "annual_income" | "work_location" | "fathers_occupation" | "mothers_occupation" | "siblings" | "family_location" | "family_description" | "food_preference" | "smoking" | "drinking" | "about_me" | "country" | "state" | "city";
     value: string;
+    field: "first_name" | "last_name" | "gender" | "date_of_birth" | "time_of_birth" | "place_of_birth" | "height_cm" | "marital_status" | "religion" | "community" | "mother_tongue" | "swagotra" | "maternal_gothra" | "rashi" | "nakshatra" | "gan" | "manglik_status" | "education" | "profession" | "company" | "annual_income" | "work_location" | "fathers_occupation" | "mothers_occupation" | "siblings" | "family_location" | "family_description" | "food_preference" | "smoking" | "drinking" | "about_me" | "country" | "state" | "city";
     confidence: "high" | "low";
     master_list_id?: string | undefined;
 }, {
-    field: "first_name" | "last_name" | "gender" | "date_of_birth" | "time_of_birth" | "place_of_birth" | "height_cm" | "marital_status" | "religion" | "community" | "mother_tongue" | "swagotra" | "maternal_gothra" | "rashi" | "nakshatra" | "gan" | "manglik_status" | "education" | "profession" | "company" | "annual_income" | "work_location" | "fathers_occupation" | "mothers_occupation" | "siblings" | "family_location" | "family_description" | "food_preference" | "smoking" | "drinking" | "about_me" | "country" | "state" | "city";
     value: string;
+    field: "first_name" | "last_name" | "gender" | "date_of_birth" | "time_of_birth" | "place_of_birth" | "height_cm" | "marital_status" | "religion" | "community" | "mother_tongue" | "swagotra" | "maternal_gothra" | "rashi" | "nakshatra" | "gan" | "manglik_status" | "education" | "profession" | "company" | "annual_income" | "work_location" | "fathers_occupation" | "mothers_occupation" | "siblings" | "family_location" | "family_description" | "food_preference" | "smoking" | "drinking" | "about_me" | "country" | "state" | "city";
     confidence: "high" | "low";
     master_list_id?: string | undefined;
 }>;
@@ -143,13 +143,13 @@ export declare const BiodataExtractionSchema: z.ZodObject<{
          */
         master_list_id: z.ZodOptional<z.ZodString>;
     }, "strict", z.ZodTypeAny, {
-        field: "first_name" | "last_name" | "gender" | "date_of_birth" | "time_of_birth" | "place_of_birth" | "height_cm" | "marital_status" | "religion" | "community" | "mother_tongue" | "swagotra" | "maternal_gothra" | "rashi" | "nakshatra" | "gan" | "manglik_status" | "education" | "profession" | "company" | "annual_income" | "work_location" | "fathers_occupation" | "mothers_occupation" | "siblings" | "family_location" | "family_description" | "food_preference" | "smoking" | "drinking" | "about_me" | "country" | "state" | "city";
         value: string;
+        field: "first_name" | "last_name" | "gender" | "date_of_birth" | "time_of_birth" | "place_of_birth" | "height_cm" | "marital_status" | "religion" | "community" | "mother_tongue" | "swagotra" | "maternal_gothra" | "rashi" | "nakshatra" | "gan" | "manglik_status" | "education" | "profession" | "company" | "annual_income" | "work_location" | "fathers_occupation" | "mothers_occupation" | "siblings" | "family_location" | "family_description" | "food_preference" | "smoking" | "drinking" | "about_me" | "country" | "state" | "city";
         confidence: "high" | "low";
         master_list_id?: string | undefined;
     }, {
-        field: "first_name" | "last_name" | "gender" | "date_of_birth" | "time_of_birth" | "place_of_birth" | "height_cm" | "marital_status" | "religion" | "community" | "mother_tongue" | "swagotra" | "maternal_gothra" | "rashi" | "nakshatra" | "gan" | "manglik_status" | "education" | "profession" | "company" | "annual_income" | "work_location" | "fathers_occupation" | "mothers_occupation" | "siblings" | "family_location" | "family_description" | "food_preference" | "smoking" | "drinking" | "about_me" | "country" | "state" | "city";
         value: string;
+        field: "first_name" | "last_name" | "gender" | "date_of_birth" | "time_of_birth" | "place_of_birth" | "height_cm" | "marital_status" | "religion" | "community" | "mother_tongue" | "swagotra" | "maternal_gothra" | "rashi" | "nakshatra" | "gan" | "manglik_status" | "education" | "profession" | "company" | "annual_income" | "work_location" | "fathers_occupation" | "mothers_occupation" | "siblings" | "family_location" | "family_description" | "food_preference" | "smoking" | "drinking" | "about_me" | "country" | "state" | "city";
         confidence: "high" | "low";
         master_list_id?: string | undefined;
     }>, "many">;
@@ -157,8 +157,8 @@ export declare const BiodataExtractionSchema: z.ZodObject<{
     warnings: z.ZodArray<z.ZodString, "many">;
 }, "strict", z.ZodTypeAny, {
     values: {
-        field: "first_name" | "last_name" | "gender" | "date_of_birth" | "time_of_birth" | "place_of_birth" | "height_cm" | "marital_status" | "religion" | "community" | "mother_tongue" | "swagotra" | "maternal_gothra" | "rashi" | "nakshatra" | "gan" | "manglik_status" | "education" | "profession" | "company" | "annual_income" | "work_location" | "fathers_occupation" | "mothers_occupation" | "siblings" | "family_location" | "family_description" | "food_preference" | "smoking" | "drinking" | "about_me" | "country" | "state" | "city";
         value: string;
+        field: "first_name" | "last_name" | "gender" | "date_of_birth" | "time_of_birth" | "place_of_birth" | "height_cm" | "marital_status" | "religion" | "community" | "mother_tongue" | "swagotra" | "maternal_gothra" | "rashi" | "nakshatra" | "gan" | "manglik_status" | "education" | "profession" | "company" | "annual_income" | "work_location" | "fathers_occupation" | "mothers_occupation" | "siblings" | "family_location" | "family_description" | "food_preference" | "smoking" | "drinking" | "about_me" | "country" | "state" | "city";
         confidence: "high" | "low";
         master_list_id?: string | undefined;
     }[];
@@ -166,8 +166,8 @@ export declare const BiodataExtractionSchema: z.ZodObject<{
     warnings: string[];
 }, {
     values: {
-        field: "first_name" | "last_name" | "gender" | "date_of_birth" | "time_of_birth" | "place_of_birth" | "height_cm" | "marital_status" | "religion" | "community" | "mother_tongue" | "swagotra" | "maternal_gothra" | "rashi" | "nakshatra" | "gan" | "manglik_status" | "education" | "profession" | "company" | "annual_income" | "work_location" | "fathers_occupation" | "mothers_occupation" | "siblings" | "family_location" | "family_description" | "food_preference" | "smoking" | "drinking" | "about_me" | "country" | "state" | "city";
         value: string;
+        field: "first_name" | "last_name" | "gender" | "date_of_birth" | "time_of_birth" | "place_of_birth" | "height_cm" | "marital_status" | "religion" | "community" | "mother_tongue" | "swagotra" | "maternal_gothra" | "rashi" | "nakshatra" | "gan" | "manglik_status" | "education" | "profession" | "company" | "annual_income" | "work_location" | "fathers_occupation" | "mothers_occupation" | "siblings" | "family_location" | "family_description" | "food_preference" | "smoking" | "drinking" | "about_me" | "country" | "state" | "city";
         confidence: "high" | "low";
         master_list_id?: string | undefined;
     }[];

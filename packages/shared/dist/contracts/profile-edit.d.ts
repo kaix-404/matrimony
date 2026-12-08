@@ -121,7 +121,7 @@ export declare const CreateProfileSchema: z.ZodObject<{
     community_id?: string | null | undefined;
     education_id?: string | null | undefined;
     profession_id?: string | null | undefined;
-    employed_in?: "Government" | "Private" | "Business" | "Self-employed" | "Not working" | null | undefined;
+    employed_in?: "Business" | "Government" | "Private" | "Self-employed" | "Not working" | null | undefined;
     weight_kg?: number | null | undefined;
     physical_status?: "NORMAL" | "PHYSICALLY_CHALLENGED" | null | undefined;
     languages_known?: string[] | undefined;
@@ -174,7 +174,7 @@ export declare const CreateProfileSchema: z.ZodObject<{
     community_id?: string | null | undefined;
     education_id?: string | null | undefined;
     profession_id?: string | null | undefined;
-    employed_in?: "Government" | "Private" | "Business" | "Self-employed" | "Not working" | null | undefined;
+    employed_in?: "Business" | "Government" | "Private" | "Self-employed" | "Not working" | null | undefined;
     weight_kg?: number | null | undefined;
     physical_status?: "NORMAL" | "PHYSICALLY_CHALLENGED" | null | undefined;
     languages_known?: string[] | undefined;
@@ -290,7 +290,7 @@ export declare const UpdateProfileSchema: z.ZodEffects<z.ZodObject<{
     community_id?: string | null | undefined;
     education_id?: string | null | undefined;
     profession_id?: string | null | undefined;
-    employed_in?: "Government" | "Private" | "Business" | "Self-employed" | "Not working" | null | undefined;
+    employed_in?: "Business" | "Government" | "Private" | "Self-employed" | "Not working" | null | undefined;
     weight_kg?: number | null | undefined;
     physical_status?: "NORMAL" | "PHYSICALLY_CHALLENGED" | null | undefined;
     languages_known?: string[] | undefined;
@@ -343,7 +343,7 @@ export declare const UpdateProfileSchema: z.ZodEffects<z.ZodObject<{
     community_id?: string | null | undefined;
     education_id?: string | null | undefined;
     profession_id?: string | null | undefined;
-    employed_in?: "Government" | "Private" | "Business" | "Self-employed" | "Not working" | null | undefined;
+    employed_in?: "Business" | "Government" | "Private" | "Self-employed" | "Not working" | null | undefined;
     weight_kg?: number | null | undefined;
     physical_status?: "NORMAL" | "PHYSICALLY_CHALLENGED" | null | undefined;
     languages_known?: string[] | undefined;
@@ -396,7 +396,7 @@ export declare const UpdateProfileSchema: z.ZodEffects<z.ZodObject<{
     community_id?: string | null | undefined;
     education_id?: string | null | undefined;
     profession_id?: string | null | undefined;
-    employed_in?: "Government" | "Private" | "Business" | "Self-employed" | "Not working" | null | undefined;
+    employed_in?: "Business" | "Government" | "Private" | "Self-employed" | "Not working" | null | undefined;
     weight_kg?: number | null | undefined;
     physical_status?: "NORMAL" | "PHYSICALLY_CHALLENGED" | null | undefined;
     languages_known?: string[] | undefined;
@@ -449,7 +449,7 @@ export declare const UpdateProfileSchema: z.ZodEffects<z.ZodObject<{
     community_id?: string | null | undefined;
     education_id?: string | null | undefined;
     profession_id?: string | null | undefined;
-    employed_in?: "Government" | "Private" | "Business" | "Self-employed" | "Not working" | null | undefined;
+    employed_in?: "Business" | "Government" | "Private" | "Self-employed" | "Not working" | null | undefined;
     weight_kg?: number | null | undefined;
     physical_status?: "NORMAL" | "PHYSICALLY_CHALLENGED" | null | undefined;
     languages_known?: string[] | undefined;
@@ -490,29 +490,29 @@ export declare const OwnPhotoSchema: z.ZodObject<{
     preview_url: z.ZodNullable<z.ZodString>;
     created_at: z.ZodString;
 }, "strict", z.ZodTypeAny, {
+    object_key: string;
     status: "PENDING_REVIEW" | "APPROVED" | "REJECTED";
+    mime_type: string;
+    byte_size: number;
     photo_id: string;
     width_px: number;
     height_px: number;
     is_primary: boolean;
     photo_type: "SINGLE" | "FAMILY";
-    object_key: string;
-    mime_type: string;
-    byte_size: number;
     sort_order: number;
     rejection_reason: string | null;
     preview_url: string | null;
     created_at: string;
 }, {
+    object_key: string;
     status: "PENDING_REVIEW" | "APPROVED" | "REJECTED";
+    mime_type: string;
+    byte_size: number;
     photo_id: string;
     width_px: number;
     height_px: number;
     is_primary: boolean;
     photo_type: "SINGLE" | "FAMILY";
-    object_key: string;
-    mime_type: string;
-    byte_size: number;
     sort_order: number;
     rejection_reason: string | null;
     preview_url: string | null;
@@ -607,35 +607,36 @@ export declare const MyProfileSchema: z.ZodObject<{
         preview_url: z.ZodNullable<z.ZodString>;
         created_at: z.ZodString;
     }, "strict", z.ZodTypeAny, {
+        object_key: string;
         status: "PENDING_REVIEW" | "APPROVED" | "REJECTED";
+        mime_type: string;
+        byte_size: number;
         photo_id: string;
         width_px: number;
         height_px: number;
         is_primary: boolean;
         photo_type: "SINGLE" | "FAMILY";
-        object_key: string;
-        mime_type: string;
-        byte_size: number;
         sort_order: number;
         rejection_reason: string | null;
         preview_url: string | null;
         created_at: string;
     }, {
+        object_key: string;
         status: "PENDING_REVIEW" | "APPROVED" | "REJECTED";
+        mime_type: string;
+        byte_size: number;
         photo_id: string;
         width_px: number;
         height_px: number;
         is_primary: boolean;
         photo_type: "SINGLE" | "FAMILY";
-        object_key: string;
-        mime_type: string;
-        byte_size: number;
         sort_order: number;
         rejection_reason: string | null;
         preview_url: string | null;
         created_at: string;
     }>, "many">;
 }, "strict", z.ZodTypeAny, {
+    status: "PENDING_REVIEW" | "DRAFT" | "APPROVED" | "REJECTED" | "SUSPENDED" | "DELETED";
     first_name: string;
     last_name: string | null;
     gender: "MALE" | "FEMALE" | "OTHER" | "PREFER_NOT_TO_SAY";
@@ -670,19 +671,18 @@ export declare const MyProfileSchema: z.ZodObject<{
     country: string | null;
     state: string | null;
     city: string | null;
-    status: "PENDING_REVIEW" | "DRAFT" | "APPROVED" | "REJECTED" | "SUSPENDED" | "DELETED";
     networth_category: string;
     profile_id: string;
     photos: {
+        object_key: string;
         status: "PENDING_REVIEW" | "APPROVED" | "REJECTED";
+        mime_type: string;
+        byte_size: number;
         photo_id: string;
         width_px: number;
         height_px: number;
         is_primary: boolean;
         photo_type: "SINGLE" | "FAMILY";
-        object_key: string;
-        mime_type: string;
-        byte_size: number;
         sort_order: number;
         rejection_reason: string | null;
         preview_url: string | null;
@@ -709,6 +709,7 @@ export declare const MyProfileSchema: z.ZodObject<{
     rejection_reason: string | null;
     visibility: "ACTIVE" | "PAUSED" | "HIDDEN";
 }, {
+    status: "PENDING_REVIEW" | "DRAFT" | "APPROVED" | "REJECTED" | "SUSPENDED" | "DELETED";
     first_name: string;
     last_name: string | null;
     gender: "MALE" | "FEMALE" | "OTHER" | "PREFER_NOT_TO_SAY";
@@ -743,19 +744,18 @@ export declare const MyProfileSchema: z.ZodObject<{
     country: string | null;
     state: string | null;
     city: string | null;
-    status: "PENDING_REVIEW" | "DRAFT" | "APPROVED" | "REJECTED" | "SUSPENDED" | "DELETED";
     networth_category: string;
     profile_id: string;
     photos: {
+        object_key: string;
         status: "PENDING_REVIEW" | "APPROVED" | "REJECTED";
+        mime_type: string;
+        byte_size: number;
         photo_id: string;
         width_px: number;
         height_px: number;
         is_primary: boolean;
         photo_type: "SINGLE" | "FAMILY";
-        object_key: string;
-        mime_type: string;
-        byte_size: number;
         sort_order: number;
         rejection_reason: string | null;
         preview_url: string | null;
