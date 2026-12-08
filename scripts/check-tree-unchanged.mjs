@@ -31,10 +31,12 @@
  * Two modes, called from either end of the chain:
  *   --save   record the tree to the git directory
  *   --check  compare, name the differences, exit non-zero
+ *
+ * `--snapshot <path>` moves the recorded file, for a guard nested inside another.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { differences, snapshot } from './lib/tree-state.mjs';
@@ -45,9 +47,27 @@ const gitDir = execFileSync('git', ['rev-parse', '--absolute-git-dir'], {
   cwd: root,
   encoding: 'utf8',
 }).trim();
-// In the git directory, so it is never itself a change to the tree, and so two
-// runs in the same checkout agree on where it lives.
-const snapshotPath = join(gitDir, 'verify-tree-snapshot.json');
+/**
+ * Where the starting snapshot goes.
+ *
+ * In the git directory by default, so it is never itself a change to the tree
+ * and two runs in the same checkout agree on where it lives. `--snapshot` moves
+ * it, because CI's guard wraps the whole job and `verify`'s wraps the chain
+ * inside it: on one path the inner save would overwrite the outer one, and the
+ * outer check would then quietly compare against the wrong starting point.
+ */
+function snapshotLocation() {
+  const flag = process.argv.indexOf('--snapshot');
+  if (flag === -1) return join(gitDir, 'verify-tree-snapshot.json');
+
+  const value = process.argv[flag + 1] ?? '';
+  if (value === '' || value.startsWith('--')) {
+    throw new Error('--snapshot needs a file path: `--snapshot <path>`.');
+  }
+  return resolve(root, value);
+}
+
+const snapshotPath = snapshotLocation();
 
 function save() {
   writeFileSync(snapshotPath, JSON.stringify(snapshot(root), null, 2));

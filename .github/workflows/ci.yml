@@ -67,14 +67,18 @@ jobs:
         with:
           fetch-depth: 0
 
-      # This job runs its steps individually rather than through
-      # `npm run verify`, so the guard that chain ends with never runs here: a
-      # step that rewrote a tracked file during a build or a test would pass.
-      # Recorded before anything else touches the checkout, so the comparison at
-      # the end is against the commit itself and not against a tree some earlier
-      # step already changed. Needs no dependencies, only git and node.
+      # The shared gates are `npm run verify`, which guards itself — but the
+      # steps outside it are this job's alone (the mobile bundles, the migrations
+      # and seeds, booting the API), so the job wraps those in a guard of its own:
+      # opened here, closed at the end. `--snapshot` moves its file, because on
+      # one path verify's own save would overwrite this one and this check would
+      # then compare against the wrong starting point. Recorded before anything
+      # touches the checkout, so it is against the commit itself. Needs no
+      # dependencies, only git and node.
       - name: Record the tree this job starts from
-        run: node scripts/check-tree-unchanged.mjs --save
+        run: >-
+          node scripts/check-tree-unchanged.mjs --save
+          --snapshot "$RUNNER_TEMP/ci-tree-snapshot.json"
 
       # Lints the workflows, which nothing else here does. health-alert.yml runs
       # only on cron and manual dispatch, so a defect in it cannot redden a pull
@@ -112,33 +116,16 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
-      # The lint above proves the probe parses; this proves it still alerts. It
-      # drives the step's real `run:` block against fake curl/gh, so a branch
-      # that stops raising an issue fails here instead of going quiet on cron.
-      - name: Test the alert probe
-        run: npm run test:health-alert
-
-      # The PDF build only sees the document it is handed, so a construct the
-      # subset does not support stays invisible until somebody prints that
-      # document — which is how both store documents reached client review with
-      # no PDF at all. This renders every docs/**/*.md the same way the build
-      # does, and needs no dependencies, so it runs before `npm ci`.
-      - name: Check docs render to PDF
-        run: npm run docs:check
-
-      # Cashfree verifies identity and Razorpay takes payments; the two were
-      # mixed up once in a runbook, in a sentence that read perfectly. Like
-      # `docs:check`, this needs no dependencies, so it fails before an install.
-      - name: Check provider roles
-        run: npm run providers:check
-
-      # The report builder decides what the committed report says, and CI fails
-      # when a rebuild differs — but nothing tested the rewrites themselves, so a
-      # reworded heading that broke an anchor surfaced only as a failed push. The
-      # tests are fixtures over the pure half and use Node's own runner, so like
-      # `docs:check` this needs no dependencies and fails before an install.
-      - name: Test the report builder
-        run: npm run test:scripts
+      # The gates that need no dependencies, in one step so the list lives in
+      # `package.json` rather than here. That is the point of the split: a gate
+      # added to `verify` is a gate added to CI, which is what went wrong when
+      # `email-copy:check` and `token-copy:check` were in one and not the other.
+      # They cover the alert probe (the lint above proves it parses, this proves
+      # it still raises an issue), the PDF render of every document, the provider
+      # roles, the copy checks, and the report builder's own tests. Runs before
+      # `npm ci`, so a broken document or fixture fails in seconds.
+      - name: Checks that need no dependencies
+        run: npm run verify:offline
 
       # Nothing commits on a runner, so the hooks are dead weight there, and the
       # package's own postinstall would write them into the checkout. It reads
@@ -149,37 +136,23 @@ jobs:
           SKIP_INSTALL_SIMPLE_GIT_HOOKS: '1'
         run: npm ci --legacy-peer-deps
 
-      # Nothing else here reads formatting, so drift is invisible until a
-      # reflow lands as review noise — that is how 132 files once drifted while
-      # every gate stayed green. Prettier is a root devDependency, so this runs
-      # after the install and fails in seconds, ahead of the slower gates.
-      - name: Check formatting
-        run: npm run format:check
-
-      - name: Verify schema
-        run: npm run prisma:validate
-
-      - name: Generate Prisma client
-        run: npm run prisma:generate
-
-      # `npm run typecheck` also runs apps/api's `typecheck:tools`, which covers
-      # prisma/seed.ts and the other Prisma-side scripts. They sit outside
-      # `src`, so the application typecheck never saw them: a missing import
-      # once passed this step and only failed when the seed actually ran.
-      - name: Typecheck, lint, test and build
-        run: npm run typecheck && npm run lint && npm run test && npm run build
-
-      # The report's Current Commit and counts are measured from the tree, and
-      # nothing here checked them: a push could leave them stale until somebody
-      # remembered to bump the report. `report:check` compares without writing,
-      # so this step cannot dirty the checkout it is judging. Only a push can be
-      # checked — a
-      # pull_request checks out a merge commit that no report names, so the
-      # current-commit half would fail on a genuinely correct report. A
-      # pull_request's counts are still caught once it merges to main.
-      - name: Status report is current
+      # Everything a developer runs before pushing, which is `npm run verify`:
+      # the tree guard, schema, Prisma client, typecheck, lint, formatting, the
+      # checks above, the tests, the build, and that the status report is
+      # current. One command, so this list cannot drift from that one again.
+      #
+      # A pull request leaves the report check out. It checks out a merge commit,
+      # so `--last-code` names the PR's code commit — which the committed report
+      # does not mention — and a PR that adds tests changes the measured counts,
+      # so the report differs for a correct reason. `verify:code` is that same
+      # chain without the report; a PR's report is caught once it merges to main.
+      - name: Shared gates
         if: github.event_name == 'push'
-        run: npm run report:check
+        run: npm run verify
+
+      - name: Shared gates, without the status report
+        if: github.event_name != 'push'
+        run: npm run verify:code
 
       # Bundle the mobile app for web to catch broken imports/routes.
       # Runs inside apps/mobile: the app declares its own Expo/React Native
@@ -276,5 +249,8 @@ jobs:
       # Ignored output (node_modules, `.next`, the mobile exports) is excluded,
       # so rebuilding it is fine; what this catches is a step changing what the
       # commit says, or leaving an artifact the next `git add -A` would take.
+      # Its own snapshot file, so it is unaffected by the guard inside verify.
       - name: Check no step modified the tree
-        run: node scripts/check-tree-unchanged.mjs --check
+        run: >-
+          node scripts/check-tree-unchanged.mjs --check
+          --snapshot "$RUNNER_TEMP/ci-tree-snapshot.json"
