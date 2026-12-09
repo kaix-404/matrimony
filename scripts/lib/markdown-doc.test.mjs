@@ -11,7 +11,7 @@
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
+import { basename, delimiter, join } from 'node:path';
 import { after, test } from 'node:test';
 
 import { findConverter, runDirectPrinter, runPrinter, waitForPdf } from './markdown-doc.mjs';
@@ -194,4 +194,33 @@ test('the probe accepts a command that answers --version', () => {
 test('the probe skips a path that is not there and reports no converter', () => {
   assert.equal(findConverter({ commands: [join(workspace, 'missing-converter.exe')] }), null);
   assert.equal(findConverter({ commands: [] }), null);
+});
+
+test('one deadline covers the whole probe pass, not each candidate', () => {
+  // A real, silent converter on PATH: it never answers, so it can only end by
+  // being killed. On Windows the shell is how a bare name is run at all.
+  const dir = mkdtempSync(join(workspace, 'probe-'));
+  const name = process.platform === 'win32' ? 'slow-probe.cmd' : 'slow-probe';
+  writeFileSync(
+    join(dir, name),
+    process.platform === 'win32' ? '@ping -n 6 127.0.0.1 >nul\r\n' : '#!/bin/sh\nsleep 30\n',
+    { mode: 0o755 },
+  );
+  const originalPath = process.env.PATH;
+  process.env.PATH = `${dir}${delimiter}${originalPath}`;
+  const startedAt = Date.now();
+  let found;
+  try {
+    // Two silent candidates. Under one deadline the first spends it and the
+    // second is never started; with a limit each, the second would spend another
+    // full 400 ms, which is the wait this test exists to prevent.
+    found = findConverter({ commands: ['slow-probe', 'slow-probe'], timeoutMs: 400 });
+  } finally {
+    process.env.PATH = originalPath;
+  }
+
+  assert.equal(found, null);
+  const elapsed = Date.now() - startedAt;
+  assert.ok(elapsed >= 350, `it gave up after ${elapsed}ms, before its deadline`);
+  assert.ok(elapsed < 700, `it waited ${elapsed}ms, so each candidate got its own deadline`);
 });

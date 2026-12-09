@@ -592,6 +592,16 @@ const PDF_TIMEOUT_MS = 30_000;
 /** How often the print is asked whether the file has appeared. */
 const PDF_POLL_MS = 100;
 
+/**
+ * The least time a probe in the converter pass is worth starting with.
+ *
+ * A probe started with a few milliseconds left is killed before it can answer,
+ * and it only delays the report that says there is no converter. Node's
+ * `timeout` is also not that fine — a child given 1 ms finished normally — so a
+ * sliver of time is no time at all.
+ */
+const MIN_PROBE_MS = 250;
+
 /** Every converter the build might use, in the order worth trying. */
 const CONVERTERS = ['pandoc', 'wkhtmltopdf', ...BROWSER_CANDIDATES];
 
@@ -627,29 +637,44 @@ function needsShell(command) {
 }
 
 /**
- * Whether a converter answers `--version` before the deadline.
+ * Whether a converter answers `--version` before the time it is given.
  *
  * The probe is the first thing the build runs, so a converter that hangs there
  * stops the build before the PDF step is reached. One that does not answer in
- * time counts as absent, and the next candidate is tried.
+ * time counts as absent, and the caller decides whether another candidate still
+ * has time.
  */
-function answersVersion(command, timeoutMs) {
+function answersVersion(command, timeLeftMs) {
   const probe = spawnSync(command, ['--version'], {
     stdio: 'ignore',
     shell: needsShell(command),
-    timeout: timeoutMs,
+    timeout: timeLeftMs,
     killSignal: 'SIGKILL',
   });
   return probe.status === 0;
 }
 
+/**
+ * The first converter that answers, or null.
+ *
+ * One deadline covers the whole pass, not one per candidate. Each probe can
+ * spend its whole wait on a converter that never answers, and there are five
+ * candidates, so a per-candidate limit let a bad machine hold the build for
+ * minutes before the PDF step was even reached. Here the time is measured from
+ * the start of the pass, each probe gets what is left of it, and a pass with no
+ * answer left stops: the build then says there is no converter rather than
+ * waiting on the rest.
+ */
 export function findConverter({ timeoutMs = PDF_TIMEOUT_MS, commands = CONVERTERS } = {}) {
+  const deadline = Date.now() + timeoutMs;
   for (const command of commands) {
     if (isPathLike(command)) {
       if (existsSync(command)) return command;
       continue;
     }
-    if (answersVersion(command, timeoutMs)) return command;
+    const timeLeftMs = deadline - Date.now();
+    if (timeLeftMs < MIN_PROBE_MS) return null;
+    if (answersVersion(command, timeLeftMs)) return command;
   }
   return null;
 }
