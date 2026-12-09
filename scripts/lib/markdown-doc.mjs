@@ -14,9 +14,9 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 /** Plain-text copies wrap here, which keeps them readable in an 80+ column view. */
@@ -575,17 +575,22 @@ const BROWSER_CANDIDATES =
       ]
     : ['google-chrome', 'chromium', 'chromium-browser', 'microsoft-edge'];
 
-/** The throwaway profile a browser is given, so it cannot attach to a real one. */
-const PDF_PROFILE_DIR = join(tmpdir(), 'matrimony-doc-pdf');
-
 /**
  * How long a browser gets to print the PDF.
  *
- * That profile is left behind in the temp directory, and one left half-written
- * made the next run hang with no output and no exit for five minutes. A build
- * that waits forever is worse than one that fails and says what to delete.
+ * The print is watched for the file, not for the process, because on Windows
+ * `msedge.exe` starts the real browser as a separate process and returns at once
+ * with status 0. Measured here: it returns in about 50 ms and the PDF appears a
+ * second later. So a run that trusted the exit status failed on a print that was
+ * still working, and one that checked `existsSync` at that moment passed on last
+ * week's PDF. This is long enough for a first launch, which builds a fresh
+ * profile, and short enough that a print that never finishes is reported instead
+ * of blocking the shell.
  */
-const PDF_TIMEOUT_MS = 60_000;
+const PDF_TIMEOUT_MS = 30_000;
+
+/** How often the print is asked whether the file has appeared. */
+const PDF_POLL_MS = 100;
 
 function isPathLike(command) {
   return command.includes('/') || command.includes('\\');
@@ -606,13 +611,155 @@ export function findConverter() {
   return null;
 }
 
+/** A synchronous pause, so the wait below needs no timer and no async plumbing. */
+function sleepSync(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+/**
+ * Whether the file is a whole PDF rather than one still being written.
+ *
+ * A PDF starts with `%PDF-` and ends with `%%EOF`, so an empty file, a file of
+ * someone else's bytes and a truncated one are all rejected. `%%EOF` is looked
+ * for near the end rather than exactly at it, because a writer may follow it
+ * with a newline.
+ */
+function isWholePdf(path) {
+  let size;
+  try {
+    size = statSync(path).size;
+  } catch {
+    return false;
+  }
+  if (size < 1000) return false;
+  const bytes = readFileSync(path);
+  if (!bytes.subarray(0, 5).toString('latin1').startsWith('%PDF-')) return false;
+  return bytes
+    .subarray(Math.max(0, size - 1024))
+    .toString('latin1')
+    .includes('%%EOF');
+}
+
+/**
+ * Waits until a detached printer has written a whole PDF, or the deadline passes.
+ *
+ * Returns false rather than throwing, so the caller can decide what a missing
+ * PDF means: for the browser it is a failure to report, and the message it
+ * writes is the one that says why.
+ */
+export function waitForPdf(path, { timeoutMs = PDF_TIMEOUT_MS, pollMs = PDF_POLL_MS } = {}) {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    if (isWholePdf(path)) return true;
+    const left = deadline - Date.now();
+    if (left <= 0) return false;
+    sleepSync(Math.min(pollMs, left));
+  }
+}
+
+/**
+ * Stops the browser processes that were started with one print profile.
+ *
+ * Only used when a print times out. The profile directory is unique to that one
+ * print, so the processes found by it are the ones this run started — never a
+ * browser the user has open, which has its own profile. Best effort: a machine
+ * without PowerShell reports nothing and the error still explains the failure.
+ */
+function stopPrintersUsing(profile) {
+  if (process.platform !== 'win32') {
+    spawnSync('pkill', ['-f', profile], { stdio: 'ignore' });
+    return [];
+  }
+  // A browser name is required as well as the profile: the query's own command
+  // line, and the shell that called this, hold that path too, and killing either
+  // would stop the build to stop a browser. The path holds no quote, so it can go
+  // inside the single-quoted pattern.
+  const query = spawnSync(
+    'powershell',
+    [
+      '-NoProfile',
+      '-NonInteractive',
+      '-Command',
+      "Get-CimInstance Win32_Process | Where-Object { $_.Name -in @('msedge.exe', 'chrome.exe', " +
+        "'chromium.exe') -and $_.CommandLine -like '*" +
+        `${profile}*' } | ForEach-Object { $_.ProcessId }`,
+    ],
+    { encoding: 'utf8' },
+  );
+  const pids = (query.stdout ?? '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => /^\d+$/.test(line));
+  for (const pid of pids) spawnSync('taskkill', ['/F', '/PID', pid], { stdio: 'ignore' });
+  return pids;
+}
+
+/**
+ * Removes one print's profile, stopping the processes that hold it first.
+ *
+ * The browser leaves a crash reporter running after the print, and its files keep
+ * the directory from being deleted: the fast path below is enough when it has
+ * already gone, and otherwise it is stopped and the delete retried. A profile
+ * that still will not go is left for the temp cleaner, which is harmless because
+ * the next print gets a different one.
+ */
+function removeProfile(profile) {
+  try {
+    rmSync(profile, { recursive: true, force: true, maxRetries: 3 });
+    return;
+  } catch {
+    // Something from the print is still running.
+  }
+  stopPrintersUsing(profile);
+  try {
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  } catch {
+    // Left behind; it cannot affect a later print.
+  }
+}
+
+/**
+ * Runs a printer and returns its PDF path, or throws saying what went wrong.
+ *
+ * The exit status is not trusted: Chromium on Windows returns 0 before the print
+ * starts, so the file is what is watched. The PDF is deleted before the run, so
+ * the file this waits for cannot be the one from the last build, and the child
+ * gets no inherited pipes — a browser that outlives the run would otherwise keep
+ * the caller's output open and make the shell wait with nothing to show.
+ */
+export function runPrinter(command, args, { pdfPath, timeoutMs = PDF_TIMEOUT_MS, profile }) {
+  rmSync(pdfPath, { force: true });
+  const result = spawnSync(command, args, {
+    stdio: 'ignore',
+    timeout: timeoutMs,
+    killSignal: 'SIGKILL',
+  });
+  if (result.error && result.error.code !== 'ETIMEDOUT') {
+    throw new Error(`${basename(command)} could not be started: ${result.error.message}`);
+  }
+  if (waitForPdf(pdfPath, { timeoutMs })) return pdfPath;
+
+  const stopped = profile ? stopPrintersUsing(profile) : [];
+  throw new Error(
+    `${basename(command)} printed no PDF at ${pdfPath} within ${timeoutMs / 1000}s` +
+      (result.error?.code === 'ETIMEDOUT' ? ' (the process was killed at the deadline)' : '') +
+      '. ' +
+      'On Windows the browser launcher exits at once and prints in a background process, so this ' +
+      'waits for the file; a print with no file means the browser could not start its profile. ' +
+      (stopped.length > 0 ? `Stopped the ${stopped.length} process(es) this print started. ` : '') +
+      'Run again; if it repeats, print the HTML from a browser by hand.',
+  );
+}
+
 /**
  * Writes `pdfPath` from the rendered HTML.
  *
  * A Chromium browser prints the HTML it is handed, so the PDF carries the same
- * A4 stylesheet the printed copy always did. The throwaway profile stops it
- * attaching to a browser the user already has open, and `shell` stays off so a
- * path containing spaces is passed through intact.
+ * A4 stylesheet the printed copy always did. Each print gets its own throwaway
+ * profile: a shared one is what left a browser and a half-written profile behind
+ * in the temp directory, and the next run then either hung or handed its work to
+ * that leftover and wrote nothing. `shell` stays off so a path containing spaces
+ * is passed through intact.
  */
 export function writePdf(command, { markdownPath, htmlPath, pdfPath, title }) {
   if (command === 'pandoc' || command === 'wkhtmltopdf') {
@@ -625,26 +772,21 @@ export function writePdf(command, { markdownPath, htmlPath, pdfPath, title }) {
     return pdfPath;
   }
 
-  const result = spawnSync(
-    command,
-    [
-      '--headless=new',
-      '--disable-gpu',
-      '--no-pdf-header-footer',
-      `--user-data-dir=${PDF_PROFILE_DIR}`,
-      `--print-to-pdf=${pdfPath}`,
-      pathToFileURL(htmlPath).href,
-    ],
-    { stdio: 'inherit', timeout: PDF_TIMEOUT_MS, killSignal: 'SIGKILL' },
-  );
-  if (result.error?.code === 'ETIMEDOUT') {
-    throw new Error(
-      `${command} did not finish the PDF within ${PDF_TIMEOUT_MS / 1000}s, which a stale print ` +
-        `profile does: delete ${PDF_PROFILE_DIR} and run again.`,
+  const profile = mkdtempSync(join(tmpdir(), 'matrimony-pdf-'));
+  try {
+    return runPrinter(
+      command,
+      [
+        '--headless=new',
+        '--disable-gpu',
+        '--no-pdf-header-footer',
+        `--user-data-dir=${profile}`,
+        `--print-to-pdf=${pdfPath}`,
+        pathToFileURL(htmlPath).href,
+      ],
+      { pdfPath, profile },
     );
+  } finally {
+    removeProfile(profile);
   }
-  if (result.status !== 0 || !existsSync(pdfPath)) {
-    throw new Error(`${command} failed to produce the PDF`);
-  }
-  return pdfPath;
 }
