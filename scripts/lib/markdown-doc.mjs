@@ -592,21 +592,64 @@ const PDF_TIMEOUT_MS = 30_000;
 /** How often the print is asked whether the file has appeared. */
 const PDF_POLL_MS = 100;
 
+/** Every converter the build might use, in the order worth trying. */
+const CONVERTERS = ['pandoc', 'wkhtmltopdf', ...BROWSER_CANDIDATES];
+
+/**
+ * The message a converter gets when it runs past the deadline.
+ *
+ * One wording for every converter, because the reader's problem is the same:
+ * something they cannot see is still running and the build will not wait.
+ */
+function deadlineMessage(command, timeoutMs) {
+  return (
+    `${basename(command)} was still running after ${timeoutMs / 1000}s, so it was killed. ` +
+    'The build does not wait on a converter that never finishes: free it, or print the HTML from ' +
+    'a browser by hand.'
+  );
+}
+
 function isPathLike(command) {
   return command.includes('/') || command.includes('\\');
 }
 
-export function findConverter() {
-  for (const command of ['pandoc', 'wkhtmltopdf', ...BROWSER_CANDIDATES]) {
+/**
+ * Whether a converter has to be started through a shell.
+ *
+ * Only a bare name does: on Windows `pandoc` may be a `.cmd` shim, which needs
+ * one. A full path is started directly, because cmd.exe splits at the space in
+ * `C:\Program Files\...` and the converter then never runs — measured with
+ * `node.exe` under `C:\Program Files\nodejs`, which the shell turned into
+ * "'C:\\Program' is not recognized".
+ */
+function needsShell(command) {
+  return process.platform === 'win32' && !isPathLike(command);
+}
+
+/**
+ * Whether a converter answers `--version` before the deadline.
+ *
+ * The probe is the first thing the build runs, so a converter that hangs there
+ * stops the build before the PDF step is reached. One that does not answer in
+ * time counts as absent, and the next candidate is tried.
+ */
+function answersVersion(command, timeoutMs) {
+  const probe = spawnSync(command, ['--version'], {
+    stdio: 'ignore',
+    shell: needsShell(command),
+    timeout: timeoutMs,
+    killSignal: 'SIGKILL',
+  });
+  return probe.status === 0;
+}
+
+export function findConverter({ timeoutMs = PDF_TIMEOUT_MS, commands = CONVERTERS } = {}) {
+  for (const command of commands) {
     if (isPathLike(command)) {
       if (existsSync(command)) return command;
       continue;
     }
-    const probe = spawnSync(command, ['--version'], {
-      stdio: 'ignore',
-      shell: process.platform === 'win32',
-    });
-    if (probe.status === 0) return command;
+    if (answersVersion(command, timeoutMs)) return command;
   }
   return null;
 }
@@ -719,6 +762,34 @@ function removeProfile(profile) {
 }
 
 /**
+ * Runs pandoc or wkhtmltopdf, which write the file themselves and exit when done.
+ *
+ * Their exit status does mean something, unlike the browser's, so it is checked.
+ * The deadline is the same one a browser print gets: a converter waiting for a
+ * lock, a licence prompt or a font cache blocks the build just as well as a
+ * browser that hangs, and the last PDF is deleted first so an old file cannot
+ * pass for this run's output.
+ */
+export function runDirectPrinter(name, args, { pdfPath, timeoutMs = PDF_TIMEOUT_MS }) {
+  rmSync(pdfPath, { force: true });
+  const result = spawnSync(name, args, {
+    stdio: 'inherit',
+    shell: needsShell(name),
+    timeout: timeoutMs,
+    killSignal: 'SIGKILL',
+  });
+  if (result.error?.code === 'ETIMEDOUT') throw new Error(deadlineMessage(name, timeoutMs));
+  if (result.error) {
+    throw new Error(`${basename(name)} could not be started: ${result.error.message}`);
+  }
+  if (result.status !== 0) throw new Error(`${basename(name)} failed to produce the PDF`);
+  if (!isWholePdf(pdfPath)) {
+    throw new Error(`${basename(name)} exited 0 but ${pdfPath} is not a whole PDF`);
+  }
+  return pdfPath;
+}
+
+/**
  * Runs a printer and returns its PDF path, or throws saying what went wrong.
  *
  * The exit status is not trusted: Chromium on Windows returns 0 before the print
@@ -767,9 +838,7 @@ export function writePdf(command, { markdownPath, htmlPath, pdfPath, title }) {
       command === 'pandoc'
         ? ['pandoc', markdownPath, '-o', pdfPath, '--metadata', `title=${title}`]
         : ['wkhtmltopdf', '--print-media-type', htmlPath, pdfPath];
-    const result = spawnSync(name, args, { stdio: 'inherit', shell: process.platform === 'win32' });
-    if (result.status !== 0) throw new Error(`${command} failed to produce the PDF`);
-    return pdfPath;
+    return runDirectPrinter(name, args, { pdfPath });
   }
 
   const profile = mkdtempSync(join(tmpdir(), 'matrimony-pdf-'));

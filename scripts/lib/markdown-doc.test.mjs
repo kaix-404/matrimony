@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 
-import { runPrinter, waitForPdf } from './markdown-doc.mjs';
+import { findConverter, runDirectPrinter, runPrinter, waitForPdf } from './markdown-doc.mjs';
 
 const workspace = mkdtempSync(join(tmpdir(), 'markdown-doc-test-'));
 after(() => rmSync(workspace, { recursive: true, force: true }));
@@ -24,6 +24,21 @@ const pdfPathFor = () => join(workspace, `doc-${(counter += 1)}.pdf`);
 
 /** A whole PDF, small enough to write in a test and real enough to pass the check. */
 const PDF_BODY = `%PDF-1.4\n1 0 obj\n${'x'.repeat(1200)}\n%%EOF\n`;
+
+/**
+ * A real child process, run as a converter would be.
+ *
+ * A file rather than `-e`, because on Windows the direct-printer path goes
+ * through a shell and a script with spaces in it would be split by it.
+ */
+function child(name, source) {
+  const path = join(workspace, name);
+  writeFileSync(path, source, 'utf8');
+  return path;
+}
+
+const writesPdf = (path) =>
+  `require('node:fs').writeFileSync(${JSON.stringify(path)}, ${JSON.stringify(PDF_BODY)});`;
 
 /** A child process that writes the PDF after a delay, like a detached browser. */
 const printerThatWrites = (path, delayMs) => [
@@ -103,4 +118,74 @@ test('reports a printer that cannot be started', () => {
     () => runPrinter(join(workspace, 'no-such-printer.exe'), [], { pdfPath, timeoutMs: 300 }),
     /no-such-printer\.exe could not be started/,
   );
+});
+
+// ---------------------------------------------------------------------------
+// pandoc and wkhtmltopdf: direct children that write the file themselves
+// ---------------------------------------------------------------------------
+
+test('a direct converter that writes the PDF is taken at its exit status', () => {
+  const pdfPath = pdfPathFor();
+  const writer = child('direct-writer.js', writesPdf(pdfPath));
+
+  const printed = runDirectPrinter(process.execPath, [writer], { pdfPath, timeoutMs: 10_000 });
+
+  assert.equal(printed, pdfPath);
+  assert.equal(readFileSync(pdfPath, 'utf8'), PDF_BODY);
+});
+
+test('a direct converter that exits non-zero fails the build', () => {
+  const pdfPath = pdfPathFor();
+  const failing = child('direct-fail.js', 'process.exit(1);');
+
+  assert.throws(
+    () => runDirectPrinter(process.execPath, [failing], { pdfPath, timeoutMs: 10_000 }),
+    /failed to produce the PDF/,
+  );
+});
+
+test('a direct converter that hangs is killed at the deadline and says so', () => {
+  const pdfPath = pdfPathFor();
+  const hanging = child('direct-hang.js', 'setTimeout(() => {}, 30000);');
+  const startedAt = Date.now();
+
+  assert.throws(
+    () => runDirectPrinter(process.execPath, [hanging], { pdfPath, timeoutMs: 400 }),
+    (error) => {
+      // The message names the converter's own executable, which for pandoc or
+      // wkhtmltopdf is exactly what the reader needs; here the child is node.
+      assert.match(error.message, /node\.exe was still running after 0\.4s, so it was killed/);
+      return true;
+    },
+  );
+
+  const elapsed = Date.now() - startedAt;
+  assert.ok(elapsed >= 350, `it gave up after ${elapsed}ms, before its deadline`);
+  assert.ok(elapsed < 5000, `it blocked for ${elapsed}ms, which is not a deadline`);
+});
+
+test('a direct converter that writes nothing readable fails the build', () => {
+  const pdfPath = pdfPathFor();
+  const scribbler = child(
+    'direct-scribble.js',
+    `require('node:fs').writeFileSync(${JSON.stringify(pdfPath)}, 'not a pdf');`,
+  );
+
+  assert.throws(
+    () => runDirectPrinter(process.execPath, [scribbler], { pdfPath, timeoutMs: 10_000 }),
+    /is not a whole PDF/,
+  );
+});
+
+// ---------------------------------------------------------------------------
+// The probe that decides which converter to use
+// ---------------------------------------------------------------------------
+
+test('the probe accepts a command that answers --version', () => {
+  assert.equal(findConverter({ commands: [process.execPath] }), process.execPath);
+});
+
+test('the probe skips a path that is not there and reports no converter', () => {
+  assert.equal(findConverter({ commands: [join(workspace, 'missing-converter.exe')] }), null);
+  assert.equal(findConverter({ commands: [] }), null);
 });
