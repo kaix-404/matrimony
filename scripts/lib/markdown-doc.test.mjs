@@ -11,7 +11,7 @@
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { after, test } from 'node:test';
 
 import { findConverter, runDirectPrinter, runPrinter, waitForPdf } from './markdown-doc.mjs';
@@ -153,8 +153,14 @@ test('a direct converter that hangs is killed at the deadline and says so', () =
     () => runDirectPrinter(process.execPath, [hanging], { pdfPath, timeoutMs: 400 }),
     (error) => {
       // The message names the converter's own executable, which for pandoc or
-      // wkhtmltopdf is exactly what the reader needs; here the child is node.
-      assert.match(error.message, /node\.exe was still running after 0\.4s, so it was killed/);
+      // wkhtmltopdf is exactly what the reader needs. It is `node` here and
+      // `node.exe` on Windows, so the name comes from the running interpreter.
+      assert.ok(
+        error.message.startsWith(
+          `${basename(process.execPath)} was still running after 0.4s, so it was killed`,
+        ),
+        error.message,
+      );
       return true;
     },
   );
