@@ -55,6 +55,7 @@ import {
   renderText,
   writePdf,
 } from './lib/markdown-doc.mjs';
+import { checkReport } from './lib/report-check.mjs';
 import { formatReportDate, syncFacts } from './lib/report-facts.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -290,42 +291,14 @@ const summary =
 const original = readFileSync(markdownPath, 'utf8').replace(/^\uFEFF/, '');
 const markdown = syncFacts(original, metrics);
 
-/**
- * Where the committed report and the measured one part company, line by line.
- *
- * A bare "the report is stale" leaves the reader to rebuild and diff it
- * themselves, which is the work this is meant to save. Stops at twenty lines so
- * a report generated for a different commit cannot bury the actual message.
- */
-function differences(current, expected) {
-  const before = current.split('\n');
-  const after = expected.split('\n');
-  const lines = [];
-  for (let index = 0; index < Math.max(before.length, after.length); index += 1) {
-    if (before[index] === after[index]) continue;
-    if (lines.length >= 20) {
-      lines.push('  ...more differences not shown.');
-      break;
-    }
-    if (before[index] !== undefined) lines.push(`  line ${index + 1} says: ${before[index]}`);
-    if (after[index] !== undefined) lines.push(`  line ${index + 1} should say: ${after[index]}`);
-  }
-  return lines;
-}
-
 /** The report as a build would leave it, without touching the file. */
-function checkReport() {
-  if (markdown === original) {
-    console.log(`The report is current: ${summary}`);
-    return;
-  }
-  console.error(`The report is stale. Measured: ${summary}`);
-  for (const line of differences(original, markdown)) console.error(line);
-  console.error(
-    'Run `npm run report:build -- --last-code` and commit the result, or the report no ' +
-      'longer describes this tree.',
-  );
-  process.exitCode = 1;
+function check() {
+  process.exitCode = checkReport({
+    current: original,
+    expected: markdown,
+    summary,
+    write: { out: console.log, err: console.error },
+  });
 }
 
 /** Writes the markdown bump and the copies rendered from it. */
@@ -360,7 +333,7 @@ function writeReport() {
 // `--check` also leaves the rendered copies alone: they are build output, and a
 // check that rewrote them would make the same promise `verify` used to break.
 if (process.argv.includes('--check')) {
-  checkReport();
+  check();
 } else {
   writeReport();
 }
