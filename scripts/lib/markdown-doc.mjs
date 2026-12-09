@@ -606,6 +606,24 @@ const MIN_PROBE_MS = 250;
 const CONVERTERS = ['pandoc', 'wkhtmltopdf', ...BROWSER_CANDIDATES];
 
 /**
+ * The engines pandoc prints through, in the order worth trying.
+ *
+ * pandoc has no printer of its own: it writes an intermediate file and asks one
+ * of these for the PDF, `pdflatex` by default. Without one it parses the whole
+ * document and then stops with "'pdflatex' not found", so it is not a converter
+ * on such a machine and the next candidate has to be tried instead.
+ */
+const PDF_ENGINES = [
+  'pdflatex',
+  'lualatex',
+  'xelatex',
+  'latexmk',
+  'tectonic',
+  'wkhtmltopdf',
+  'weasyprint',
+];
+
+/**
  * The message a converter gets when it runs past the deadline.
  *
  * One wording for every converter, because the reader's problem is the same:
@@ -665,7 +683,46 @@ function answersVersion(command, timeLeftMs) {
  * answer left stops: the build then says there is no converter rather than
  * waiting on the rest.
  */
-export function findConverter({ timeoutMs = PDF_TIMEOUT_MS, commands = CONVERTERS } = {}) {
+/**
+ * The first command in the list that answers `--version` before the deadline.
+ *
+ * The caller's deadline is passed in, not a timeout, so a list of several
+ * candidates shares the one wait rather than starting a fresh one for each.
+ */
+function firstAnswering(commands, deadline) {
+  for (const command of commands) {
+    const timeLeftMs = deadline - Date.now();
+    if (timeLeftMs < MIN_PROBE_MS) return null;
+    if (answersVersion(command, timeLeftMs)) return command;
+  }
+  return null;
+}
+
+/**
+ * The PDF engine pandoc can use, or null when it has none.
+ *
+ * `writePdf` names the engine it finds on pandoc's command line: pandoc's own
+ * default is `pdflatex`, and a machine with only `tectonic` would otherwise be
+ * refused a converter it can actually use.
+ */
+export function findPdfEngine({ timeoutMs = PDF_TIMEOUT_MS, engines = PDF_ENGINES } = {}) {
+  return firstAnswering(engines, Date.now() + timeoutMs);
+}
+
+/** Whether a converter is pandoc, whatever path or suffix it was given with. */
+function isPandoc(command) {
+  return (
+    basename(command)
+      .toLowerCase()
+      .replace(/\.exe$/, '') === 'pandoc'
+  );
+}
+
+export function findConverter({
+  timeoutMs = PDF_TIMEOUT_MS,
+  commands = CONVERTERS,
+  engines = PDF_ENGINES,
+} = {}) {
   const deadline = Date.now() + timeoutMs;
   for (const command of commands) {
     if (isPathLike(command)) {
@@ -674,7 +731,12 @@ export function findConverter({ timeoutMs = PDF_TIMEOUT_MS, commands = CONVERTER
     }
     const timeLeftMs = deadline - Date.now();
     if (timeLeftMs < MIN_PROBE_MS) return null;
-    if (answersVersion(command, timeLeftMs)) return command;
+    if (!answersVersion(command, timeLeftMs)) continue;
+    // pandoc answers `--version` on a machine with no PDF engine, and then fails
+    // once it has parsed the document. That is not a converter this build can
+    // use, so it is passed over here rather than at the end of the print.
+    if (isPandoc(command) && firstAnswering(engines, deadline) === null) continue;
+    return command;
   }
   return null;
 }
@@ -858,12 +920,24 @@ export function runPrinter(command, args, { pdfPath, timeoutMs = PDF_TIMEOUT_MS,
  * is passed through intact.
  */
 export function writePdf(command, { markdownPath, htmlPath, pdfPath, title }) {
-  if (command === 'pandoc' || command === 'wkhtmltopdf') {
-    const [name, ...args] =
-      command === 'pandoc'
-        ? ['pandoc', markdownPath, '-o', pdfPath, '--metadata', `title=${title}`]
-        : ['wkhtmltopdf', '--print-media-type', htmlPath, pdfPath];
-    return runDirectPrinter(name, args, { pdfPath });
+  if (command === 'pandoc') {
+    const engine = findPdfEngine();
+    if (engine === null) {
+      throw new Error(
+        'pandoc cannot print without a PDF engine: none of ' +
+          `${PDF_ENGINES.join(', ')} answers. Install one, or remove pandoc from PATH so a ` +
+          'browser prints the HTML.',
+      );
+    }
+    return runDirectPrinter(
+      'pandoc',
+      [markdownPath, '-o', pdfPath, `--pdf-engine=${engine}`, '--metadata', `title=${title}`],
+      { pdfPath },
+    );
+  }
+
+  if (command === 'wkhtmltopdf') {
+    return runDirectPrinter('wkhtmltopdf', ['--print-media-type', htmlPath, pdfPath], { pdfPath });
   }
 
   const profile = mkdtempSync(join(tmpdir(), 'matrimony-pdf-'));

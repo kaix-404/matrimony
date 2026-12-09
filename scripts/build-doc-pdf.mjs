@@ -53,7 +53,8 @@ writeFileSync(htmlPath, html, 'utf8');
 const converter = findConverter();
 if (converter === null) {
   throw new Error(
-    'No PDF converter available: install pandoc or wkhtmltopdf, or a Chromium browser to print the HTML.',
+    'No PDF converter available: pandoc needs a PDF engine such as pdflatex, tectonic or ' +
+      'wkhtmltopdf to print, so install one of those, or a Chromium browser to print the HTML.',
   );
 }
 

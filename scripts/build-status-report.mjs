@@ -323,7 +323,9 @@ function writeReport() {
   const converter = findConverter();
   if (converter === null) {
     console.log(
-      'PDF skipped: no pandoc, wkhtmltopdf or Chromium browser found. The .pdf beside the other copies is stale until one is available or the HTML is printed from a browser.',
+      'PDF skipped: no usable converter found. pandoc needs a PDF engine such as pdflatex, ' +
+        'tectonic or wkhtmltopdf to print, and a Chromium browser prints the HTML itself. The ' +
+        '.pdf beside the other copies is stale until one of those is available.',
     );
   } else {
     console.log(`Wrote ${writePdf(converter, { markdownPath, htmlPath, pdfPath, title: TITLE })}.`);

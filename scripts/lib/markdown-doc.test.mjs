@@ -196,6 +196,35 @@ test('the probe skips a path that is not there and reports no converter', () => 
   assert.equal(findConverter({ commands: [] }), null);
 });
 
+test('pandoc is passed over when no PDF engine answers', () => {
+  // A stand-in for pandoc: it answers --version, as the real one does on a
+  // machine with no PDF engine, and cannot print anything.
+  const dir = mkdtempSync(join(workspace, 'engines-'));
+  const name = process.platform === 'win32' ? 'pandoc.cmd' : 'pandoc';
+  writeFileSync(
+    join(dir, name),
+    process.platform === 'win32' ? '@exit /b 0\r\n' : '#!/bin/sh\nexit 0\n',
+    { mode: 0o755 },
+  );
+  const originalPath = process.env.PATH;
+  process.env.PATH = `${dir}${delimiter}${originalPath}`;
+  try {
+    // No engine: pandoc would fail after reading the whole document, so the next
+    // candidate is used instead.
+    assert.equal(
+      findConverter({ commands: ['pandoc', process.execPath], engines: [] }),
+      process.execPath,
+    );
+    // With an engine that answers, pandoc is a usable converter again.
+    assert.equal(
+      findConverter({ commands: ['pandoc', process.execPath], engines: [process.execPath] }),
+      'pandoc',
+    );
+  } finally {
+    process.env.PATH = originalPath;
+  }
+});
+
 test('one deadline covers the whole probe pass, not each candidate', () => {
   // A real, silent converter on PATH: it never answers, so it can only end by
   // being killed. On Windows the shell is how a bare name is run at all.
