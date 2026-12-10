@@ -642,13 +642,17 @@ function isPathLike(command) {
 }
 
 /**
- * Whether a converter has to be started through a shell.
+ * Whether a probe has to be started through a shell.
  *
  * Only a bare name does: on Windows `pandoc` may be a `.cmd` shim, which needs
  * one. A full path is started directly, because cmd.exe splits at the space in
  * `C:\Program Files\...` and the converter then never runs — measured with
  * `node.exe` under `C:\Program Files\nodejs`, which the shell turned into
  * "'C:\\Program' is not recognized".
+ *
+ * Only the probe uses this. A probe passes one fixed argument, `--version`; the
+ * printer passes a document path and a title, and those contain spaces, which a
+ * shell would split. See `runDirectPrinter`.
  */
 function needsShell(command) {
   return process.platform === 'win32' && !isPathLike(command);
@@ -859,9 +863,14 @@ function removeProfile(profile) {
  */
 export function runDirectPrinter(name, args, { pdfPath, timeoutMs = PDF_TIMEOUT_MS }) {
   rmSync(pdfPath, { force: true });
+  // No shell, even for a bare name: the arguments carry the document path and
+  // the title, and cmd.exe splits them at their spaces. Measured with pandoc:
+  // through a shell the title "Networth Matrimony - Store Submission
+  // Requirements" arrived as five arguments and pandoc refused to run, while the
+  // same command started directly printed the PDF. Node finds `pandoc` on PATH
+  // without a shell, because it is an .exe.
   const result = spawnSync(name, args, {
     stdio: 'inherit',
-    shell: needsShell(name),
     timeout: timeoutMs,
     killSignal: 'SIGKILL',
   });

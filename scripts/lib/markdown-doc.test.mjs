@@ -170,6 +170,20 @@ test('a direct converter that hangs is killed at the deadline and says so', () =
   assert.ok(elapsed < 5000, `it blocked for ${elapsed}ms, which is not a deadline`);
 });
 
+test('a direct converter gets its arguments with their spaces intact', () => {
+  // The document path and the title carry spaces, and a shell would split them:
+  // through cmd.exe pandoc received the title as five arguments and refused.
+  const spaced = mkdtempSync(join(workspace, 'with space '));
+  const pdfPath = join(spaced, 'out.pdf');
+  const writer = join(spaced, 'write pdf.js');
+  writeFileSync(writer, writesPdf(pdfPath), 'utf8');
+
+  const printed = runDirectPrinter(process.execPath, [writer], { pdfPath, timeoutMs: 10_000 });
+
+  assert.equal(printed, pdfPath);
+  assert.equal(readFileSync(pdfPath, 'utf8'), PDF_BODY);
+});
+
 test('a direct converter that writes nothing readable fails the build', () => {
   const pdfPath = pdfPathFor();
   const scribbler = child(
