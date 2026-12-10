@@ -43,6 +43,7 @@
     "dev:logs": "docker compose -f infra/docker/docker-compose.yml logs -f",
     "setup": "npm install && npm run prisma:generate && npm run prisma:migrate && npm run prisma:seed",
     "prepare": "node scripts/install-git-hooks.mjs",
+    "postinstall": "node scripts/patch-rn-toolchain-resolver.mjs",
     "verify:offline": "npm run docs:check && npm run email-copy:check && npm run token-copy:check && npm run providers:check && npm run test:health-alert && npm run test:scripts",
     "verify:code": "node scripts/check-tree-unchanged.mjs --save && npm run prisma:validate && npm run prisma:generate && npm run typecheck && npm run lint && npm run format:check && npm run verify:offline && npm run test && npm run build && node scripts/check-tree-unchanged.mjs --check",
     "verify": "npm run verify:code && npm run report:check"

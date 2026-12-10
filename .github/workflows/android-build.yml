@@ -113,6 +113,29 @@ jobs:
             echo "MATRIMONY_UPLOAD_KEY_PASSWORD=$ANDROID_UPLOAD_KEY_PASSWORD"
           } >> "$GITHUB_ENV"
 
+      - name: Check the Gradle toolchain resolver is patched out
+        run: |
+          # React Native's Gradle plugin applies the foojay toolchain resolver in
+          # its own settings file, and Gradle has to download that plugin from
+          # the portal before any task runs. Three runs in a row died there with
+          # "could not resolve plugin artifact" while the artifact answered 200.
+          # The postinstall patch in scripts/lib/patch-rn-toolchain-resolver.mjs
+          # removes it, and this step fails here rather than twenty seconds into
+          # Gradle if the patch did not run.
+          SETTINGS=node_modules/@react-native/gradle-plugin/settings.gradle.kts
+
+          if [ ! -f "$SETTINGS" ]; then
+            echo "::error::$SETTINGS is missing, so the toolchain resolver cannot be checked."
+            exit 1
+          fi
+
+          if grep -q 'foojay-resolver-convention\")\.version' "$SETTINGS"; then
+            echo "::error::$SETTINGS still applies the foojay toolchain resolver, so the Gradle build depends on downloading it. Run npm ci, which applies the patch through the postinstall script."
+            exit 1
+          fi
+
+          echo "The Gradle toolchain resolver is not applied, so the build does not download it."
+
       - name: Compute the Android version code
         run: |
           # Play refuses a version code it has already accepted, so it has to
