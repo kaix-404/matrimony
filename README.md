@@ -146,6 +146,11 @@ npm run format        # Prettier
 
 `npm run verify` is what CI runs, minus the database steps.
 
+`npm run docs:pdf` and `npm run report:build` print markdown to PDF. They use
+pandoc when it has a PDF engine, and a Chromium browser when it does not. The
+one-time setup that makes pandoc the converter is in
+`docs/ops/pdf-converter-setup.md`.
+
 ## Prisma
 
 The client is generated with the `prisma-client` generator into
