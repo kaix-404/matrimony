@@ -1,6 +1,6 @@
 # Example Matrimony - Project Status Report
 
-**Report Date:** December 7, 2026 | **Branch:** main (1a2b3c4) | **Repository:** D:\example
+**Report Date:** December 7, 2026 | **Branch:** main (1a2b3c4) | **Repository:** `D:\example`
 
 ## Executive Summary
 

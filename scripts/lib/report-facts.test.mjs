@@ -9,6 +9,10 @@ import { formatReportDate, syncFacts } from './report-facts.mjs';
 const here = dirname(fileURLToPath(import.meta.url));
 const fixture = (name) => readFileSync(join(here, '__fixtures__', name), 'utf8');
 
+/** The report's one-line header, where the date, branch and checkout are named. */
+const headerLine = (markdown) =>
+  markdown.split(/\r?\n/).find((line) => line.startsWith('**Report Date:**')) ?? '';
+
 const metrics = JSON.parse(fixture('metrics.json'));
 const before = fixture('report.before.md');
 const after = fixture('report.after.md');
@@ -55,6 +59,25 @@ describe('syncFacts', () => {
     assert.equal(output, after.replace(/\n/g, '\r\n'));
     // Every newline is part of a CRLF pair: a bare \n would show up here.
     assert.doesNotMatch(output.replace(/\r\n/g, ''), /\n/);
+  });
+
+  // The date line may name a checkout, and a Windows checkout names it with a
+  // backslash. The LaTeX engine reads `\example` as a command and stops with
+  // "Undefined control sequence", so pandoc could not print the report while the
+  // browser printed the same markdown. The header is made safe here, on every
+  // build, so a path typed by hand cannot reach the printer unescaped.
+  test('wraps a raw Windows path in the header in a code span', () => {
+    assert.match(before, /\*\*Repository:\*\* D:\\example/, 'the fixture must start raw');
+
+    const synced = syncFacts(before, metrics);
+
+    assert.match(synced, /\*\*Repository:\*\* `D:\\example`/);
+    // The hazard itself: a backslash outside a code span starts a command.
+    assert.doesNotMatch(
+      headerLine(synced).replace(/`[^`]*`/g, ''),
+      /\\/,
+      'a backslash outside a code span reaches LaTeX as a command',
+    );
   });
 
   test('refuses when the Key Metrics table is not there', () => {
@@ -124,6 +147,14 @@ describe('the committed report', () => {
       /^\*\*Report Date:\*\* December 7, 2026 \| \*\*Branch:\*\* main \(1a2b3c4\)/m,
     );
     assert.match(synced, /All gates are green with 1600 automated tests passing\./);
+
+    // The printed copy goes through LaTeX, where a bare backslash starts a
+    // command: the repository path has to stay inside a code span.
+    assert.doesNotMatch(
+      headerLine(synced).replace(/`[^`]*`/g, ''),
+      /\\/,
+      'the committed header holds a backslash outside a code span',
+    );
   });
 
   // Prettier aligns table columns, so a row that is one character too wide is

@@ -122,6 +122,20 @@ export function syncFacts(markdown, metrics) {
   }
   synced = synced.replace(branchLine, (_, branch) => `**Branch:** ${branch} (${metrics.commit})`);
 
+  // The header names the checkout, and a Windows checkout names it with a
+  // backslash: the LaTeX engine reads `\matrimony` as a command and stops with
+  // "Undefined control sequence", which broke the pandoc print of this report
+  // while the browser printed it. The value is put in a code span here, on every
+  // build, so a path typed by hand cannot reach the printer unescaped.
+  const repositoryLine = /(\*\*Repository:\*\* )([^|\r\n]*?)(?=\s*\||\r?\n|$)/;
+  if (!repositoryLine.test(synced)) {
+    throw new Error('Could not find the repository in the header line');
+  }
+  synced = synced.replace(
+    repositoryLine,
+    (_, label, value) => `${label}\`${value.replace(/`/g, '').trim()}\``,
+  );
+
   const sentence = /All gates are green with \d+ automated tests passing\./;
   if (!sentence.test(synced)) {
     throw new Error('Could not find the sentence that states the automated test count');
