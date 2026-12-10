@@ -216,6 +216,18 @@ function currentReport(dir) {
   });
 }
 
+/** Git, run inside a scratch repository. */
+function gitIn(dir, ...args) {
+  return execFileSync('git', args, { cwd: dir, encoding: 'utf8' }).trim();
+}
+
+/** Commits the named files in the scratch repository and returns the new short hash. */
+function commitIn(dir, message, files) {
+  for (const file of files) gitIn(dir, 'add', file);
+  gitIn(dir, 'commit', '--quiet', '--message', message);
+  return gitIn(dir, 'rev-parse', '--short', 'HEAD');
+}
+
 /** Runs the copied builder exactly as `npm run report:check` would. */
 function runReport(dir, ...args) {
   return spawnSync(process.execPath, [join(dir, 'scripts/build-status-report.mjs'), ...args], {
@@ -244,6 +256,41 @@ describe('the report:check command', () => {
     assert.equal(checked.status, 0, checked.stderr || checked.stdout);
     assert.equal(checked.stderr, '');
     assert.match(checked.stdout, /The report is current: 4 tests in 4 suites/);
+  });
+
+  test('does not name a commit that only added a root markdown file', () => {
+    const dir = makeReportRepo();
+    const reportPath = join(dir, 'docs/reports/PROJECT_STATUS_TILL_NOW.md');
+    // The report is written for the code commit first, so the only thing that
+    // can make it stale is the README commit below being read as code.
+    writeFileSync(reportPath, currentReport(dir));
+
+    writeFileSync(join(dir, 'README.md'), '# Read me\n');
+    const readme = commitIn(dir, 'README pointer', ['README.md']);
+    commitIn(dir, 'report', ['docs/reports/PROJECT_STATUS_TILL_NOW.md']);
+
+    const checked = runReport(dir, '--check', '--last-code');
+    assert.equal(checked.status, 0, checked.stderr || checked.stdout);
+    assert.doesNotMatch(
+      checked.stdout,
+      new RegExp(`commit ${readme}`),
+      'a root markdown commit was named as the code commit',
+    );
+  });
+
+  test('still names a root markdown commit that also changed code', () => {
+    const dir = makeReportRepo();
+    writeFileSync(join(dir, 'docs/reports/PROJECT_STATUS_TILL_NOW.md'), currentReport(dir));
+
+    writeFileSync(join(dir, 'README.md'), '# Read me\n');
+    mkdirSync(join(dir, 'src'), { recursive: true });
+    writeFileSync(join(dir, 'src/app.ts'), 'export const app = 1;\n');
+    const mixed = commitIn(dir, 'README and code', ['README.md', 'src/app.ts']);
+    commitIn(dir, 'report', ['docs/reports/PROJECT_STATUS_TILL_NOW.md']);
+
+    const checked = runReport(dir, '--check', '--last-code');
+    assert.equal(checked.status, 1, checked.stdout);
+    assert.match(checked.stderr, new RegExp(`commit ${mixed}`));
   });
 
   test('leaves the report untouched when it only checks', () => {

@@ -55,6 +55,7 @@ import {
   renderText,
   writePdf,
 } from './lib/markdown-doc.mjs';
+import { changesCode as pathsChangeCode } from './lib/commit-scope.mjs';
 import { checkReport } from './lib/report-check.mjs';
 import { formatReportDate, syncFacts } from './lib/report-facts.mjs';
 
@@ -147,13 +148,13 @@ function currentCommit() {
   const sha = resolveCommit(requested);
   if (changesCode(sha)) return sha;
 
-  // A commit that changed nothing outside `docs/` is the report describing
-  // itself. Refusing is the point: a cell naming a docs commit looked exactly
-  // like one naming code, which is how it stayed wrong.
+  // A commit that changed only documentation is the report describing itself.
+  // Refusing is the point: a cell naming a docs commit looked exactly like one
+  // naming code, which is how it stayed wrong.
   const last = lastCodeCommit();
   throw new Error(
-    `${requested === 'HEAD' ? 'HEAD' : `\`${requested}\``} (${sha}) changes nothing outside ` +
-      'docs/, so it is the commit that carries the report, not the code it describes. ' +
+    `${requested === 'HEAD' ? 'HEAD' : `\`${requested}\``} (${sha}) changes only ` +
+      'documentation, so it is the commit that carries the report, not the code it describes. ' +
       (last === null
         ? 'No commit in this history changes code, which cannot be right.'
         : `Name the code commit: \`npm run report:build -- --commit ${last}\`, or pass ` +
@@ -191,21 +192,23 @@ function reportDate(sha) {
 }
 
 /**
- * Whether a commit changed anything outside `docs/`.
+ * Whether a commit changed code. Documentation is `docs/` plus root markdown —
+ * see `scripts/lib/commit-scope.mjs`.
  *
  * Measured against the first parent, because a merge commit lists no paths of
  * its own: reading that as "not code" would refuse every merge that brings code
  * in.
  */
 function changesCode(sha) {
-  return execFileSync('git', ['show', '--first-parent', '--name-only', '--format=', sha], {
-    cwd: root,
-    encoding: 'utf8',
-  })
-    .split('\n')
-    .map((path) => path.trim())
-    .filter(Boolean)
-    .some((path) => !path.startsWith('docs/'));
+  return pathsChangeCode(
+    execFileSync('git', ['show', '--first-parent', '--name-only', '--format=', sha], {
+      cwd: root,
+      encoding: 'utf8',
+    })
+      .split('\n')
+      .map((path) => path.trim())
+      .filter(Boolean),
+  );
 }
 
 /**
@@ -231,8 +234,7 @@ function lastCodeCommit() {
     if (!sha) continue;
     // A merge commit lists no paths of its own, so read it the same way
     // `changesCode` does rather than calling it not code.
-    const changes =
-      paths.length === 0 ? changesCode(sha) : paths.some((p) => !p.startsWith('docs/'));
+    const changes = paths.length === 0 ? changesCode(sha) : pathsChangeCode(paths);
     if (changes) return sha;
   }
   return null;

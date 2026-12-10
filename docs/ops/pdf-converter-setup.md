@@ -100,8 +100,10 @@ npm run report:build -- --commit <code-commit-sha>
 ```
 
 `report:build` with no argument refuses to run when the newest commit only
-changes `docs/`, because that commit carries the report and does not describe
-code. Name the code commit, or pass `--last-code`.
+changes documentation, because that commit carries the report and does not
+describe code. Documentation means `docs/` and the markdown files at the
+repository root, such as `README.md`. Name the code commit, or pass
+`--last-code`.
 
 Both commands must finish inside the shared 30 second deadline
 (`PDF_TIMEOUT_MS`). On a machine where the cache is already warm they take about
