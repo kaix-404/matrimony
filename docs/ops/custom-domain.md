@@ -107,6 +107,39 @@ Render keeps the `onrender.com` name as an alias for every service, so the old
 addresses keep working after the switch. Retire them only when nothing reads
 them.
 
+## The mail records on this domain
+
+Email is separate from the three web names above, but it sits in the same zone,
+so record what it looks like (checked 12 December 2026 with Google DNS):
+
+| Record                             | Value                                                   |
+| ---------------------------------- | ------------------------------------------------------- |
+| root SPF (`networthmatrimony.com`) | `v=spf1 include:_spf.mail.hostinger.com ~all`           |
+| `mail.networthmatrimony.com` SPF   | `v=spf1 include:mailer91.com ~all`                      |
+| `mail.networthmatrimony.com` MX    | `mx1.mailer91.com`, `mx2.mailer91.com`                  |
+| root MX                            | `mx1.hostinger.com`, `mx2.hostinger.com`                |
+| `_dmarc`                           | hosted by `mailer91.com`: `p=none`, `aspf=r`, `adkim=r` |
+
+`mailer91.com` is MSG91's mail system. The root SPF covers mail sent from
+`founder@` through Hostinger; it does not need an MSG91 include, because SPF
+reads the envelope sender and MSG91 sends with a `mail.networthmatrimony.com`
+address. That subdomain has its own SPF, and `aspf=r` lets it align with the
+root From, `noreply@networthmatrimony.com`. Adding `include:mailer91.com` to
+the root would only widen who may send as the root name.
+
+To check the envelope sender, send one test email from the app, open its
+headers, and read `Return-Path`:
+
+- `...@mail.networthmatrimony.com` — as intended; no record changes.
+- `...@networthmatrimony.com` — MSG91 is sending as the root, so add
+  `include:mailer91.com` to the root SPF before `~all`, and keep the Hostinger
+  include in the same record.
+
+To check DKIM, open MSG91 → Email → Domains → the verified domain, and compare
+its DKIM row with the zone. The selector name is whatever MSG91 shows; the
+usual selectors (`s1`, `s2`, `default`, `mailer91`) held no record on either
+name on 12 December 2026, so the DKIM row is the one to confirm.
+
 ## When something is wrong
 
 - **"We weren't able to verify www."** See Step 2: `www` is a CNAME to the root,
