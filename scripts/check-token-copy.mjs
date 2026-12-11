@@ -14,7 +14,8 @@
  * by clients that think it has expired, and one that lasts less reaches the
  * screen as a failed action.
  *
- * This scans the comments in the code and the paragraphs under `docs/`, and
+ * This scans the comments in the code and the prose paragraphs of the
+ * documents, which are `docs/` plus any README or AGENTS file, and
  * fails unless a sentence that names `JWT_ACCESS_TTL` or says how long an
  * access token lives states the derived figure — "15 minutes", "15-minute"
  * or "15m", depending on the unit. Sentences about other tokens are left
@@ -24,6 +25,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { isScannedDocument } from './lib/commit-scope.mjs';
 import { unitsFor } from './lib/source-units.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -129,7 +131,8 @@ function* filesIn(directory) {
     if (!entry.isFile()) continue;
 
     const name = relative(root, path).split('\\').join('/');
-    const isDocument = name.startsWith('docs/') && name.endsWith('.md');
+    // `docs/`, plus the READMEs and AGENTS files people read beside a package.
+    const isDocument = isScannedDocument(name);
     if (
       isDocument ||
       entry.name === '.env.example' ||

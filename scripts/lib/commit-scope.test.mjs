@@ -9,7 +9,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { changesCode, isDocumentation } from './commit-scope.mjs';
+import { changesCode, isDocumentation, isScannedDocument } from './commit-scope.mjs';
 
 describe('isDocumentation', () => {
   test('counts anything under docs/ as documentation', () => {
@@ -52,6 +52,23 @@ describe('isDocumentation', () => {
     for (const path of ['package.json', 'scripts/build-status-report.mjs', 'README', '']) {
       assert.equal(isDocumentation(path), false, path);
     }
+  });
+});
+
+describe('isScannedDocument', () => {
+  test('counts every document the copy checks read', () => {
+    // `token-copy:check` and `providers:check` read these, so a sentence that
+    // contradicts a setting cannot hide in a package README.
+    assert.equal(isScannedDocument('docs/ops/demo-profiles.md'), true);
+    assert.equal(isScannedDocument('README.md'), true);
+    assert.equal(isScannedDocument('apps/mobile/README.md'), true);
+    assert.equal(isScannedDocument('apps/mobile/AGENTS.md'), true);
+  });
+
+  test('leaves code, settings and other markdown out', () => {
+    assert.equal(isScannedDocument('apps/mobile/src/lib/api.ts'), false);
+    assert.equal(isScannedDocument('apps/api/.env.example'), false);
+    assert.equal(isScannedDocument('packages/shared/NOTES.md'), false);
   });
 });
 

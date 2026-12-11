@@ -21,6 +21,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { isScannedDocument } from './lib/commit-scope.mjs';
 import { unitsFor } from './lib/source-units.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -132,7 +133,8 @@ function* filesIn(directory) {
     if (!entry.isFile()) continue;
 
     const name = relative(root, path).split('\\').join('/');
-    const isDocument = name.startsWith('docs/') && name.endsWith('.md');
+    // `docs/`, plus the READMEs and AGENTS files people read beside a package.
+    const isDocument = isScannedDocument(name);
     if (
       isDocument ||
       entry.name === '.env.example' ||
@@ -158,7 +160,7 @@ for (const file of files) {
   const content = readFileSync(file, 'utf8');
   const units = unitsFor(content, file);
   if (units.length === 0) continue;
-  if (name.startsWith('docs/')) documents += 1;
+  if (isScannedDocument(name)) documents += 1;
   else commentFiles += 1;
 
   for (const unit of units) {

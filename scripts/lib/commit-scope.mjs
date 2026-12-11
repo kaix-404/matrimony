@@ -38,6 +38,19 @@ export function isDocumentation(path) {
   return DOCUMENTATION_NAMES.has(name.split('/').pop().toLowerCase());
 }
 
+/**
+ * Whether one path is a prose document the copy checks read.
+ *
+ * The checks that compare a sentence with a setting (`token-copy:check`,
+ * `providers:check`) read `docs/` and used to read nothing else, so a wrong
+ * lifetime or a swapped supplier in a package README went unread. A README is
+ * documentation by the same rule as above, so scanning it is the same decision
+ * as giving it a report bump, not a second one.
+ */
+export function isScannedDocument(path) {
+  return normalise(path).toLowerCase().endsWith('.md') && isDocumentation(path);
+}
+
 /** Whether any of the changed paths is code, so an empty list is not code. */
 export function changesCode(paths) {
   return paths.some((path) => !isDocumentation(path));
