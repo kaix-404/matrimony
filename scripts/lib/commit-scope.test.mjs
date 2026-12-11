@@ -30,11 +30,22 @@ describe('isDocumentation', () => {
     assert.equal(isDocumentation('  README.md  '), true);
   });
 
-  test('keeps markdown inside a package as code', () => {
+  test('counts a README or AGENTS file inside a package as documentation', () => {
+    // The case that forced a bump: a note about JDK 17 in apps/mobile/README.md.
+    // People read these files; the build never opens them.
+    assert.equal(isDocumentation('apps/mobile/README.md'), true);
+    assert.equal(isDocumentation('apps/api/README.md'), true);
+    assert.equal(isDocumentation('apps/mobile/AGENTS.md'), true);
+    assert.equal(isDocumentation('packages/shared/README.MD'), true);
+    assert.equal(isDocumentation('apps\\mobile\\README.md'), true);
+  });
+
+  test('keeps other markdown inside a package as code', () => {
     // Next to that package's behaviour, so the conservative answer is code: one
     // needless bump, rather than a shipped file counted as prose.
-    assert.equal(isDocumentation('apps/api/README.md'), false);
     assert.equal(isDocumentation('packages/shared/NOTES.md'), false);
+    assert.equal(isDocumentation('apps/api/docs/README.md'), true);
+    assert.equal(isDocumentation('apps/api/README.txt'), false);
   });
 
   test('counts every other path as code', () => {
@@ -47,6 +58,10 @@ describe('isDocumentation', () => {
 describe('changesCode', () => {
   test('is false for a list of documentation paths', () => {
     assert.equal(changesCode(['docs/ops/alerting.md', 'README.md']), false);
+  });
+
+  test('is false for a package README alone', () => {
+    assert.equal(changesCode(['apps/mobile/README.md']), false);
   });
 
   test('is true when any path is code', () => {

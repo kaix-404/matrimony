@@ -9,11 +9,18 @@
  * `docs/` was the whole rule until a pointer added to `README.md` was counted as
  * code and forced a report bump for a page that only explains how to install
  * pandoc. A markdown file at the repository root is read by people, not run by
- * the build, so it is documentation too. Markdown anywhere else stays code: a
- * `.md` inside a package is next to that package's behaviour, and counting it
- * as code costs one harmless bump, while the other mistake costs a rule that
- * quietly treats a shipped file as prose.
+ * the build, so it is documentation too.
+ *
+ * A README or AGENTS file inside a package is documentation for the same
+ * reason: people read it, the build never opens it. `apps/mobile/README.md`
+ * forced a bump for a note about JDK 17, and the bump then described a commit
+ * that changed no behaviour. The rule names those two files rather than every
+ * `.md` in a package, because other markdown can sit next to behaviour that is
+ * shipped, and counting that as prose is the mistake worth avoiding.
  */
+
+/** File names that are documentation wherever they sit. */
+const DOCUMENTATION_NAMES = new Set(['readme.md', 'agents.md']);
 
 /** A path git reported in `--name-only` output, with its separators normalised. */
 function normalise(path) {
@@ -26,7 +33,9 @@ export function isDocumentation(path) {
   if (name === '') return false;
   if (name.startsWith('docs/')) return true;
   // Root-level markdown: README.md, AGENTS.md and the like.
-  return !name.includes('/') && name.toLowerCase().endsWith('.md');
+  if (!name.includes('/') && name.toLowerCase().endsWith('.md')) return true;
+  // A README or AGENTS file in a package is prose too, wherever it sits.
+  return DOCUMENTATION_NAMES.has(name.split('/').pop().toLowerCase());
 }
 
 /** Whether any of the changed paths is code, so an empty list is not code. */
