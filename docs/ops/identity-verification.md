@@ -42,7 +42,7 @@ at boot and refuses each session, which is what the 503 in the app is.
 In the Cashfree dashboard, point the Secure ID webhook at:
 
 ```
-https://matrimony-api-2bmy.onrender.com/api/v1/verification/webhook
+https://api.networthmatrimony.com/api/v1/verification/webhook
 ```
 
 The signature is base64 of `HMAC-SHA256(client secret, timestamp + raw body)` —

@@ -171,7 +171,7 @@ jobs:
           NODE_ENV: production
           # Public, build-time values baked into the bundle. Committed here
           # because CI has no .env (it is gitignored).
-          EXPO_PUBLIC_API_BASE_URL: https://matrimony-api-2bmy.onrender.com/api/v1
+          EXPO_PUBLIC_API_BASE_URL: https://api.networthmatrimony.com/api/v1
         run: npx expo export --platform web --output-dir dist
 
       # Web resolves Node's `util`, so an import that only belongs to a test
@@ -184,7 +184,7 @@ jobs:
         working-directory: apps/mobile
         env:
           NODE_ENV: production
-          EXPO_PUBLIC_API_BASE_URL: https://matrimony-api-2bmy.onrender.com/api/v1
+          EXPO_PUBLIC_API_BASE_URL: https://api.networthmatrimony.com/api/v1
         run: npx expo export --platform android --output-dir dist-android
 
       # The landing server answers every `/app` and `/api` request, and one

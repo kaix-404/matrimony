@@ -3,10 +3,11 @@
 The client owns `networthmatrimony.com`. This page is the switch from Render's
 hostnames to that domain, in the order that keeps the site up throughout.
 
-Nothing in the repository points at the domain yet. That is deliberate: the
-addresses change in one commit, after the records answer. Until then every URL
-keeps working on Render's own hostname, so there is no window where the site or
-a build calls a name that does not exist.
+The repository points at Render's hostnames while the records are being set up.
+The switch to the names below is one commit, written ahead of the DNS change and
+applied only when all three names answer (Step 4). Render keeps the
+`onrender.com` names as aliases, so both sets of addresses work afterwards.
+Steps 1 to 3 still describe the setup, for a name added later.
 
 ## Which name will serve what
 
@@ -86,8 +87,9 @@ of `2.57.91.91` is Hostinger's parking page, not Render.
 
 ## Step 4: switch the repository in one commit
 
-Only when all three names answer. That commit is small and has no fallback to
-undo later:
+This commit is the switch, written before the DNS change. Apply it only when
+all three names answer, because the API address it sets does not resolve until
+then. The list below is also the checklist for any name added later:
 
 - `render.yaml`: add `domains:` to the API and website services, and change
   `ADMIN_API_BASE_URL`, `API_ORIGIN`, `S3_CORS_ORIGINS` and the mobile note.
