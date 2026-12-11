@@ -12,6 +12,12 @@ npx expo start
 
 To run on a device: `npx expo start --android`, `npx expo start --ios`, or `npx expo start --web`.
 
+## Local Android build needs JDK 17
+
+Install a JDK 17 before you run a local Android build (for example `npx expo prebuild --platform android` and then `./gradlew bundleRelease`). Java 17 or newer must be on the machine; a machine with only Java 21 will fail.
+
+Why: React Native's Gradle plugin asks Gradle for a Java 17 toolchain. The build used to get it on demand: `node_modules/@react-native/gradle-plugin/settings.gradle.kts` applied the `foojay-resolver-convention` plugin, and Gradle downloaded a JDK from it. That download failed CI three times, so `npm install` now removes the plugin (`scripts/lib/patch-rn-toolchain-resolver.mjs`). With the plugin gone, Gradle finds no JDK 17 by itself and stops with a toolchain error. Install JDK 17, or set `JAVA_HOME` to a JDK 17, before you build. CI does this with `actions/setup-java` in `.github/workflows/android-build.yml`.
+
 ## Environment
 
 - `EXPO_PUBLIC_API_BASE_URL` (optional) overrides the API base URL. Defaults to `http://localhost:4000/api/v1`.
