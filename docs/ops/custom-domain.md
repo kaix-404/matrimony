@@ -107,6 +107,51 @@ Render keeps the `onrender.com` name as an alias for every service, so the old
 addresses keep working after the switch. Retire them only when nothing reads
 them.
 
+## Cutover day
+
+Run this when the three names answer. Do the commit steps first and the two
+dashboards after: both point at a name that only works once the deploy is live.
+
+**Check the names.** Not the intent:
+
+```bash
+nslookup -type=A networthmatrimony.com 8.8.8.8
+nslookup -type=CNAME www.networthmatrimony.com 8.8.8.8
+nslookup -type=CNAME api.networthmatrimony.com 8.8.8.8
+curl -sS -o /dev/null -w "%{http_code}\n" https://api.networthmatrimony.com/api/v1/health/live
+```
+
+**Merge the switch.** `ef72efa` is the commit on `domain-switch`:
+
+```bash
+git switch main
+git pull --ff-only
+git merge --ff-only domain-switch
+```
+
+If `--ff-only` refuses, `main` moved. Rebase the branch on `main` and merge
+again. A rebase changes the commit sha, so use the new one in the next step.
+
+**Bump the report, then push.** Two commits, the switch and the report:
+
+```bash
+npm run report:build -- --commit ef72efa
+git add docs/reports
+git commit -m "Bump the status report to ef72efa"
+git push origin main
+```
+
+**Check the live site.** Wait for the API and website deploys. Then open
+`/healthz`, sign in, upload one photo and ask for one email code.
+
+**Move the Cashfree webhook.** In the Secure ID dashboard, set the webhook to
+`https://api.networthmatrimony.com/api/v1/verification/webhook`. Do it in both
+dashboards: sandbox and production are separate, and a webhook left on the old
+host or on the sandbox secret fails on every callback.
+
+**Change the Play Console URL.** In the store listing, set the data-deletion
+URL to `https://networthmatrimony.com/delete-account`.
+
 ## The mail records on this domain
 
 Email is separate from the three web names above, but it sits in the same zone,
