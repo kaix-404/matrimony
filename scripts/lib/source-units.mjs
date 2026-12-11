@@ -53,19 +53,6 @@ export function documentFiles(root) {
   return found.sort();
 }
 
-/** Every markdown file under `directory`, sorted, for the document checks. */
-// Kept for a caller that wants every `.md` in one tree; `documentFiles` is the
-// list the checks use, since it also reaches a package README.
-export function markdownFiles(directory) {
-  return readdirSync(directory, { withFileTypes: true })
-    .flatMap((entry) => {
-      const path = join(directory, entry.name);
-      if (entry.isDirectory()) return markdownFiles(path);
-      return entry.isFile() && entry.name.toLowerCase().endsWith('.md') ? [path] : [];
-    })
-    .sort();
-}
-
 /** A markdown paragraph, joined so a wrapped sentence is still one sentence. */
 export function markdownParagraphs(content) {
   const units = [];
