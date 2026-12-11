@@ -26,24 +26,10 @@ import { dirname, extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { isScannedDocument } from './lib/commit-scope.mjs';
-import { unitsFor } from './lib/source-units.mjs';
+import { SKIPPED_DIRECTORIES, unitsFor } from './lib/source-units.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const envPath = join(root, 'apps/api/src/config/env.ts');
-
-const SKIPPED_DIRECTORIES = new Set([
-  '.git',
-  '.next',
-  '.expo',
-  '.turbo',
-  'build',
-  'coverage',
-  'dist',
-  'dist-web',
-  'generated',
-  'node_modules',
-  'out',
-]);
 
 const SCANNED_EXTENSIONS = new Set([
   '.cjs',

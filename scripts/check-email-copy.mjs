@@ -17,8 +17,8 @@
  * rather than free text.
  *
  * This reads the defaults in `apps/api/src/config/env.ts`, turns them into the
- * words a document should use, and fails unless every paragraph under `docs/`
- * that names a setting states that setting's figure, and no other — and, for a
+ * words a document should use, and fails unless every prose paragraph that
+ * names a setting states that setting's figure, and no other — and, for a
  * document with a `## 3. Body` block, unless the block states both.
  * `docs:check` proves the documents print; this proves they tell the truth.
  */
@@ -26,13 +26,14 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { markdownFiles, markdownParagraphs } from './lib/source-units.mjs';
+import { documentFiles, markdownParagraphs } from './lib/source-units.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const docsRoot = join(root, 'docs');
 const envPath = join(root, 'apps/api/src/config/env.ts');
 
-const documents = markdownFiles(docsRoot);
+// `docs/`, plus the READMEs and AGENTS files people read beside a package, so a
+// stale figure there fails like one on a docs page.
+const documents = documentFiles(root);
 const env = readFileSync(envPath, 'utf8');
 
 /** The zod default of `name`, or null when the line is not shaped as expected. */

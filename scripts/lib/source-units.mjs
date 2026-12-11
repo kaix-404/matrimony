@@ -12,9 +12,50 @@
  * wrapped lines joined so a sentence is not split by a newline.
  */
 import { readdirSync } from 'node:fs';
-import { extname, join } from 'node:path';
+import { extname, join, relative } from 'node:path';
+
+import { isScannedDocument } from './commit-scope.mjs';
+
+/** Directories that hold generated or installed output, never a note to check. */
+export const SKIPPED_DIRECTORIES = new Set([
+  '.git',
+  '.next',
+  '.expo',
+  '.turbo',
+  'build',
+  'coverage',
+  'dist',
+  'dist-web',
+  'generated',
+  'node_modules',
+  'out',
+]);
+
+/**
+ * Every prose document under `root`: `docs/`, plus a README or AGENTS file
+ * anywhere. The document checks all read this list, so a package README is
+ * held to the same rules as a page under `docs/`.
+ */
+export function documentFiles(root) {
+  const found = [];
+  const walk = (directory) => {
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      const path = join(directory, entry.name);
+      if (entry.isDirectory()) {
+        if (!SKIPPED_DIRECTORIES.has(entry.name)) walk(path);
+        continue;
+      }
+      if (!entry.isFile()) continue;
+      if (isScannedDocument(relative(root, path))) found.push(path);
+    }
+  };
+  walk(root);
+  return found.sort();
+}
 
 /** Every markdown file under `directory`, sorted, for the document checks. */
+// Kept for a caller that wants every `.md` in one tree; `documentFiles` is the
+// list the checks use, since it also reaches a package README.
 export function markdownFiles(directory) {
   return readdirSync(directory, { withFileTypes: true })
     .flatMap((entry) => {
