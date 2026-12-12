@@ -42,6 +42,12 @@ Nameservers → DNS records**. A new domain there starts on a parking page: the
 root has an **A record to `2.57.91.91`** and `www` is a **CNAME to the root**.
 That parking record must go, or every name keeps resolving to the parking page.
 
+Do not change the nameservers. Hostinger gives each domain its own
+`*.dns-parking.com` pair, and `athena` with `apollo` is this domain's pair, so
+the zone above is the one hPanel edits. `ns1` and `ns2.dns-parking.com` are a
+different domain's pair: they answer NXDOMAIN for this zone, and switching to
+them would lose the records here, mail included.
+
 Replace the records with:
 
 - the root, `networthmatrimony.com`: an **A record to `216.24.57.1`**, Render's
