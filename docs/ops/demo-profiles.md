@@ -51,14 +51,18 @@ Controlled by one environment variable, read by the seed:
 | `remove`                      | Delete every user whose mobile starts `90000000`            |
 | unset, `false`, anything else | Nothing                                                     |
 
-`render.yaml` sets it to `"true"` for the API service. Because the value is part
-of the service definition, changing it triggers a redeploy, and the boot runs
-`migrate deploy` → `seed` → serve. No shell access is needed, which matters
-because this service is on the free plan and has no pre-deploy command.
+`render.yaml` now sets it to `"false"` for the API service. It was `"true"` while
+the fixtures were being built; it was turned off because the seed runs inside the
+boot, and every wake of a sleeping free instance pays for the fixture writes.
+Because the value is part of the service definition, changing it triggers a
+redeploy, and the boot runs `migrate deploy` → `seed` → serve. No shell access is
+needed, which matters because this service is on the free plan and has no
+pre-deploy command.
 
-**Before real members use the product:** set the value to `remove`, redeploy
-once, then set it to `false` and redeploy again. The first deploy deletes the
-fixtures; the second stops recreating them. Deleting the users cascades to their
+**Before real members use the product:** set the value to `remove` and redeploy
+once. That deploy deletes the fixtures, and `"false"` stops them coming back. On
+a database seeded while the value was `"true"`, the twelve stay until that
+`remove` deploy runs — turning the value off does not delete anything. Deleting the users cascades to their
 profiles, preferences and visibility rows. Unlocks that were bought against a
 fixture are deleted first, because `ContactUnlock.profile` is `onDelete:
 Restrict`; the payment rows that produced them are kept with `targetProfileId`

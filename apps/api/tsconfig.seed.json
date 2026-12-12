@@ -1,0 +1,30 @@
+{
+  // Emits `prisma/seed.ts` and everything it imports as plain CommonJS, so the
+  // container boot can run the seed with `node` instead of `tsx prisma/seed.ts`.
+  //
+  // Why a second emit rather than adding `prisma/` to the Nest build: the
+  // application build has `rootDir: "src"`, so pulling `prisma/` into it would
+  // move every output from `dist/main.js` to `dist/src/main.js` — the start
+  // command, the Dockerfile and CI all name the former. This config writes to
+  // its own directory instead and leaves the application's layout alone.
+  //
+  // `rootDir: "."` is what keeps the seed's `../src/...` imports and the
+  // generated client in one tree: `prisma/seed.ts` becomes
+  // `dist/seed/prisma/seed.js`, its imports become `dist/seed/src/...`, and a
+  // relative import that worked in TypeScript works unchanged in the output.
+  // Files are emitted because they are imported, not because they are listed,
+  // so `include` only names the entry points.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "dist/seed",
+    "sourceMap": false,
+    "declaration": false,
+    "declarationMap": false,
+    "composite": false,
+    "incremental": false,
+    "noEmit": false
+  },
+  "include": ["prisma/**/*.ts"],
+  "exclude": ["node_modules", "dist", "**/*.test.ts", "**/*.spec.ts"]
+}

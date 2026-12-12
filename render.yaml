@@ -173,11 +173,15 @@ services:
       #
       # `true` creates them on boot (the image seeds on every boot, because
       # pre-deploy commands are a paid-plan feature), `remove` deletes them, and
-      # any other value leaves the database alone. Set this to `false` — and to
-      # `remove` once — before the product is shown to real members. See
-      # docs/ops/demo-profiles.md.
+      # any other value leaves the database alone. See docs/ops/demo-profiles.md.
+      #
+      # Off: the seed runs inside the boot, and on a free instance every wake
+      # pays for it. An account that already has the fixtures keeps them either
+      # way, because this only stops new ones being written. Set `remove` once,
+      # and redeploy, to delete the twelve from a database that already holds
+      # them — that is still required before real members use the product.
       - key: SEED_DEMO_PROFILES
-        value: 'true'
+        value: 'false'
     healthCheckPath: /api/v1/health/ready
     healthCheckPort: 4000
     autoDeploy: true

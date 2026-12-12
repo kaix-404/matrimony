@@ -16,6 +16,16 @@ COPY apps/admin/package.json apps/admin/
 COPY apps/mobile/package.json apps/mobile/
 COPY packages/shared/package.json packages/shared/
 
+# The root package.json's `prepare` and `postinstall` hooks both run on this
+# install, and both are scripts in this repository. Without them in the build
+# context, `npm ci` dies with MODULE_NOT_FOUND before a single dependency is
+# linked: the checkout had them, this partial copy did not, so the API image
+# stopped building the day the first hook was added. The whole `scripts/
+# directory is copied rather than the two files, so the next hook that lands
+# there cannot break this image the same way. Both hooks skip cleanly here:
+# there is no git work tree, and no react-native to patch.
+COPY scripts ./scripts
+
 # Only the API and shared workspaces are installed. A plain install resolves the
 # whole monorepo for a service that runs none of it — Expo and React Native
 # alone outweigh the API's own dependencies several times over — and this image
@@ -60,16 +70,11 @@ COPY --from=builder /app/apps/api/dist ./apps/api/dist
 COPY --from=builder /app/apps/api/prisma ./apps/api/prisma
 COPY --from=builder /app/apps/api/src/generated/prisma ./apps/api/src/generated/prisma
 
-# `prisma db seed` runs on every boot (see CMD below), so the seed has to be
-# resolvable inside this image. It is plain TypeScript that imports four things:
-# prisma.config.ts reads prisma/seed.ts and imports the root-env loader, and the
-# seed imports the generated-client barrel and the password hasher. Those are
-# exactly the files copied here - the rest of src/ is already compiled into
-# dist/, so no other source is needed at runtime.
+# `prisma migrate deploy` reads prisma.config.ts on every boot (see CMD below),
+# so the config and the root-env loader it imports have to be resolvable inside
+# this image. The seed needs no source here: the build emits it to dist/seed/.
 COPY --from=builder /app/apps/api/prisma.config.ts ./apps/api/prisma.config.ts
 COPY --from=builder /app/apps/api/src/load-env.ts ./apps/api/src/load-env.ts
-COPY --from=builder /app/apps/api/src/prisma/prisma-client.ts ./apps/api/src/prisma/prisma-client.ts
-COPY --from=builder /app/apps/api/src/common/crypto/password.ts ./apps/api/src/common/crypto/password.ts
 # @prisma/client (and its runtime deps) live in the API workspace
 # node_modules because hoist-limit=0 keeps them out of the root copy.
 # Also copy @prisma/client-runtime-utils which is a peer dep of the
@@ -101,7 +106,17 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 # with a printed baseline procedure instead of a bare error code.
 #
 # The seed is idempotent too (every write is an upsert on a natural key), so a
-# cold start paying a few seconds for it is cheap, and it never rewrites an
-# existing administrator's password. HOME is /tmp because npm needs a writable
-# cache and a `--system` user has no home directory.
-CMD ["sh", "-c", "HOME=/tmp node apps/api/dist/prisma/migrate-deploy.js && HOME=/tmp npm run prisma:seed -w @matrimony/api && exec node apps/api/dist/main.js"]
+# cold start paying for it is cheap, and it never rewrites an existing
+# administrator's password.
+#
+# The seed runs as compiled JavaScript, not through `npm run prisma:seed`.
+# `prisma db seed` starts npm, then the Prisma CLI, then `tsx` - and tsx
+# transpiles the generated Prisma client, which is TypeScript and large, before
+# the seed's first line runs. On a free instance that all happens inside the
+# cold-start wait, so it is pure delay. `dist/seed/` is emitted by the build
+# (`tsconfig.seed.json`) for exactly this.
+#
+# HOME is /tmp because the Prisma CLI the migration wrapper starts wants a
+# writable cache and the `--system` user has no home directory. The seed needs
+# no such thing: plain node writes nothing.
+CMD ["sh", "-c", "HOME=/tmp node apps/api/dist/prisma/migrate-deploy.js && node apps/api/dist/seed/prisma/seed.js && exec node apps/api/dist/main.js"]
