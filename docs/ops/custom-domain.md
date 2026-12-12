@@ -163,13 +163,14 @@ URL to `https://networthmatrimony.com/delete-account`.
 Email is separate from the three web names above, but it sits in the same zone,
 so record what it looks like (checked 12 December 2026 with Google DNS):
 
-| Record                             | Value                                                   |
-| ---------------------------------- | ------------------------------------------------------- |
-| root SPF (`networthmatrimony.com`) | `v=spf1 include:_spf.mail.hostinger.com ~all`           |
-| `mail.networthmatrimony.com` SPF   | `v=spf1 include:mailer91.com ~all`                      |
-| `mail.networthmatrimony.com` MX    | `mx1.mailer91.com`, `mx2.mailer91.com`                  |
-| root MX                            | `mx1.hostinger.com`, `mx2.hostinger.com`                |
-| `_dmarc`                           | hosted by `mailer91.com`: `p=none`, `aspf=r`, `adkim=r` |
+| Record                             | Value                                                                                                          |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| root SPF (`networthmatrimony.com`) | `v=spf1 include:_spf.mail.hostinger.com ~all`                                                                  |
+| `mail.networthmatrimony.com` SPF   | `v=spf1 include:mailer91.com ~all`                                                                             |
+| `mail.networthmatrimony.com` MX    | `mx1.mailer91.com`, `mx2.mailer91.com`                                                                         |
+| root MX                            | `mx1.hostinger.com`, `mx2.hostinger.com`                                                                       |
+| `_dmarc`                           | CNAME to `networthmatrimony.com.hosted-dmarc.mailer91.com`; that target holds an SPF value, not a DMARC policy |
+| DKIM                               | no key: no `<selector>._domainkey` TXT answer on 12 December 2026                                              |
 
 `mailer91.com` is MSG91's mail system. The root SPF covers mail sent from
 `founder@` through Hostinger; it does not need an MSG91 include, because SPF
@@ -186,10 +187,44 @@ headers, and read `Return-Path`:
   `include:mailer91.com` to the root SPF before `~all`, and keep the Hostinger
   include in the same record.
 
-To check DKIM, open MSG91 → Email → Domains → the verified domain, and compare
-its DKIM row with the zone. The selector name is whatever MSG91 shows; the
-usual selectors (`s1`, `s2`, `default`, `mailer91`) held no record on either
-name on 12 December 2026, so the DKIM row is the one to confirm.
+The `_dmarc` record does not work. A DMARC lookup follows the CNAME and reads a
+TXT record that must begin `v=DMARC1`. This target begins `v=spf1`, so a
+receiver finds no DMARC policy and treats the domain as one that has none. Mail
+still delivers, but nothing tells a receiver what to do with a message that
+fails SPF, and the `From` name is easy to forge. No DKIM key exists on the
+domain either, so no receiver can check that a message came from the sender it
+names.
+
+To get a policy and a signature that both work:
+
+- Replace the `_dmarc` CNAME with a TXT record that holds this value. Delete
+  the CNAME first: a name cannot hold a CNAME and another record at once.
+
+```txt
+v=DMARC1; p=none; rua=mailto:founder@networthmatrimony.com; aspf=r; adkim=r
+```
+
+Change `rua` to a mailbox you read. `p=none` only reports; it does not block
+mail, which is what you want while you learn what fails.
+
+- Add the DKIM key that MSG91 holds for the domain. Open MSG91 → Email →
+  Domains → the domain, and copy its DKIM row into hPanel as a TXT record named
+  `<selector>._domainkey`, with the value MSG91 shows. The signing name is the
+  root `networthmatrimony.com`, so the record must sit at that name and not at
+  `mail.`. If MSG91 only offers a name under `mail.`, ask them for the root
+  record, or the signature will not line up with the `From` name.
+
+Check both records from outside:
+
+```bash
+nslookup -type=TXT _dmarc.networthmatrimony.com 8.8.8.8
+nslookup -type=TXT <selector>._domainkey.networthmatrimony.com 8.8.8.8
+```
+
+The first has to answer `v=DMARC1`, not `v=spf1`. Then send one code email and
+read its headers: `Authentication-Results` should say `spf=pass`, `dkim=pass`
+and `dmarc=pass`. After two weeks of reports in which SPF and DKIM pass, change
+`p=none` to `p=quarantine` in a change of its own, so a failure names one step.
 
 ## When something is wrong
 
