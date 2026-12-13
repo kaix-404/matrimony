@@ -12,6 +12,12 @@
  * `CI` is set by every major runner. `SKIP_INSTALL_SIMPLE_GIT_HOOKS` is the
  * package's own switch, honoured here so one variable disables both this and the
  * package's postinstall.
+ *
+ * A host that runs `npm install` with `NODE_ENV=production` leaves every
+ * devDependency out, and `simple-git-hooks` is one of them. Render does this on
+ * the admin service, where the install itself is the build. A missing hook
+ * package must not fail that install: the hooks format a commit, and a build
+ * host makes none.
  */
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -35,5 +41,12 @@ try {
   process.exit(0);
 }
 
-const cli = createRequire(import.meta.url).resolve('simple-git-hooks/cli.js');
+let cli;
+try {
+  cli = createRequire(import.meta.url).resolve('simple-git-hooks/cli.js');
+} catch {
+  console.log('Skipping git hooks: simple-git-hooks is not installed (production install).');
+  process.exit(0);
+}
+
 execFileSync(process.execPath, [cli], { stdio: 'inherit' });
