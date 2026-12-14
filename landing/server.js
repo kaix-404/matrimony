@@ -31,7 +31,7 @@ const path = require('path');
 const PORT = process.env.PORT || 3000;
 
 /** Where the API actually lives. Overridable so a preview host can point elsewhere. */
-const API_ORIGIN = process.env.API_ORIGIN || 'https://matrimony-api-2bmy.onrender.com';
+const API_ORIGIN = process.env.API_ORIGIN || 'https://api.networthmatrimony.com';
 
 const LANDING_FILE = path.join(__dirname, 'index.html');
 

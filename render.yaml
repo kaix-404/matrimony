@@ -8,6 +8,11 @@ services:
     env: docker
     region: singapore
     plan: free
+    # The client's names. Render issues the certificate per name once the DNS
+    # record answers; the `onrender.com` name stays as an alias, so the old
+    # address keeps working after the switch. See docs/ops/custom-domain.md.
+    domains:
+      - api.networthmatrimony.com
     repoPath: .
     dockerfilePath: ./Dockerfile
     dockerContext: .
@@ -51,12 +56,18 @@ services:
       # the preflight is refused and uploads fail only on the website. The API
       # applies this to the bucket at boot, idempotently, because it is the one
       # process holding the bucket's credentials.
+      # The Render hostname stays in the list for one more deploy: a browser
+      # that loaded the site before the switch still uploads from that origin,
+      # and its preflight would be refused if the rule no longer named it. Drop
+      # it once nothing has loaded from it for a day.
       - key: S3_CORS_ORIGINS
-        value: 'https://networth-matrimony.onrender.com'
+        value: 'https://networthmatrimony.com,https://www.networthmatrimony.com,https://networth-matrimony.onrender.com'
       - key: S3_SIGNED_URL_TTL
         value: '300'
       - key: ADMIN_API_BASE_URL
-        value: 'https://matrimony-api-2bmy.onrender.com/api/v1'
+        value: 'https://api.networthmatrimony.com/api/v1'
+      # The admin console keeps its Render name: staff only, and moving it would
+      # need its own origin here for no gain.
       - key: API_CORS_ORIGINS
         value: 'https://matrimony-admin-o9o2.onrender.com'
       # Payments (section 14). These were left commented out until the account
@@ -235,7 +246,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: ADMIN_API_BASE_URL
-        value: 'https://matrimony-api-2bmy.onrender.com/api/v1'
+        value: 'https://api.networthmatrimony.com/api/v1'
     # `/healthz`, not `/login`. The sign-in page renders a form and calls
     # nothing, so it answered 200 while the API was unreachable — and the API is
     # the only thing the console does. `/healthz` asks the API for its liveness
@@ -281,6 +292,11 @@ services:
     region: singapore
     plan: free
     runtime: node
+    # The root and `www` serve the same pages. `www` is its own CNAME to this
+    # service, not to the root, or Render cannot verify it.
+    domains:
+      - networthmatrimony.com
+      - www.networthmatrimony.com
     # Same reasoning as the console: install the app and shared only, not the
     # Nest and Next trees it never loads. `--include=dev` keeps @babel/core and
     # typescript, which the export path can reach through babel-preset-expo.
@@ -299,7 +315,7 @@ services:
       # Where `/api/*` is forwarded. Declared here so a replaced service still
       # knows it, and so a preview host can be pointed elsewhere.
       - key: API_ORIGIN
-        value: 'https://matrimony-api-2bmy.onrender.com'
+        value: 'https://api.networthmatrimony.com'
     # `/healthz`, not `/` or `/app`. Both of those answer 200 from memory: the
     # landing page is the fallback for every path that is not `/app` or `/api`,
     # and `/app/...` falls back to the app's `index.html` for any file that is not
@@ -329,4 +345,4 @@ services:
   # The mobile app is an Expo/React Native app. It is NOT deployed as a
   # Render web service. Standalone APKs are built by .github/workflows/android-build.yml.
   # Env vars needed for the app (set in EAS environment or app.json):
-  #   EXPO_PUBLIC_API_BASE_URL = https://matrimony-api-2bmy.onrender.com/api/v1
+  #   EXPO_PUBLIC_API_BASE_URL = https://api.networthmatrimony.com/api/v1

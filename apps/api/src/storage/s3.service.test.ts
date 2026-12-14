@@ -11,14 +11,11 @@ import { mergeCorsRules } from './s3.service';
  */
 describe('mergeCorsRules', () => {
   it('adds an upload rule for the given origins', () => {
-    const rules = mergeCorsRules(
-      [],
-      ['https://networth-matrimony.onrender.com', 'http://localhost:8081'],
-    );
+    const rules = mergeCorsRules([], ['https://networthmatrimony.com', 'http://localhost:8081']);
 
     expect(rules).toHaveLength(1);
     expect(rules[0].AllowedOrigins).toEqual([
-      'https://networth-matrimony.onrender.com',
+      'https://networthmatrimony.com',
       'http://localhost:8081',
     ]);
     // A PUT is the upload; GET/HEAD let the same rule serve reads.

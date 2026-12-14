@@ -43,7 +43,7 @@
       "baseUrl": "/app"
     },
     "extra": {
-      "apiBaseUrl": "https://matrimony-api-2bmy.onrender.com/api/v1",
+      "apiBaseUrl": "https://api.networthmatrimony.com/api/v1",
       "router": {
         "origin": false
       },

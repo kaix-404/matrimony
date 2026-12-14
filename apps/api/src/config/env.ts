@@ -123,7 +123,9 @@ export function createEnvSchema(isProduction: boolean) {
      * its API origin to the deployed API: uploads come from exactly one origin,
      * and a deploy that does not carry the variable must still work.
      */
-    S3_CORS_ORIGINS: z.string().default('https://networth-matrimony.onrender.com'),
+    S3_CORS_ORIGINS: z
+      .string()
+      .default('https://networthmatrimony.com,https://www.networthmatrimony.com'),
 
     // -- payments (section 14) --------------------------------------------
     /**
