@@ -114,6 +114,25 @@ deployment. The boot log is the one place that names the host —
 instead of `https://sandbox.cashfree.com/verification` — so read it in the
 deploy log rather than inferring the environment from `/health/ready`.
 
+## Checking the credentials from a terminal
+
+`npm run keys:check` asks each provider one read-only question and prints one
+line per answer, so "the variable is set" and "the vendor accepts it" stop
+being the same statement. It covers the Razorpay key pair, the Cashfree Secure
+ID pair, the MSG91 authkey behind SMS and the one behind email, the Firebase
+service account and the object-storage bucket. On the Cashfree rows it also
+says whether the 2FA key parsed and whether the call was signed.
+
+It prints no secret value, not even part of one: a line names the variable and
+quotes the vendor's answer. Read-only means no charge, no message and no record
+— the Secure ID call reads a session that does not exist, so it is refused
+before any work starts.
+
+A line that says the key parsed and the call was signed, yet the account still
+asks for an IP whitelist, is section 3a not finished: the dashboard's second
+factor is still the whitelist. Exit code 1 means at least one credential was
+refused.
+
 ## 4. Prove it
 
 1. Restart or redeploy the API, then read the boot log: it should say
