@@ -25,12 +25,37 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { createSign } from 'node:crypto';
+import { constants, createPublicKey, createSign, publicEncrypt } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const asJson = process.argv.slice(2).includes('--json');
+
+/**
+ * The Secure ID public key, parsed the three ways the API accepts it.
+ *
+ * The dashboard issues only a public half, so the server signs nothing: every
+ * call encrypts `{client id}.{unix seconds}` with this key and lets the vendor
+ * decrypt it. Null means the value is empty or cannot be read, which is why
+ * the answer is reported separately from the credential pair.
+ */
+function parseTwoFactorKey(raw) {
+  const text = raw.trim();
+  if (text === '') return null;
+  const candidates = [text, text.replace(/\\n/g, '\n')];
+  if (!text.includes('-----BEGIN')) {
+    candidates.push(Buffer.from(text, 'base64').toString('utf8'));
+  }
+  for (const candidate of candidates) {
+    try {
+      return createPublicKey(candidate);
+    } catch {
+      // Try the next shape.
+    }
+  }
+  return null;
+}
 
 /**
  * Reads the repository `.env`, the same file the API loads for a local run.
@@ -118,23 +143,35 @@ record(
 // whatever the credentials are, so the status is what carries the verdict:
 // 401 is a refused pair, 403 is a pair the vendor accepts but will not use from
 // this address, and any other answer means authentication passed.
+const cashfreeKey = parseTwoFactorKey(value('CASHFREE_2FA_PUBLIC_KEY'));
 if (isSet('CASHFREE_CLIENT_ID') && isSet('CASHFREE_CLIENT_SECRET')) {
   const environment = value('CASHFREE_ENVIRONMENT') === 'production' ? 'production' : 'sandbox';
   const host =
     environment === 'production'
       ? 'https://api.cashfree.com/verification'
       : 'https://sandbox.cashfree.com/verification';
-  const result = await send(`${host}/digilocker?verification_id=key-check`, {
-    headers: {
-      'x-client-id': value('CASHFREE_CLIENT_ID'),
-      'x-client-secret': value('CASHFREE_CLIENT_SECRET'),
-      'x-api-version': '2022-09-13',
-      accept: 'application/json',
-    },
-  });
+  const headers = {
+    'x-client-id': value('CASHFREE_CLIENT_ID'),
+    'x-client-secret': value('CASHFREE_CLIENT_SECRET'),
+    accept: 'application/json',
+  };
+  // Signing is the whole point of the key: an unsigned call is refused by an
+  // address that is not whitelisted, so the check must send what a real session
+  // sends or it would report a failure the key had already fixed.
+  if (cashfreeKey !== null) {
+    // eslint-disable-next-line no-restricted-syntax -- the vendor's five-minute signature window
+    const timestamp = Math.floor(Date.now() / 1000);
+    headers['x-cf-signature'] = publicEncrypt(
+      { key: cashfreeKey, padding: constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha1' },
+      Buffer.from(`${value('CASHFREE_CLIENT_ID')}.${timestamp}`, 'utf8'),
+    ).toString('base64');
+    headers['x-api-version'] = '2022-09-13';
+  }
+  const result = await send(`${host}/digilocker?verification_id=key-check`, { headers });
   const text = firstLine(result.text);
+  const signed = cashfreeKey !== null ? 'signed' : 'unsigned';
   let state = 'ok';
-  let detail = `${environment} host answered HTTP ${result.status}`;
+  let detail = `${environment} host answered HTTP ${result.status} to a ${signed} read`;
   if (result.status === 401) {
     state = 'failed';
     detail = `credentials refused (HTTP 401): ${text}`;
@@ -143,7 +180,14 @@ if (isSet('CASHFREE_CLIENT_ID') && isSet('CASHFREE_CLIENT_SECRET')) {
     detail = `CASHFREE_ENVIRONMENT=${environment} but the secret is a sandbox one; use sandbox`;
   } else if (result.status === 403 && /ip not whitelist/i.test(result.text)) {
     state = 'failed';
-    detail = `credentials accepted, but this address is not whitelisted: ${text}`;
+    // A signed call refused for its address is not a key problem: the vendor
+    // checks the account's 2FA method before the signature, so the message has
+    // to name the switch or an operator regenerates a key that was already
+    // right. The same refusal unsigned only means neither factor is in place.
+    detail =
+      cashfreeKey !== null
+        ? 'the key parsed and the call was signed, but the account still asks for an IP whitelist: in the Secure ID dashboard open Developers, then Two-Factor Authentication, and switch the method to Public Key — that switch is what makes the signature the second factor'
+        : 'credentials accepted, but this address is not whitelisted; whitelist this address or set CASHFREE_2FA_PUBLIC_KEY';
   } else if (result.status === 0) {
     state = 'failed';
     detail = text;
@@ -155,13 +199,14 @@ if (isSet('CASHFREE_CLIENT_ID') && isSet('CASHFREE_CLIENT_SECRET')) {
 
 // The 2FA key is the alternative to whitelisting an address. `off` is legal only
 // where the dashboard holds a fixed address, which a Render host does not.
-const twoFactorSet = isSet('CASHFREE_2FA_PUBLIC_KEY');
 record(
   'CASHFREE_2FA_PUBLIC_KEY',
-  'check',
-  twoFactorSet
-    ? 'set; /health/ready reports whether it parsed'
-    : 'not set, so the dashboard must whitelist this host',
+  cashfreeKey !== null ? 'ok' : isSet('CASHFREE_2FA_PUBLIC_KEY') ? 'failed' : 'check',
+  cashfreeKey !== null
+    ? 'parsed, so every Secure ID call is signed'
+    : isSet('CASHFREE_2FA_PUBLIC_KEY')
+      ? 'set but does not parse as a public key; the vendor will reject every call'
+      : 'not set, so the dashboard must whitelist this host',
 );
 
 // --- MSG91 (one-time codes, by SMS and by email) ----------------------------
