@@ -8,11 +8,11 @@ services:
     env: docker
     region: singapore
     plan: free
-    # The client's names. Render issues the certificate per name once the DNS
-    # record answers; the `onrender.com` name stays as an alias, so the old
-    # address keeps working after the switch. See docs/ops/custom-domain.md.
-    domains:
-      - api.networthmatrimony.com
+    # No name on the client's domain. `api.networthmatrimony.com` was dropped on
+    # 14 December 2026 and is not in the zone any more, so the service answers
+    # only on `matrimony-api-2bmy.onrender.com`, and the site, the app and the CI
+    # checks all use that address. Do not add a `domains:` entry here without
+    # changing every one of them. See docs/ops/custom-domain.md.
     repoPath: .
     dockerfilePath: ./Dockerfile
     dockerContext: .
@@ -65,11 +65,12 @@ services:
       - key: S3_SIGNED_URL_TTL
         value: '300'
       - key: ADMIN_API_BASE_URL
-        value: 'https://api.networthmatrimony.com/api/v1'
-      # The admin console keeps its Render name: staff only, and moving it would
-      # need its own origin here for no gain.
+        value: 'https://matrimony-api-2bmy.onrender.com/api/v1'
+      # Both of the console's names: it answers on `admin.networthmatrimony.com`
+      # and on its Render name, and a browser using either one sends that origin
+      # with every call. Drop the Render one when nothing has loaded from it.
       - key: API_CORS_ORIGINS
-        value: 'https://matrimony-admin-o9o2.onrender.com'
+        value: 'https://admin.networthmatrimony.com,https://matrimony-admin-o9o2.onrender.com'
       # Payments (section 14). These were left commented out until the account
       # existed, and the live readiness report showed both halves configured —
       # which meant the only record of them was the dashboard. Declared here with
@@ -230,6 +231,12 @@ services:
     region: singapore
     plan: free
     runtime: node
+    # Declared here so a Blueprint sync cannot drop the name: a sync applies this
+    # file, and a custom domain added only in the dashboard is not in it. Render
+    # issues the certificate once the DNS record answers; the `onrender.com` name
+    # stays as an alias. See docs/ops/custom-domain.md.
+    domains:
+      - admin.networthmatrimony.com
     # Install only the two workspaces this service builds. The default install is
     # the whole monorepo, and Expo/React Native are most of it; on the free plan
     # the workspace gets 500 build minutes a month, which a full-tree install on
@@ -246,7 +253,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: ADMIN_API_BASE_URL
-        value: 'https://api.networthmatrimony.com/api/v1'
+        value: 'https://matrimony-api-2bmy.onrender.com/api/v1'
     # `/healthz`, not `/login`. The sign-in page renders a form and calls
     # nothing, so it answered 200 while the API was unreachable — and the API is
     # the only thing the console does. `/healthz` asks the API for its liveness
@@ -315,7 +322,7 @@ services:
       # Where `/api/*` is forwarded. Declared here so a replaced service still
       # knows it, and so a preview host can be pointed elsewhere.
       - key: API_ORIGIN
-        value: 'https://api.networthmatrimony.com'
+        value: 'https://matrimony-api-2bmy.onrender.com'
     # `/healthz`, not `/` or `/app`. Both of those answer 200 from memory: the
     # landing page is the fallback for every path that is not `/app` or `/api`,
     # and `/app/...` falls back to the app's `index.html` for any file that is not
@@ -345,4 +352,4 @@ services:
   # The mobile app is an Expo/React Native app. It is NOT deployed as a
   # Render web service. Standalone APKs are built by .github/workflows/android-build.yml.
   # Env vars needed for the app (set in EAS environment or app.json):
-  #   EXPO_PUBLIC_API_BASE_URL = https://api.networthmatrimony.com/api/v1
+  #   EXPO_PUBLIC_API_BASE_URL = https://matrimony-api-2bmy.onrender.com/api/v1

@@ -19,7 +19,7 @@
  *   node scripts/smoke-api.mjs --base http://localhost:4000/api/v1
  *   node scripts/smoke-api.mjs --json               # machine-readable
  */
-const DEFAULT_BASE = 'https://api.networthmatrimony.com/api/v1';
+const DEFAULT_BASE = 'https://matrimony-api-2bmy.onrender.com/api/v1';
 const TIMEOUT_MS = 20_000;
 
 const argv = process.argv.slice(2);

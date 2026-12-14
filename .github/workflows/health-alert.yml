@@ -22,7 +22,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  ALERT_URL: https://api.networthmatrimony.com/api/v1/health/alerts
+  ALERT_URL: https://matrimony-api-2bmy.onrender.com/api/v1/health/alerts
   ALERT_LABEL: ops-alert
   # The 404 allowance below expires here. The Render build quota resets on
   # 1 December and the release carrying /health/alerts can ship after that, so

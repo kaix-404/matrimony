@@ -138,7 +138,7 @@ Trigger. Two things it must not be:
 
 ```bash
 curl -s -o /tmp/alerts.json -w '%{http_code}\n' \
-  https://api.networthmatrimony.com/api/v1/health/alerts
+  https://matrimony-api-2bmy.onrender.com/api/v1/health/alerts
 jq . /tmp/alerts.json
 ```
 

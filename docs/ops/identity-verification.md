@@ -42,7 +42,7 @@ at boot and refuses each session, which is what the 503 in the app is.
 In the Cashfree dashboard, point the Secure ID webhook at:
 
 ```
-https://api.networthmatrimony.com/api/v1/verification/webhook
+https://matrimony-api-2bmy.onrender.com/api/v1/verification/webhook
 ```
 
 The signature is base64 of `HMAC-SHA256(client secret, timestamp + raw body)` —
@@ -75,6 +75,11 @@ answer `403 IP not allowed` while sandbox worked.
    when the key parsed, and names `CASHFREE_2FA_PUBLIC_KEY` as unusable when it
    did not. `GET /health/ready` answers the same as
    `checks.identityVerificationSignature`: `up`, `off` or `down`.
+
+Checked 14 December 2026: production answers `identityVerification` `up` and
+`identityVerificationSignature` `off`, and the sandbox refuses an unsigned call
+with `403 IP not whitelisted`. So the credentials are fine and the second factor
+is the fault. Nothing in the repository fixes it; this section does.
 
 The value can be pasted three ways, all accepted: the PEM with real newlines, the
 same PEM as one line with `\n` escapes, or the whole file Base64-encoded.

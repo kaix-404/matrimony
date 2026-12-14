@@ -1,24 +1,32 @@
 # Custom domain
 
-The client owns `networthmatrimony.com`. This page is the switch from Render's
-hostnames to that domain, in the order that keeps the site up throughout.
+The client owns `networthmatrimony.com`. This page records the switch from
+Render's hostnames to that domain, and which name each service answers on now.
 
-The repository points at Render's hostnames while the records are being set up.
-The switch to the names below is one commit, written ahead of the DNS change and
-applied only when all three names answer (Step 4). Render keeps the
-`onrender.com` names as aliases, so both sets of addresses work afterwards.
-Steps 1 to 3 still describe the setup, for a name added later.
+The switch is live (checked 14 December 2026). The website and the member app
+answer on `networthmatrimony.com` and `www.networthmatrimony.com`. The admin
+console answers on `admin.networthmatrimony.com`. The API has no name on this
+domain: it answers on `matrimony-api-2bmy.onrender.com`, and the site proxy, the
+mobile app and the CI checks use that address.
 
-## Which name will serve what
+Render keeps every `onrender.com` name as an alias, so both sets of addresses
+work. Steps 1 to 3 describe the setup, for a name added later.
 
-| Name                      | Service                      | Blueprint entry      |
-| ------------------------- | ---------------------------- | -------------------- |
-| networthmatrimony.com     | Website and member app       | `networth-matrimony` |
-| www.networthmatrimony.com | The same service, same pages | `networth-matrimony` |
-| api.networthmatrimony.com | NestJS API                   | `matrimony-api-2bmy` |
+## Which name serves what
 
-The admin console keeps its Render name. It is used by staff only, and moving it
-would need its own origin in `API_CORS_ORIGINS` for no gain.
+| Name                            | Service                      | Blueprint entry        |
+| ------------------------------- | ---------------------------- | ---------------------- |
+| networthmatrimony.com           | Website and member app       | `networth-matrimony`   |
+| www.networthmatrimony.com       | The same service, same pages | `networth-matrimony`   |
+| admin.networthmatrimony.com     | Admin console                | `matrimony-admin-o9o2` |
+| matrimony-api-2bmy.onrender.com | NestJS API                   | `matrimony-api-2bmy`   |
+
+`api.networthmatrimony.com` was dropped on 14 December 2026 and is not in the
+zone. Do not add it back without changing the site proxy, the app and the CI
+checks in the same commit: while it does not resolve, the site's `/api` answers 502.
+
+`API_CORS_ORIGINS` names both the console's new name and its Render name,
+because a browser that has the console open from either one calls the API.
 
 Email is not part of this switch: `noreply@` and `founder@networthmatrimony.com`
 are already the sending and reply addresses, and their DNS records live with the
@@ -30,7 +38,8 @@ For each service, open **Settings → Custom Domains → Add Custom Domain**.
 
 - `networth-matrimony`: add `networthmatrimony.com` and
   `www.networthmatrimony.com`.
-- `matrimony-api-2bmy`: add `api.networthmatrimony.com`.
+- `matrimony-admin-o9o2`: add `admin.networthmatrimony.com`.
+- `matrimony-api-2bmy`: add nothing. The API keeps Render's name.
 
 Render shows the DNS value to use for each name, and the name stays in
 "Certificate pending" until that record exists and answers.
@@ -60,7 +69,9 @@ Replace the records with:
   service, not at the root: a `www` that CNAMEs to the root inherits whatever
   the root holds, and while the root holds a parking address Render answers
   **"We weren't able to verify www.networthmatrimony.com"**.
-- `api`: a **CNAME to `matrimony-api-2bmy.onrender.com`**.
+- `admin`: a **CNAME to `matrimony-admin-o9o2.onrender.com`**. It points at the
+  console's service, not at the API: the two services are separate, and a record
+  to the wrong one gives a console that loads and an API that nobody can reach.
 
 A plain CNAME is not allowed at a root name by the DNS standard, which is why
 the root needs an A record or an ALIAS. If the provider offers neither, serve
@@ -83,8 +94,9 @@ shows as active. Check with:
 ```bash
 nslookup -type=A networthmatrimony.com 8.8.8.8
 nslookup -type=CNAME www.networthmatrimony.com 8.8.8.8
-nslookup -type=CNAME api.networthmatrimony.com 8.8.8.8
-curl -sS -o /dev/null -w "%{http_code}\n" https://api.networthmatrimony.com/api/v1/health/live
+nslookup -type=CNAME admin.networthmatrimony.com 8.8.8.8
+curl -sS -o /dev/null -w "%{http_code}\n" https://admin.networthmatrimony.com/
+curl -sS -o /dev/null -w "%{http_code}\n" https://matrimony-api-2bmy.onrender.com/api/v1/health/live
 ```
 
 A `www` that answers `canonical name = networthmatrimony.com` is still the
@@ -93,12 +105,13 @@ of `2.57.91.91` is Hostinger's parking page, not Render.
 
 ## Step 4: switch the repository in one commit
 
-This commit is the switch, written before the DNS change. Apply it only when
-all three names answer, because the API address it sets does not resolve until
-then. The list below is also the checklist for any name added later:
+The switch was one commit on `domain-switch`, merged into `main` as `58bdb31`
+after the three names answered. The list below is the checklist for any name
+added later:
 
-- `render.yaml`: add `domains:` to the API and website services, and change
-  `ADMIN_API_BASE_URL`, `API_ORIGIN`, `S3_CORS_ORIGINS` and the mobile note.
+- `render.yaml`: add `domains:` to the website and console services, and change
+  `ADMIN_API_BASE_URL`, `API_CORS_ORIGINS`, `API_ORIGIN`, `S3_CORS_ORIGINS` and
+  the mobile note.
 - `apps/mobile/app.json`, `.github/workflows/ci.yml`,
   `.github/workflows/android-build.yml`, `.github/workflows/health-alert.yml`:
   the API base URL and the alert URL.
@@ -117,19 +130,22 @@ them.
 
 ## Cutover day
 
-Run this when the three names answer. Do the commit steps first and the two
-dashboards after: both point at a name that only works once the deploy is live.
+This ran on 13 December 2026. The merge and the push are done; the two
+dashboards are still open. Do the dashboard steps only after the deploy is live,
+because both point at a name that works only then.
 
 **Check the names.** Not the intent:
 
 ```bash
 nslookup -type=A networthmatrimony.com 8.8.8.8
 nslookup -type=CNAME www.networthmatrimony.com 8.8.8.8
-nslookup -type=CNAME api.networthmatrimony.com 8.8.8.8
-curl -sS -o /dev/null -w "%{http_code}\n" https://api.networthmatrimony.com/api/v1/health/live
+nslookup -type=CNAME admin.networthmatrimony.com 8.8.8.8
+curl -sS -o /dev/null -w "%{http_code}\n" https://admin.networthmatrimony.com/
+curl -sS -o /dev/null -w "%{http_code}\n" https://matrimony-api-2bmy.onrender.com/api/v1/health/live
 ```
 
-**Merge the switch.** `ef72efa` is the commit on `domain-switch`:
+**Merge the switch.** Done: `ef72efa` was the commit on `domain-switch`, and
+`58bdb31` is the merge on `main`.
 
 ```bash
 git switch main
@@ -140,22 +156,35 @@ git merge --ff-only domain-switch
 If `--ff-only` refuses, `main` moved. Rebase the branch on `main` and merge
 again. A rebase changes the commit sha, so use the new one in the next step.
 
-**Bump the report, then push.** Two commits, the switch and the report:
+**Bump the report, then push.** Two commits, the switch and the report. The
+report must name the merge commit, not the merged branch commit:
 
 ```bash
-npm run report:build -- --commit ef72efa
+npm run report:build -- --commit 58bdb31
 git add docs/reports
-git commit -m "Bump the status report to ef72efa"
+git commit -m "Bump the status report to 58bdb31"
 git push origin main
 ```
 
-**Check the live site.** Wait for the API and website deploys. Then open
-`/healthz`, sign in, upload one photo and ask for one email code.
+Done: the first bump named `ef72efa` and failed CI. `543dfc5` is the corrected
+bump, and it is the current `main`.
+
+**Check the live site.** Done on 13 December 2026: the site and `/app` answer
+200, the site's `/api` proxy answers 200, `npm run smoke:api` passes all seven
+checks, and `/health/ready` reports status `ok` on revision `543dfc5`.
+
+**14 December 2026: the API name was dropped.** `api.networthmatrimony.com` left
+the zone, and `admin.networthmatrimony.com` went to the console instead. The site
+proxy (`API_ORIGIN`), `ADMIN_API_BASE_URL`, the app, the alert URL and
+`smoke:api` now use `matrimony-api-2bmy.onrender.com`. Deploy the API, the
+console and the website after this change: until the website deploys, its `/api`
+still points at the dropped name and answers 502.
 
 **Move the Cashfree webhook.** In the Secure ID dashboard, set the webhook to
-`https://api.networthmatrimony.com/api/v1/verification/webhook`. Do it in both
-dashboards: sandbox and production are separate, and a webhook left on the old
-host or on the sandbox secret fails on every callback.
+`https://matrimony-api-2bmy.onrender.com/api/v1/verification/webhook`. Do it in
+both dashboards: sandbox and production are separate, and a webhook left on the
+sandbox secret fails on every callback. It names the Render address, because the
+API has no name on the domain.
 
 **Change the Play Console URL.** In the store listing, set the data-deletion
 URL to `https://networthmatrimony.com/delete-account`.
@@ -239,6 +268,7 @@ and `dmarc=pass`. After two weeks of reports in which SPF and DKIM pass, change
   still work.
 - **`curl` says the certificate does not match.** Render has not issued the
   certificate for that name yet. Check the domain's status on the service page.
-- **The site loads but `/api` answers 502 after the switch.** The proxy could not
-  reach the API on its new name. Its log line names the reason, which is the
-  quickest way to tell a DNS fault from a sleeping API.
+- **The site loads but `/api` answers 502.** The proxy could not reach the API.
+  Its log line names the reason, which is the quickest way to tell a wrong
+  `API_ORIGIN` from a sleeping API. A free API sleeps after 15 idle minutes and
+  takes about a minute to wake, so one 502 is not a fault; a 502 that repeats is.

@@ -148,7 +148,7 @@ jobs:
 
       - name: Build Android app
         env:
-          EXPO_PUBLIC_API_BASE_URL: https://api.networthmatrimony.com/api/v1
+          EXPO_PUBLIC_API_BASE_URL: https://matrimony-api-2bmy.onrender.com/api/v1
           ANDROID_HOME: ${{ env.ANDROID_HOME }}
         run: |
           # Without pipefail a failing gradle's exit status is masked by `tee`,
