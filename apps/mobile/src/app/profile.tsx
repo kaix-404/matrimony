@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import type { MyProfile, NetWorthCategoryOption, ProfileCompleteness } from '@matrimony/shared';
 import { PrimaryButton } from '../components/PrimaryButton';
+import { ToggleSwitch } from '../components/ToggleSwitch';
 import { Screen } from '../components/Screen';
 import { apiClient } from '../lib/api-client';
 import { ApiError } from '../lib/api-errors';
@@ -191,7 +192,7 @@ export default function ProfileScreen() {
             <Text style={styles.toggleTitle}>Visible in discovery</Text>
             <Text style={styles.meta}>Pause your profile without deleting it.</Text>
           </View>
-          <Switch
+          <ToggleSwitch
             value={profile?.visibility === 'ACTIVE'}
             onValueChange={(next) => void setVisible(next)}
             disabled={savingVisibility || profile === null}

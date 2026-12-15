@@ -1,8 +1,9 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import type { MyProfile } from '@matrimony/shared';
 import { PrimaryButton } from '../components/PrimaryButton';
+import { ToggleSwitch } from '../components/ToggleSwitch';
 import { Screen } from '../components/Screen';
 import { apiClient } from '../lib/api-client';
 import { useAuth } from '../lib/auth-context';
@@ -97,7 +98,7 @@ export default function SettingsScreen() {
           {loading ? (
             <ActivityIndicator color={colors.primary} />
           ) : (
-            <Switch
+            <ToggleSwitch
               value={!paused}
               onValueChange={(visible) => void setPaused(!visible)}
               disabled={saving || profile === null}

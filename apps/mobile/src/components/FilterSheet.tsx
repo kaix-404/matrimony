@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { MasterList } from '@matrimony/shared';
 import { DISCOVERY_SORTS, type DiscoverySort, type TemporaryFilter } from '@matrimony/shared';
 import { apiClient } from '../lib/api-client';
 import { PrimaryButton } from './PrimaryButton';
+import { ToggleSwitch } from './ToggleSwitch';
 import { TextField } from './TextField';
 import { colors, radii, spacing, typography } from '../theme/tokens';
 
@@ -233,7 +234,7 @@ export function FilterSheet({
                 <Text style={styles.sectionTitle}>Verified photos only</Text>
                 <Text style={styles.hint}>Show only profiles with an approved photo.</Text>
               </View>
-              <Switch
+              <ToggleSwitch
                 value={draft.verifiedPhotosOnly}
                 onValueChange={(v) => set('verifiedPhotosOnly', v)}
                 trackColor={{ true: colors.primary, false: colors.surface }}
