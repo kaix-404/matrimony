@@ -176,7 +176,34 @@ jobs:
           # key is missing. What is still outside this repository is the Play
           # Console side, tracked in docs/ops/store-submission-requirements.md.
           cd android
-          ./gradlew bundleRelease --no-daemon 2>&1 | tee /tmp/gradle.log
+
+          # Three runs in a row failed while Gradle resolved the Kotlin Gradle
+          # plugin from the portal ("Plugin [id: 'org.jetbrains.kotlin.jvm',
+          # version: '2.1.20', apply: false] was not found") and then passed on
+          # a retry, while the artifact answered 200 from both Maven Central and
+          # plugins.gradle.org. That is a download that drops in mid-flight, not
+          # a wrong version, so retry only that message up to three times and
+          # fail at once on any other error.
+          attempt=1
+          while true; do
+            set +e
+            ./gradlew bundleRelease --no-daemon 2>&1 | tee /tmp/gradle.log
+            status=${PIPESTATUS[0]}
+            set -e
+
+            if [ "$status" -eq 0 ]; then
+              break
+            fi
+
+            if [ "$attempt" -lt 3 ] && grep -q 'org.jetbrains.kotlin.jvm' /tmp/gradle.log && grep -q 'was not found\|Could not resolve' /tmp/gradle.log; then
+              echo "Gradle could not download the Kotlin plugin (attempt $attempt). Trying again."
+              attempt=$(( attempt + 1 ))
+              sleep 10
+              continue
+            fi
+
+            exit "$status"
+          done
 
           ls -la app/build/outputs/bundle/release/
 
