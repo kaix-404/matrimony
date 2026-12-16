@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<!--
+  DRAFT FOR LEGAL REVIEW.
+
+  Before publishing, replace every bracketed placeholder:
+    [LEGAL ENTITY NAME]        the registered legal name of the company
+    [REGISTERED ADDRESS]       the registered office address, with PIN code
+    [GST NUMBER]               the GSTIN
+    [EFFECTIVE DATE]           the date this version takes effect (and update it on every change)
+    [GRIEVANCE OFFICER NAME]   the Grievance Officer's full name
+    [GRIEVANCE OFFICER EMAIL]  the Grievance Officer's email address
+    [GRIEVANCE OFFICER ADDRESS] the Grievance Officer's postal address
+  Have the whole document reviewed by a lawyer qualified in Indian law (DPDP
+  Act 2023, IT Act 2000 and the IT Intermediary Rules 2021).
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy Policy — Networth Matrimony</title>
+    <meta
+      name="description"
+      content="What personal data Networth Matrimony collects, why, who it is shared with, how long it is kept, and the choices members have."
+    />
+    <meta name="theme-color" content="#FF5A43" />
+    <style>
+      :root {
+        --primary: #ff5a43;
+        --primary-deep: #b83280;
+        --ink: #1c1917;
+        --ink-strong: #2c2724;
+        --muted: #6b6560;
+        --line: #e9e4e1;
+        --surface: #faf8f7;
+        --radius: 20px;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family:
+          -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        color: var(--ink);
+        background: #fff;
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .wrap {
+        width: min(860px, 100% - 48px);
+        margin-inline: auto;
+      }
+
+      .topbar {
+        background: rgba(255, 255, 255, 0.92);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .topbar-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding-block: 14px;
+      }
+
+      .wordmark {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 800;
+        letter-spacing: -0.015em;
+        font-size: 1.05rem;
+        color: var(--ink-strong);
+        text-decoration: none;
+      }
+
+      .mark {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 11px;
+        background: linear-gradient(135deg, var(--primary), var(--primary-deep));
+        color: #fff;
+        font-size: 0.85rem;
+        font-weight: 800;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 11px 22px;
+        border-radius: 999px;
+        font-size: 0.95rem;
+        font-weight: 650;
+        text-decoration: none;
+        border: 1px solid transparent;
+        background: linear-gradient(135deg, var(--primary), var(--primary-deep));
+        color: #fff;
+        box-shadow: 0 8px 20px rgba(184, 50, 128, 0.22);
+      }
+
+      .btn:focus-visible,
+      .wordmark:focus-visible,
+      .footer a:focus-visible {
+        outline: 3px solid rgba(255, 90, 67, 0.55);
+        outline-offset: 3px;
+      }
+
+      .page {
+        padding-block: clamp(40px, 8vw, 72px) clamp(40px, 7vw, 64px);
+      }
+
+      .eyebrow {
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--primary-deep);
+      }
+
+      h1 {
+        margin-top: 10px;
+        font-size: clamp(1.9rem, 5vw, 2.6rem);
+        line-height: 1.12;
+        letter-spacing: -0.025em;
+        font-weight: 800;
+        color: var(--ink-strong);
+      }
+
+      .lead {
+        margin-top: 18px;
+        font-size: 1.02rem;
+        color: var(--muted);
+        max-width: 68ch;
+      }
+
+      .meta {
+        margin-top: 16px;
+        font-size: 0.9rem;
+        color: var(--muted);
+      }
+
+      .placeholder {
+        background: #fff1c2;
+        border-bottom: 1px dashed #b8860b;
+        border-radius: 4px;
+        padding: 0 4px;
+        font-weight: 650;
+        color: #7a4b00;
+        white-space: normal;
+      }
+
+      .summary {
+        margin-top: 28px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 22px 24px;
+      }
+
+      .summary h2 {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--ink-strong);
+        margin-bottom: 10px;
+      }
+
+      .summary ul {
+        margin-left: 20px;
+      }
+
+      .summary li {
+        margin: 7px 0;
+        font-size: 0.95rem;
+        color: var(--muted);
+      }
+
+      .summary li strong {
+        color: var(--ink-strong);
+        font-weight: 650;
+      }
+
+      .prose {
+        margin-top: 40px;
+        max-width: 78ch;
+      }
+
+      .prose h2 {
+        font-size: 1.2rem;
+        font-weight: 750;
+        letter-spacing: -0.015em;
+        color: var(--ink-strong);
+        margin-top: 36px;
+      }
+
+      .prose h2:first-child {
+        margin-top: 0;
+      }
+
+      .prose h3 {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--ink-strong);
+        margin-top: 20px;
+      }
+
+      .prose p {
+        margin-top: 10px;
+        font-size: 0.97rem;
+        color: var(--muted);
+      }
+
+      .prose ul,
+      .prose ol {
+        margin-top: 10px;
+        margin-left: 22px;
+      }
+
+      .prose li {
+        margin: 7px 0;
+        font-size: 0.95rem;
+        color: var(--muted);
+      }
+
+      .prose li strong,
+      .prose p strong {
+        color: var(--ink-strong);
+        font-weight: 650;
+      }
+
+      a {
+        color: var(--primary-deep);
+      }
+
+      .table-wrap {
+        margin-top: 14px;
+        overflow-x: auto;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+        min-width: 520px;
+      }
+
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 11px 14px;
+        border-bottom: 1px solid var(--line);
+        color: var(--muted);
+      }
+
+      th {
+        background: var(--surface);
+        color: var(--ink-strong);
+        font-weight: 700;
+      }
+
+      tr:last-child td {
+        border-bottom: none;
+      }
+
+      .note {
+        margin-top: 28px;
+        padding: 16px 18px;
+        border: 1px solid var(--line);
+        border-left: 3px solid var(--primary);
+        border-radius: 14px;
+        background: var(--surface);
+        font-size: 0.92rem;
+        color: var(--muted);
+      }
+
+      .footer {
+        padding-block: 26px;
+        border-top: 1px solid var(--line);
+      }
+
+      .footer-inner {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+
+      .footer a {
+        color: var(--muted);
+        text-decoration: none;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .footer a:hover {
+        color: var(--ink-strong);
+        border-color: var(--ink-strong);
+      }
+
+      @media (max-width: 560px) {
+        .topbar .btn {
+          padding: 9px 16px;
+          font-size: 0.88rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="wrap topbar-inner">
+        <a class="wordmark" href="/">
+          <span class="mark" aria-hidden="true">NM</span>
+          Networth Matrimony
+        </a>
+        <a class="btn" href="/app/auth">Sign in</a>
+      </div>
+    </header>
+
+    <main class="page">
+      <div class="wrap">
+        <p class="eyebrow">Legal</p>
+        <h1>Privacy Policy</h1>
+        <p class="lead">
+          This policy explains what personal data Networth Matrimony collects, why we collect it,
+          who we share it with, how long we keep it, and the choices you have. It covers the
+          website at <strong>networthmatrimony.com</strong>, the member app on the web at
+          <strong>/app</strong>, and the Android and iOS apps.
+        </p>
+        <p class="meta">
+          Effective date: <span class="placeholder">[EFFECTIVE DATE]</span><br />
+          This policy is issued by <span class="placeholder">[LEGAL ENTITY NAME]</span>, a company
+          registered in India at <span class="placeholder">[REGISTERED ADDRESS]</span>, GSTIN
+          <span class="placeholder">[GST NUMBER]</span> (&ldquo;Networth Matrimony&rdquo;,
+          &ldquo;we&rdquo;, &ldquo;us&rdquo;).
+        </p>
+
+        <div class="summary">
+          <h2>In short</h2>
+          <ul>
+            <li>
+              <strong>No profile is discoverable until identity is verified</strong> and the
+              one-time setup fee is paid. You also choose which net-worth bands can see you, and
+              see only members who have chosen your band.
+            </li>
+            <li>
+              <strong>We never store your full Aadhaar number.</strong> Identity verification runs
+              through DigiLocker, and we keep only the result, the masked last four digits, the
+              name and birth year on the document, and the reference from the verification
+              provider.
+            </li>
+            <li>
+              <strong>We do not sell your personal data and we run no advertising.</strong> We
+              share data only with the service providers listed in section 7, or when the law
+              requires it.
+            </li>
+            <li>
+              <strong>You are in control.</strong> You can edit your profile, ask for a copy of
+              your data, withdraw consent, and delete your account from the app or at
+              <a href="/delete-account">/delete-account</a>.
+            </li>
+          </ul>
+        </div>
+
+        <div class="prose">
+          <h2>1. Who we are</h2>
+          <p>
+            Networth Matrimony is a matrimony introduction service for adults in India. For the
+            purposes of the Digital Personal Data Protection Act, 2023 (the &ldquo;DPDP Act&rdquo;),
+            <span class="placeholder">[LEGAL ENTITY NAME]</span> is the Data Fiduciary for the
+            personal data described in this policy. Our registered office is at
+            <span class="placeholder">[REGISTERED ADDRESS]</span>.
+          </p>
+          <p>
+            You can contact us about privacy at
+            <a href="mailto:founder@networthmatrimony.com">founder@networthmatrimony.com</a>. Our
+            Grievance Officer's details are in section 16.
+          </p>
+
+          <h2>2. Scope of this policy</h2>
+          <p>
+            This policy applies whenever you visit <strong>networthmatrimony.com</strong>, use the
+            member app at <strong>/app</strong> in a browser, or use the Networth Matrimony app on
+            your phone. It does not apply to other websites or services that we do not control,
+            including the payment page of Razorpay, the DigiLocker pages opened by Cashfree, or a
+            store (such as Google Play) from which you download the app.
+          </p>
+
+          <h2>3. Data we collect</h2>
+          <h3>Account and contact data</h3>
+          <ul>
+            <li>
+              Your <strong>mobile number</strong>, which is how you sign in, and the one-time
+              security codes we send to it.
+            </li>
+            <li>
+              Your <strong>email address</strong>, if you choose to add one. Adding or changing an
+              email address needs a code sent to that address.
+            </li>
+            <li>
+              A record of the <strong>Aadhaar-processing consent</strong> you give before the
+              identity check, with the date and the version of the consent notice.
+            </li>
+          </ul>
+
+          <h3>Profile data</h3>
+          <p>When you build your profile, you give us:</p>
+          <ul>
+            <li>
+              First and last name, gender, date of birth, height, marital status, religion,
+              community and sub-caste, mother tongue;
+            </li>
+            <li>
+              Country, state, district and city that you enter (we do not read your device
+              location);
+            </li>
+            <li>
+              Education, profession, company, work location and annual income;
+            </li>
+            <li>
+              Family details, lifestyle, horoscope details, interests and your &ldquo;about
+              me&rdquo; text, and the partner preferences you save;
+            </li>
+            <li>
+              The <strong>net-worth band</strong> you select at registration. It is stored on your
+              account and cannot be changed by you.
+            </li>
+          </ul>
+          <p>
+            You may also choose to upload a <strong>biodata file</strong> (a PDF or text file up to
+            10 MB) so that the app can suggest fields for your profile. You review and confirm
+            every suggested value before it is saved.
+          </p>
+
+          <h3>Photographs</h3>
+          <p>
+            The profile photographs you upload. Photographs are screened and reviewed by a
+            moderator before anyone else can see them.
+          </p>
+
+          <h3>Identity verification data</h3>
+          <p>
+            Identity verification is mandatory. You verify through <strong>DigiLocker</strong>,
+            which is run for us by Cashfree through its Secure ID service, after you give separate
+            consent. From that check we store only:
+          </p>
+          <ul>
+            <li>The result (verified or failed) and the verification reference from the vendor;</li>
+            <li>A masked form of the Aadhaar number showing the last four digits only;</li>
+            <li>
+              The name and year of birth as printed on the identity document, used only to warn you
+              of a mismatch with your profile;
+            </li>
+            <li>
+              Your consent record. We never receive or store your full Aadhaar number, and
+              DigiLocker does not give us a copy of your document.
+            </li>
+          </ul>
+          <p>
+            If DigiLocker cannot be used, you can verify the fallback way by uploading a copy of
+            your Aadhaar document (a JPEG, PNG or WebP image or a PDF up to 10 MB). A reviewer
+            looks at it to decide the check. A manual document copy is erased with your account as
+            described in section 11.
+          </p>
+
+          <h3>Payment data</h3>
+          <ul>
+            <li>
+              For each payment: the payment reference, amount, GST, purpose (the one-time setup fee
+              or a contact unlock), status and the date. Payment amounts and prices are recorded at
+              the time of the order.
+            </li>
+            <li>
+              We never receive or store your card number, UPI PIN or bank credentials. Those are
+              entered only with Razorpay, or with Google Play where a build of the app uses Google
+              Play Billing.
+            </li>
+            <li>
+              When a payment is created with Razorpay, we send Razorpay the order details, our
+              payment reference as the receipt, and notes with the purpose and the unlocked
+              profile's id.
+            </li>
+          </ul>
+
+          <h3>Activity, safety and device data</h3>
+          <ul>
+            <li>
+              Contact unlocks you buy, who unlocked yours, shortlists, reports you file, members
+              you block, and notifications we send you.
+            </li>
+            <li>
+              Your <strong>device push token</strong> (Firebase Cloud Messaging on Android, APNs on
+              iOS) and platform, so that notifications can reach your phone. The app does not send
+              an advertising identifier.
+            </li>
+            <li>
+              Technical data needed to run and secure the service, such as request logs,
+              rate-limit counters and a hashed form of your IP address. Our admin actions are
+              recorded in an audit log.
+            </li>
+            <li>
+              On the website, your signed-in session is kept in your browser's
+              <code>localStorage</code>. On the phone, it is kept in the device's secure keystore
+              (Keychain on iOS, EncryptedSharedPreferences on Android). We use no advertising or
+              analytics cookies and no third-party tracking tools.
+            </li>
+          </ul>
+
+          <h3>What we do not collect</h3>
+          <p>
+            We do not collect or ask for your precise or approximate device location, contacts,
+            SMS or call logs, calendar, health data or installed apps. The app has no camera or
+            microphone capture, no analytics or crash-reporting tool, and there is no in-app chat.
+          </p>
+
+          <h2>4. How we use your data</h2>
+          <ul>
+            <li>
+              <strong>To create and run your account:</strong> sign in by one-time code, keep you
+              signed in, let you edit your profile, change your mobile number or email, and
+              service your data requests.
+            </li>
+            <li>
+              <strong>To verify identity and age:</strong> run the Aadhaar/DigiLocker check (or the
+              manual review) and confirm from your date of birth that you are at least 18 years
+              old.
+            </li>
+            <li>
+              <strong>To show profiles:</strong> apply the two-way visibility rule, show your
+              approved photos and the fields allowed before payment, and search for members that
+              match your saved preferences.
+            </li>
+            <li>
+              <strong>To process payments and unlocks:</strong> create orders, confirm payment
+              through the provider's verified webhook, open and close your 24-hour contact
+              unlocks, and keep the accounts needed for tax and disputes.
+            </li>
+            <li>
+              <strong>To communicate:</strong> send one-time codes by SMS and email, and send
+              account and activity notifications by push notification and show them in the app. We
+              do not send marketing messages.
+            </li>
+            <li>
+              <strong>To keep the service safe and lawful:</strong> screen and moderate profiles
+              and photos, handle reports and blocks, prevent fraud and abuse of the payment and
+              verification flows, enforce our Terms of Service, and meet legal obligations.
+            </li>
+          </ul>
+
+          <h2>5. Consent and your choices</h2>
+          <p>
+            We use your data to provide the service you ask for, and we ask for your consent where
+            the law requires it. Before the identity check starts, we record your consent to
+            Aadhaar processing, with the version of the consent notice you agreed to.
+          </p>
+          <p>
+            You control your visibility. In <strong>Discovery &amp; visibility</strong> you choose
+            which net-worth bands can see you and which bands you see. In
+            <strong>Settings &amp; privacy</strong> you can pause your profile, which hides it from
+            everyone until you turn it back on. Push notifications are sent only if you allow them
+            in your phone's settings.
+          </p>
+          <p>
+            You can withdraw a consent at any time by writing to
+            <a href="mailto:founder@networthmatrimony.com">founder@networthmatrimony.com</a>.
+            Withdrawing consent for identity verification, or for the processing needed to run your
+            account, means we can no longer provide the service and your account will be closed or
+            deleted. Withdrawing a consent does not affect processing that already happened before
+            the withdrawal.
+          </p>
+
+          <h2>6. What other members see</h2>
+          <p>
+            A member can see your profile in discovery only when all of these are true: your
+            account is active, your identity is verified, the setup fee is paid, your profile is
+            approved, and both you and the other member have selected each other's net-worth band.
+            You can change your discovery bands at any time in Discovery &amp; visibility; an empty
+            selection means nobody sees you.
+          </p>
+          <ul>
+            <li>
+              <strong>Before a paid unlock</strong>, another member sees your approved photographs,
+              your date of birth and age, your time of birth, your religion, your swagotra and
+              maternal gothra, together with the unlock price for your band.
+            </li>
+            <li>
+              <strong>After a paid unlock</strong>, for <strong>24 hours</strong>, that member can
+              see the hidden profile fields (such as your name, height, education, profession,
+              company, income, location, community, family details, lifestyle, horoscope and about
+              me) and your <strong>mobile number</strong>. After 24 hours those details are hidden
+              again unless the member pays for a new unlock.
+            </li>
+            <li>
+              A member who has unlocked you can keep or re-share what they saw. We cannot erase a
+              copy another person took of information you agreed to disclose. Please share only
+              what you are comfortable showing to other members.
+            </li>
+            <li>
+              Reports and blocks are private to you and our moderation team. Blocking is
+              permanent for both sides.
+            </li>
+          </ul>
+
+          <h2>7. Who we share data with</h2>
+          <p>
+            We do not sell your personal data. We share it only with the providers that help us
+            run the service, for the purposes listed below, and where the law requires it.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Provider</th>
+                  <th>Purpose</th>
+                  <th>Data involved</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Render</td>
+                  <td>Hosting the website, the API and the admin console (Singapore region)</td>
+                  <td>Data processed by the service, and technical request logs</td>
+                </tr>
+                <tr>
+                  <td>Neon</td>
+                  <td>Managed PostgreSQL database (Asia-Pacific, Singapore region)</td>
+                  <td>The account, profile, verification, payment and activity records described
+                    above</td>
+                </tr>
+                <tr>
+                  <td>Cloudflare R2</td>
+                  <td>Object storage for photographs, biodata files and manual ID document copies</td>
+                  <td>Uploaded files, served only through short-lived signed links</td>
+                </tr>
+                <tr>
+                  <td>Razorpay</td>
+                  <td>Payment gateway for the setup fee and contact unlocks</td>
+                  <td>Order and payment ids, amount, GST, and order notes with the purpose and
+                    the target profile's id. Card, UPI and bank details go to Razorpay only.</td>
+                </tr>
+                <tr>
+                  <td>Cashfree</td>
+                  <td>Identity verification through Secure ID and DigiLocker</td>
+                  <td>Verification request, and the result returned by DigiLocker, which includes
+                    the name, birth year and masked Aadhaar number</td>
+                </tr>
+                <tr>
+                  <td>MSG91</td>
+                  <td>Sending one-time codes by SMS and transactional email</td>
+                  <td>Mobile number or email address, and the code to deliver</td>
+                </tr>
+                <tr>
+                  <td>Firebase Cloud Messaging (Google)</td>
+                  <td>Delivering push notifications to the phone app</td>
+                  <td>Device push token and the notification message. Push messages carry no
+                    sensitive profile data.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            <strong>DigiLocker and UIDAI.</strong> When you consent to the identity check, Cashfree
+            takes you to DigiLocker to share your Aadhaar details for verification. Cashfree
+            receives those details as our processor; we receive only the result described in
+            section 3.
+          </p>
+          <p>
+            <strong>Legal and safety sharing.</strong> We may disclose data when we are required
+            by law, by a valid order or lawful request from an authority, or when we believe in
+            good faith it is necessary to protect someone's safety, prevent fraud or abuse,
+            enforce our Terms, or defend legal claims.
+          </p>
+          <p>
+            <strong>Change of ownership.</strong> If our business is merged, acquired or
+            reorganised, personal data may pass to the successor, who must continue to protect it
+            under this policy.
+          </p>
+
+          <h2>8. Payments</h2>
+          <p>
+            The website and the app process payments through <strong>Razorpay</strong>. If a build
+            of the app offered on Google Play sells inside the app, Google Play processes that
+            payment and we receive the purchase token and Play's order id; the payment provider you
+            see at checkout receives your payment details. Prices are shown in Indian rupees and
+            include 18% GST. There is no subscription and no auto-renewal. We keep payment records
+            because tax and accounting law requires it, and we use them to resolve a failed
+            payment or a dispute.
+          </p>
+
+          <h2>9. Where we store data and international transfers</h2>
+          <p>
+            We are an India-based service and we keep our primary systems close to India. Our
+            hosting runs on Render in the Singapore region, and our database runs on Neon in the
+            Asia-Pacific (Singapore) region. Photographs, biodata files and manual ID copies are
+            stored on Cloudflare R2.
+          </p>
+          <p>
+            <strong>Cloudflare R2 has no India-only storage region.</strong> Its Asia-Pacific
+            location is a best-effort placement hint, not a guarantee that the data remains in
+            India. Cloudflare R2 is a global service with no India jurisdiction. By using the
+            service and uploading files, you accept that your photographs, biodata files and
+            manual ID copies may be stored and processed outside India, including on Cloudflare's
+            global infrastructure.
+          </p>
+          <p>
+            Push notifications pass through Google's Firebase infrastructure, which is global. Our
+            other providers (Razorpay, Cashfree, MSG91) are based in India. Where personal data is
+            processed outside India, we rely on the provider's contractual protections and apply
+            the requirements of the DPDP Act to the transfer. You can ask us for more details about
+            the safeguards by writing to
+            <a href="mailto:founder@networthmatrimony.com">founder@networthmatrimony.com</a>.
+          </p>
+
+          <h2>10. How we protect data</h2>
+          <ul>
+            <li>
+              All traffic to the website, the app and the API is encrypted in transit with HTTPS.
+            </li>
+            <li>
+              Photographs and documents are kept in private storage and served through short-lived
+              signed links, never through a public address.
+            </li>
+            <li>
+              Sign-in uses one-time codes bound to your mobile number. Sensitive actions such as
+              deleting your account need a fresh code.
+            </li>
+            <li>
+              Our production secrets live only in the hosting environment and are not stored in the
+              app or the website code.
+            </li>
+            <li>
+              Administrative access to member records is limited by role, and sensitive admin
+              actions are written to an audit log.
+            </li>
+            <li>
+              A browser session on the website is kept in browser storage, which is less protected
+              than the phone's keystore. We recommend signing in on your phone for the strongest
+              session protection.
+            </li>
+          </ul>
+          <p>
+            No method of transmission or storage is completely secure. If a personal data breach
+            affects you, we will notify you and the Data Protection Board of India as required by
+            law.
+          </p>
+
+          <h2>11. How long we keep data</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>How long we keep it</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Account, profile, photographs and activity</td>
+                  <td>While your account is active, and until it is deleted and the retention
+                    period ends.</td>
+                </tr>
+                <tr>
+                  <td>One-time codes</td>
+                  <td>Five minutes from issue, or until used.</td>
+                </tr>
+                <tr>
+                  <td>A deleted account</td>
+                  <td>
+                    <strong>Six months.</strong> Deletion takes effect at once: you cannot sign in,
+                    your profile stops being discoverable and your refresh sessions are revoked.
+                    If a deletion was a mistake, our team can still restore the account inside the
+                    six-month window. After six months the record is anonymised: your mobile
+                    number and email are replaced or cleared, your profile text and demographics
+                    are blanked, your photograph records and interests are removed (the stored
+                    image files expire under the storage lifecycle rule), and a manually uploaded
+                    ID document copy is cleared.
+                  </td>
+                </tr>
+                <tr>
+                  <td>Identity verification record</td>
+                  <td>
+                    The outcome of your check, the vendor reference, the masked last four digits
+                    and the birth year are kept as evidence that we verified you, linked to the
+                    anonymised record after deletion. Your name on the ID and any uploaded
+                    document copy are cleared when the account is anonymised.
+                  </td>
+                </tr>
+                <tr>
+                  <td>Payment and unlock records</td>
+                  <td>
+                    Kept after deletion, as tax and accounting law requires and to handle payment
+                    disputes. They no longer identify a live member.
+                  </td>
+                </tr>
+                <tr>
+                  <td>Consent records and audit records</td>
+                  <td>
+                    Kept to show that consent was taken and that admin actions were lawful, for as
+                    long as the law or a dispute requires.
+                  </td>
+                </tr>
+                <tr>
+                  <td>Data requests</td>
+                  <td>Answered within 30 days of the request; the request record is kept after it
+                    is closed.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            We may keep data longer when the law requires it or when a legal claim needs it. When a
+            retention period ends, we erase or anonymise the data.
+          </p>
+
+          <h2>12. Your rights</h2>
+          <p>Under the DPDP Act and other applicable law, you can:</p>
+          <ul>
+            <li>
+              <strong>Ask for a copy</strong> of the personal data we hold about you. In the app,
+              open <strong>Settings &amp; privacy</strong> and choose
+              <strong>Request a copy of your data</strong>. A person on our team prepares it and
+              sends it to your registered contact details. We aim to answer within 30 days, and
+              the app shows the date by which we owe you an answer.
+            </li>
+            <li>
+              <strong>Correct your data.</strong> You can edit your profile in the app. Changing
+              your mobile number or email needs a one-time code. Some fields, such as your
+              net-worth band, cannot be changed by you; ask us.
+            </li>
+            <li>
+              <strong>Withdraw your consent</strong> as described in section 5.
+            </li>
+            <li>
+              <strong>Ask for erasure.</strong> Delete your account in the app (or follow
+              <a href="/delete-account">/delete-account</a>); the data is erased on the schedule
+              in section 11.
+            </li>
+            <li>
+              <strong>Nominate a person</strong> to exercise your rights in the event of your
+              death or incapacity, by writing to us.
+            </li>
+            <li>
+              <strong>Complain</strong> to our Grievance Officer, and if you are not satisfied, to
+              the Data Protection Board of India.
+            </li>
+          </ul>
+
+          <h2>13. Children</h2>
+          <p>
+            Networth Matrimony is only for adults aged 18 and above. We do not knowingly collect
+            personal data from anyone under 18. Your date of birth must show that you are 18 or
+            older. If we learn that an account belongs to a person under 18, we will close it and
+            delete the data. If you believe a member is under 18, report the profile in the app or
+            write to us.
+          </p>
+
+          <h2>14. Third-party links</h2>
+          <p>
+            Our service opens pages run by other companies, such as Razorpay's payment page and
+            Cashfree's DigiLocker consent page. Their own privacy policies apply to what they
+            collect on those pages.
+          </p>
+
+          <h2>15. Changes to this policy</h2>
+          <p>
+            We may update this policy to reflect changes in the law or in the service. When we do,
+            we change the effective date at the top. For a material change, we will tell you in the
+            app or by email or SMS before it takes effect, and we will ask for a new consent where
+            the law requires it. Each consent record names the version of the consent notice that
+            was shown when you agreed.
+          </p>
+
+          <h2>16. Contact and grievances</h2>
+          <p>
+            For privacy questions or to exercise any right in section 12, write to
+            <a href="mailto:founder@networthmatrimony.com">founder@networthmatrimony.com</a>.
+          </p>
+          <p>
+            Our <strong>Grievance Officer</strong>, appointed under the Information Technology Act,
+            2000 and the Information Technology (Intermediary Guidelines and Digital Media Ethics
+            Code) Rules, 2021, is:
+          </p>
+          <ul>
+            <li>Name: <span class="placeholder">[GRIEVANCE OFFICER NAME]</span></li>
+            <li>Email: <span class="placeholder">[GRIEVANCE OFFICER EMAIL]</span></li>
+            <li>Address: <span class="placeholder">[GRIEVANCE OFFICER ADDRESS]</span></li>
+          </ul>
+          <p>
+            We acknowledge every complaint within 24 hours and resolve it within 15 days, as those
+            rules require. If you are not satisfied with our answer, you can complain to the Data
+            Protection Board of India.
+          </p>
+
+          <p class="note">
+            This policy is a draft prepared for professional legal review. The placeholders shown
+            above must be filled in, and the document reviewed and approved, before it is
+            published.
+          </p>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="wrap footer-inner">
+        <span>&copy; 2026 Networth Matrimony. All rights reserved.</span>
+        <span>
+          <a href="/">Home</a> &middot; <a href="/terms">Terms of Service</a> &middot;
+          <a href="/delete-account">Delete your account</a>
+        </span>
+      </div>
+    </footer>
+  </body>
+</html>

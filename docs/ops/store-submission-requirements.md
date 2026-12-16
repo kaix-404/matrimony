@@ -33,7 +33,9 @@ The API runs on Render's free tier and sleeps when idle, so a reviewer's first r
 
 ### Data protection disclosures
 
-Both stores require a privacy policy URL, and both require disclosures that match what the app actually collects: mobile number, email, date of birth, photographs, partner preferences, address at state, district and city level as typed by the member (the app collects no device location), Aadhaar-derived verification state, and — only in a build that sells — the payment history Razorpay holds. Aadhaar handling is consent-based and mediated by DigiLocker through Cashfree, which is the right answer to a reviewer's question, but it has to be written down rather than left to be inferred from the code. Account deletion already exists in the app, which satisfies both stores' in-app requirement.
+Both stores require a privacy policy URL, and both require disclosures that match what the app actually collects: mobile number, email, date of birth, photographs, partner preferences, address at state, district and city level as typed by the member (the app collects no device location), Aadhaar-derived verification state, and — only in a build that sells — the payment history Razorpay holds. Aadhaar handling is consent-based and mediated by DigiLocker through Cashfree, which is the right answer to a reviewer's question, and it is written down in the drafts.
+
+The legal pages are drafted and routed on the website: `landing/privacy.html` at https://networthmatrimony.com/privacy and `landing/terms.html` at https://networthmatrimony.com/terms, served by `landing/server.js`. Both are drafts until the yellow placeholders are filled and a lawyer reviews them (`docs/client/legal-review-brief.md`; item A8 in `docs/client/launch-checklist-2026-11-30.md`). Account deletion already exists in the app, which satisfies both stores' in-app requirement, and the web deletion page is at https://networthmatrimony.com/delete-account.
 
 ## Google Play
 
@@ -88,7 +90,7 @@ The workflow now produces that bundle. Run 220 (commit `62fad01`) completed gree
 - App icon at 512 by 512 PNG, plus the adaptive icon already in the project.
 - Feature graphic at 1024 by 500, no transparency.
 - At least two phone screenshots, 320 to 3840 pixels per side.
-- Short description, full description, category, contact email and the privacy policy URL.
+- Short description, full description, category, contact email and the privacy policy URL: https://networthmatrimony.com/privacy (draft until the placeholders are filled and reviewed).
 
 ### Testing before production
 
@@ -112,7 +114,7 @@ A new personal developer account must run a closed test with at least twelve tes
 
 - **In-App Purchase (Guideline 3.1.1).** Digital features must be sold through StoreKit, with no link or button that steers a user to an external payment page. This is stricter than Google's rule and there is no exception that fits a contact unlock.
 - **Reviewer access (Guideline 2.1).** A working demo account is required, and the account must reach the app's substantive screens.
-- **User-generated content (Guideline 1.2).** Reporting, blocking, moderation, a filter for objectionable material, and published terms with a contact route. The app has all but the published terms.
+- **User-generated content (Guideline 1.2).** Reporting, blocking, moderation, a filter for objectionable material, and published terms with a contact route. Reporting, blocking and moderation are built; the terms are drafted at https://networthmatrimony.com/terms and publish after the placeholders are filled and reviewed.
 - **Privacy and data (Guideline 5.1.1).** Purpose strings for every permission, a privacy policy, accurate App Privacy answers, and in-app account deletion. The last is already implemented.
 - **Sign in with Apple (Guideline 4.8).** Not triggered: the app offers no third-party or social login, only mobile plus one-time code.
 - **Age rating.** A matrimony app with user-generated content and contact exchange will land in the highest age bracket the store offers.
@@ -121,7 +123,7 @@ A new personal developer account must run a closed test with at least twelve tes
 
 - App icon at 1024 by 1024.
 - Screenshots for the current required device sizes, plus iPad screenshots while `supportsTablet` is true.
-- Description, keywords, support URL, marketing URL and the privacy policy URL.
+- Description, keywords, support URL, marketing URL and the privacy policy URL: https://networthmatrimony.com/privacy (draft until the placeholders are filled and reviewed).
 - App Privacy answers covering every data type collected.
 
 ### Testing before release
@@ -147,7 +149,8 @@ TestFlight is the equivalent of Play's closed track. Internal testers need no re
 | Backend             | Paid instance or keep-alive during review                          | Work    | Client |
 | Backend             | Email credentials                                                  | Work    | Client |
 | Backend             | Community list values                                              | Work    | Client |
-| Listing             | Privacy policy, terms, screenshots, feature graphic                | Work    | Client |
+| Listing             | Privacy policy and terms drafts at `/privacy` and `/terms`         | Draft   | Both   |
+| Listing             | Screenshots and feature graphic                                    | Work    | Client |
 | Play testing        | Closed test, 12 testers over 14 days                               | Gate    | Client |
 | Apple testing       | TestFlight build and external review                               | Gate    | Client |
 | Documentation       | Status report and this document state SDK 57 / RN 0.86.3           | Done    | Us     |
@@ -165,7 +168,7 @@ TestFlight is the equivalent of Play's closed track. Internal testers need no re
 - Which billing route the product takes: Google Play Billing and Apple IAP, or selling access outside the stores and shipping the app as a free directory. `BILLING_PROVIDER` can build either today; this decision says which is submitted and what the listing sells.
 - Whether a review account is acceptable in production, and if so what it may see.
 - Who owns the Google Play Console and Apple Developer accounts, and who holds the recovery credentials.
-- Who writes and hosts the privacy policy and terms, since both stores require public URLs.
+- Who approves the legal drafts after the placeholders are filled, and when they can be published. We wrote the drafts and host them on the website at `/privacy` and `/terms`; the client fills the entity details and a lawyer reviews them.
 
 ## Sources
 

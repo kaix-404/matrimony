@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<!--
+  DRAFT FOR LEGAL REVIEW.
+
+  Before publishing, replace every bracketed placeholder:
+    [LEGAL ENTITY NAME]        the registered legal name of the company
+    [REGISTERED ADDRESS]       the registered office address, with PIN code
+    [GST NUMBER]               the GSTIN
+    [EFFECTIVE DATE]           the date these terms take effect (and update it on every change)
+    [GRIEVANCE OFFICER NAME]   the Grievance Officer's full name
+    [GRIEVANCE OFFICER EMAIL]  the Grievance Officer's email address
+    [GRIEVANCE OFFICER ADDRESS] the Grievance Officer's postal address
+  Have the whole document reviewed by a lawyer qualified in Indian law (Contract
+  Act 1872, IT Act 2000 and the IT Intermediary Rules 2021, Consumer Protection
+  Act 2019, DPDP Act 2023).
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Terms of Service — Networth Matrimony</title>
+    <meta
+      name="description"
+      content="The terms on which Networth Matrimony provides its matrimony introduction service on the website and in the app."
+    />
+    <meta name="theme-color" content="#FF5A43" />
+    <style>
+      :root {
+        --primary: #ff5a43;
+        --primary-deep: #b83280;
+        --ink: #1c1917;
+        --ink-strong: #2c2724;
+        --muted: #6b6560;
+        --line: #e9e4e1;
+        --surface: #faf8f7;
+        --radius: 20px;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family:
+          -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        color: var(--ink);
+        background: #fff;
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .wrap {
+        width: min(860px, 100% - 48px);
+        margin-inline: auto;
+      }
+
+      .topbar {
+        background: rgba(255, 255, 255, 0.92);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .topbar-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding-block: 14px;
+      }
+
+      .wordmark {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 800;
+        letter-spacing: -0.015em;
+        font-size: 1.05rem;
+        color: var(--ink-strong);
+        text-decoration: none;
+      }
+
+      .mark {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 11px;
+        background: linear-gradient(135deg, var(--primary), var(--primary-deep));
+        color: #fff;
+        font-size: 0.85rem;
+        font-weight: 800;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 11px 22px;
+        border-radius: 999px;
+        font-size: 0.95rem;
+        font-weight: 650;
+        text-decoration: none;
+        border: 1px solid transparent;
+        background: linear-gradient(135deg, var(--primary), var(--primary-deep));
+        color: #fff;
+        box-shadow: 0 8px 20px rgba(184, 50, 128, 0.22);
+      }
+
+      .btn:focus-visible,
+      .wordmark:focus-visible,
+      .footer a:focus-visible {
+        outline: 3px solid rgba(255, 90, 67, 0.55);
+        outline-offset: 3px;
+      }
+
+      .page {
+        padding-block: clamp(40px, 8vw, 72px) clamp(40px, 7vw, 64px);
+      }
+
+      .eyebrow {
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--primary-deep);
+      }
+
+      h1 {
+        margin-top: 10px;
+        font-size: clamp(1.9rem, 5vw, 2.6rem);
+        line-height: 1.12;
+        letter-spacing: -0.025em;
+        font-weight: 800;
+        color: var(--ink-strong);
+      }
+
+      .lead {
+        margin-top: 18px;
+        font-size: 1.02rem;
+        color: var(--muted);
+        max-width: 68ch;
+      }
+
+      .meta {
+        margin-top: 16px;
+        font-size: 0.9rem;
+        color: var(--muted);
+      }
+
+      .placeholder {
+        background: #fff1c2;
+        border-bottom: 1px dashed #b8860b;
+        border-radius: 4px;
+        padding: 0 4px;
+        font-weight: 650;
+        color: #7a4b00;
+        white-space: normal;
+      }
+
+      .summary {
+        margin-top: 28px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 22px 24px;
+      }
+
+      .summary h2 {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--ink-strong);
+        margin-bottom: 10px;
+      }
+
+      .summary ul {
+        margin-left: 20px;
+      }
+
+      .summary li {
+        margin: 7px 0;
+        font-size: 0.95rem;
+        color: var(--muted);
+      }
+
+      .summary li strong {
+        color: var(--ink-strong);
+        font-weight: 650;
+      }
+
+      .prose {
+        margin-top: 40px;
+        max-width: 78ch;
+      }
+
+      .prose h2 {
+        font-size: 1.2rem;
+        font-weight: 750;
+        letter-spacing: -0.015em;
+        color: var(--ink-strong);
+        margin-top: 36px;
+      }
+
+      .prose h2:first-child {
+        margin-top: 0;
+      }
+
+      .prose h3 {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--ink-strong);
+        margin-top: 20px;
+      }
+
+      .prose p {
+        margin-top: 10px;
+        font-size: 0.97rem;
+        color: var(--muted);
+      }
+
+      .prose ul,
+      .prose ol {
+        margin-top: 10px;
+        margin-left: 22px;
+      }
+
+      .prose li {
+        margin: 7px 0;
+        font-size: 0.95rem;
+        color: var(--muted);
+      }
+
+      .prose li strong,
+      .prose p strong {
+        color: var(--ink-strong);
+        font-weight: 650;
+      }
+
+      a {
+        color: var(--primary-deep);
+      }
+
+      .table-wrap {
+        margin-top: 14px;
+        overflow-x: auto;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+        min-width: 520px;
+      }
+
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 11px 14px;
+        border-bottom: 1px solid var(--line);
+        color: var(--muted);
+      }
+
+      th {
+        background: var(--surface);
+        color: var(--ink-strong);
+        font-weight: 700;
+      }
+
+      tr:last-child td {
+        border-bottom: none;
+      }
+
+      .note {
+        margin-top: 28px;
+        padding: 16px 18px;
+        border: 1px solid var(--line);
+        border-left: 3px solid var(--primary);
+        border-radius: 14px;
+        background: var(--surface);
+        font-size: 0.92rem;
+        color: var(--muted);
+      }
+
+      .footer {
+        padding-block: 26px;
+        border-top: 1px solid var(--line);
+      }
+
+      .footer-inner {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+
+      .footer a {
+        color: var(--muted);
+        text-decoration: none;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .footer a:hover {
+        color: var(--ink-strong);
+        border-color: var(--ink-strong);
+      }
+
+      @media (max-width: 560px) {
+        .topbar .btn {
+          padding: 9px 16px;
+          font-size: 0.88rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="wrap topbar-inner">
+        <a class="wordmark" href="/">
+          <span class="mark" aria-hidden="true">NM</span>
+          Networth Matrimony
+        </a>
+        <a class="btn" href="/app/auth">Sign in</a>
+      </div>
+    </header>
+
+    <main class="page">
+      <div class="wrap">
+        <p class="eyebrow">Legal</p>
+        <h1>Terms of Service</h1>
+        <p class="lead">
+          These terms govern your use of the Networth Matrimony website at
+          <strong>networthmatrimony.com</strong>, the member app at <strong>/app</strong>, and the
+          Networth Matrimony Android and iOS apps. Please read them before you create an account.
+        </p>
+        <p class="meta">
+          Effective date: <span class="placeholder">[EFFECTIVE DATE]</span><br />
+          These terms are between you and <span class="placeholder">[LEGAL ENTITY NAME]</span>, a
+          company registered in India at <span class="placeholder">[REGISTERED ADDRESS]</span>,
+          GSTIN <span class="placeholder">[GST NUMBER]</span> (&ldquo;Networth Matrimony&rdquo;,
+          &ldquo;we&rdquo;, &ldquo;us&rdquo;).
+        </p>
+
+        <div class="summary">
+          <h2>In short</h2>
+          <ul>
+            <li>
+              <strong>Adults only.</strong> You must be at least 18 and must verify your identity
+              before your profile can be seen or you can browse.
+            </li>
+            <li>
+              <strong>An introduction service, not a marriage guarantee.</strong> We verify identity
+              and moderate profiles and photos. We do not verify income or family claims and we do
+              not arrange or take part in any marriage.
+            </li>
+            <li>
+              <strong>You pay per unlock.</strong> A one-time setup fee opens discovery. A contact
+              unlock reveals one profile's details and contact number for 24 hours. No
+              subscription, no auto-renewal, and no refunds except for a technical fault.
+            </li>
+            <li>
+              <strong>Treat other members with respect.</strong> Report and block tools are in the
+              app. Abuse can end your account.
+            </li>
+          </ul>
+        </div>
+
+        <div class="prose">
+          <h2>1. Who we are and these terms</h2>
+          <p>
+            Networth Matrimony is a matrimony introduction platform operated by
+            <span class="placeholder">[LEGAL ENTITY NAME]</span>, registered in India at
+            <span class="placeholder">[REGISTERED ADDRESS]</span>.
+          </p>
+          <p>
+            By creating an account, signing in, or using the service, you agree to these Terms of
+            Service and to our <a href="/privacy">Privacy Policy</a>. If you do not agree, do not
+            use the service.
+          </p>
+
+          <h2>2. Eligibility</h2>
+          <ul>
+            <li>
+              You must be at least <strong>18 years old</strong> and legally able to enter into a
+              contract under Indian law.
+            </li>
+            <li>
+              You must use the service only for a genuine matrimony purpose, and you must give
+              accurate information about yourself.
+            </li>
+            <li>
+              You must not be barred from using the service under any applicable law, and you must
+              not use the service if we have previously terminated your account for a breach.
+            </li>
+          </ul>
+
+          <h2>3. Your account</h2>
+          <ul>
+            <li>
+              You sign in with your <strong>mobile number</strong> and a one-time code sent to it.
+              You are responsible for keeping access to that number and your device safe.
+            </li>
+            <li>
+              Tell us at once at
+              <a href="mailto:founder@networthmatrimony.com">founder@networthmatrimony.com</a> if
+              you think someone else has access to your account.
+            </li>
+            <li>
+              We ask you to confirm a sensitive action with a one-time code sent to the relevant
+              number or address. Deleting your account needs a code sent to your registered mobile
+              number, and changing your mobile number or email needs a code sent to the new number
+              or address.
+            </li>
+            <li>
+              Keep your profile information true, current and complete. You can edit your profile
+              in the app. Some fields, such as your net-worth band, cannot be changed by you.
+            </li>
+          </ul>
+
+          <h2>4. What the service is, and what it is not</h2>
+          <p>
+            Networth Matrimony helps adults find matrimony introductions. Members choose a
+            net-worth band when they register. Discovery works only between members who have both
+            opened each other's band: a profile appears to you only if you appear to it. Contact
+            details stay hidden until one member buys a contact unlock.
+          </p>
+          <p>We provide an introduction platform only. You understand and agree that:</p>
+          <ul>
+            <li>
+              We do <strong>not guarantee a match, an introduction or a marriage</strong> of any
+              kind.
+            </li>
+            <li>
+              We verify identity and age, and we review profiles and photographs. We do
+              <strong>not verify income, net worth, education, employment or family claims</strong>.
+              Those are entered by the member and are that member's responsibility.
+            </li>
+            <li>
+              We do not arrange, negotiate or take part in any marriage, and we are not a party to
+              any relationship or agreement between members.
+            </li>
+            <li>
+              We do not offer an in-app chat. After an unlock, members reach each other directly
+              and that conversation is outside the service.
+            </li>
+          </ul>
+
+          <h2>5. Identity verification</h2>
+          <ul>
+            <li>
+              Identity verification is mandatory before your profile can be seen or you can
+              browse. We offer verification through <strong>DigiLocker</strong>, using Cashfree
+              Secure ID, and a manual document review where DigiLocker cannot be used.
+            </li>
+            <li>
+              The DigiLocker check is consent-based. We record your consent before the check
+              starts and never store your full Aadhaar number.
+            </li>
+            <li>
+              Verification confirms identity at the time of the check. It does not confirm income,
+              net worth, marital status or any other profile claim.
+            </li>
+            <li>
+              If information you have given is false, or if you use another person's identity or
+              document, we may reject the verification, suspend the account, or terminate it.
+            </li>
+          </ul>
+
+          <h2>6. Your profile and content</h2>
+          <ul>
+            <li>
+              You are responsible for the photographs, text and other content you upload. You must
+              have the right to upload it.
+            </li>
+            <li>
+              You keep ownership of your content. You give us a limited licence to store, copy,
+              screen, moderate and display your content for as long as you use the service,
+              according to your visibility settings.
+            </li>
+            <li>
+              Photographs are screened and reviewed by a moderator before display. We may reject or
+              remove content, and we may edit text that breaches these terms.
+            </li>
+            <li>
+              Upload only photographs of yourself. Photographs of anyone else, or of anyone under
+              18, are not allowed.
+            </li>
+            <li>
+              You may also upload a biodata file (PDF or text) to fill your form. It is used only
+              to suggest fields, and you confirm every field the app saves.
+            </li>
+          </ul>
+
+          <h2>7. Discovery and visibility</h2>
+          <ul>
+            <li>
+              Discovery is mutual. Another member can find your profile only when your account is
+              active, your identity is verified, the setup fee is paid, your profile is approved,
+              and both of you have selected each other's net-worth band.
+            </li>
+            <li>
+              You can change the bands you see and the bands that see you in Settings. An empty
+              selection means no one sees you in that direction.
+            </li>
+            <li>
+              Your net-worth band is chosen once at registration. You cannot change it yourself;
+              only an admin change, which is logged, may alter it. It is not a filter and cannot
+              be widened by a per-search request.
+            </li>
+            <li>
+              We may remove a profile from discovery, or suspend an account, for moderation or
+              safety reasons or for a breach of these terms.
+            </li>
+          </ul>
+
+          <h2>8. Contact unlocks and payments</h2>
+          <p>Prices in Indian rupees include 18% GST and are shown before checkout.</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>What you buy</th>
+                  <th>What it costs</th>
+                  <th>What it gives you</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>One-time account setup fee</td>
+                  <td>&#8377;17.70, once per account lifetime, after identity verification</td>
+                  <td>Allows you to browse and be discovered in your chosen bands</td>
+                </tr>
+                <tr>
+                  <td>Contact unlock for a profile in the Below &#8377;2 Cr band</td>
+                  <td>&#8377;116.82</td>
+                  <td>That profile's hidden details and mobile number for 24 hours</td>
+                </tr>
+                <tr>
+                  <td>Contact unlock for a profile in the &#8377;2&ndash;5 Cr band</td>
+                  <td>&#8377;293.82</td>
+                  <td>That profile's hidden details and mobile number for 24 hours</td>
+                </tr>
+                <tr>
+                  <td>Contact unlock for a profile in the &#8377;5&ndash;10 Cr band</td>
+                  <td>&#8377;588.82</td>
+                  <td>That profile's hidden details and mobile number for 24 hours</td>
+                </tr>
+                <tr>
+                  <td>Contact unlock for a profile in the Above &#8377;10 Cr band</td>
+                  <td>&#8377;1,178.82</td>
+                  <td>That profile's hidden details and mobile number for 24 hours</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <ul>
+            <li>
+              The unlock price is set by the <strong>target profile's</strong> net-worth band, not
+              your own. The amount is fixed when the order is created.
+            </li>
+            <li>
+              A 24-hour unlock starts <strong>only after</strong> the payment is confirmed by the
+              payment provider's verified message to our system. A failed, cancelled or unpaid
+              order opens no unlock.
+            </li>
+            <li>
+              Unlock access ends automatically after 24 hours. You can buy a new unlock later. A
+              live unlock is not charged twice.
+            </li>
+            <li>
+              The website and the app take payment through <strong>Razorpay</strong>. A version of
+              the app offered on Google Play may take payment through Google Play Billing instead;
+              the payment sheet you see is operated by that provider.
+            </li>
+            <li>
+              We never receive or store your card, UPI or bank credentials. Tell us at once if a
+              payment is taken but an unlock does not open, or if someone uses your account to pay
+              without your permission.
+            </li>
+          </ul>
+
+          <h2>9. Refunds and cancellations</h2>
+          <ul>
+            <li>
+              Payment for the setup fee and for a contact unlock is <strong>final</strong>. There
+              is no refund because you changed your mind, did not find a match, or did not get a
+              reply from a member.
+            </li>
+            <li>
+              If a payment is taken for a technical fault, such as a confirmed payment that did
+              not open the unlock, write to
+              <a href="mailto:founder@networthmatrimony.com">founder@networthmatrimony.com</a>
+              with the payment reference. We will verify it and refund or credit the amount.
+            </li>
+            <li>
+              There is no subscription and no auto-renewal, so there is nothing to cancel.
+            </li>
+            <li>
+              If a profile you unlocked is deleted, or is suspended or removed for a breach, your
+              unlock ends with the profile and no refund is due. Where the law gives you a right
+              that cannot be excluded, that right is not affected by this section.
+            </li>
+          </ul>
+
+          <h2>10. Acceptable use</h2>
+          <p>You agree that you will not:</p>
+          <ul>
+            <li>
+              create a false or misleading profile, impersonate anyone, or give false documents or
+              information;
+            </li>
+            <li>
+              post content that is unlawful, obscene, hateful, harassing, discriminatory, violent,
+              defamatory, or that breaches anyone's privacy or intellectual property;
+            </li>
+            <li>
+              harass, threaten, stalk or spam another member, or send unwanted messages after a
+              member blocks you or asks you to stop;
+            </li>
+            <li>
+              use another member's personal data for anything other than a genuine matrimony
+              purpose, or share it with anyone else;
+            </li>
+            <li>
+              use robots, scrapers, crawlers or automated tools to collect data or to bypass any
+              check, gate or rate limit;
+            </li>
+            <li>
+              probe, break into, overload or interfere with the service, its security or other
+              users' accounts;
+            </li>
+            <li>
+              bypass the payment system, tamper with prices or payment status, or try to get an
+              unlock without paying;
+            </li>
+            <li>
+              copy, resell or commercially exploit the service or its content without our written
+              permission.
+            </li>
+          </ul>
+
+          <h2>11. Safety, reporting and moderation</h2>
+          <ul>
+            <li>
+              Use the report and block tools in the app if any member behaves badly. A block is
+              permanent for both sides. Reports reach our moderation team.
+            </li>
+            <li>
+              We review reports and profiles, and we may take any action we think is necessary:
+              warn a member, remove content, suspend or delete an account, or report a matter to
+              the police or another authority.
+            </li>
+            <li>
+              We do not monitor conversations that happen outside the app. Take care before you
+              share personal or financial information, and never send money to another member.
+              Use common sense: first meetings should be in a public place.
+            </li>
+            <li>
+              The service is not an emergency service. If you are in danger, contact the police or
+              another appropriate authority.
+            </li>
+          </ul>
+
+          <h2>12. Suspension and termination</h2>
+          <p>
+            We may suspend or close your account, with notice where practical, if you breach these
+            terms, if we are required to do so by law, or if a safety concern requires it. We may
+            also terminate the service or any part of it. If we close your account for a breach, no
+            refund is due. You may stop using the service and delete your account at any time.
+          </p>
+
+          <h2>13. Account deletion</h2>
+          <ul>
+            <li>
+              You can delete your account in the app under <strong>Settings &amp; privacy</strong>
+              &rarr; <strong>Account</strong> &rarr; <strong>Delete account</strong>, after
+              confirming with a one-time code. The steps for the website are at
+              <a href="/delete-account">/delete-account</a>.
+            </li>
+            <li>
+              Deletion takes effect at once: you cannot sign in, your profile stops being
+              discoverable and your active sessions are ended.
+            </li>
+            <li>
+              The record is kept for a six-month retention window and is then anonymised, as
+              described in the <a href="/privacy">Privacy Policy</a>.
+            </li>
+            <li>
+              Deleting your account does not refund payments you have already made or contact
+              unlocks you have already bought.
+            </li>
+          </ul>
+
+          <h2>14. Our intellectual property</h2>
+          <p>
+            The Networth Matrimony name, logo, app, website, design, text and software belong to
+            us or our licensors. We give you a personal, non-exclusive, non-transferable right to
+            use the app and website for your own matrimony purpose, under these terms. You may
+            not copy, modify, distribute or create derivative works from them without our written
+            permission. If you send us a suggestion, you agree that we may use it without
+            obligation to you.
+          </p>
+
+          <h2>15. Third-party services</h2>
+          <p>
+            The service relies on other providers, including Razorpay (payments), Cashfree and
+            DigiLocker (identity verification), MSG91 (SMS and email codes), Firebase (push
+            notifications) and our cloud hosts. Your use of those providers' pages and services is
+            also governed by their own terms and privacy policies. We are not responsible for a
+            third-party service's act or omission beyond what the law requires.
+          </p>
+
+          <h2>16. Disclaimers</h2>
+          <p>
+            The service is provided on an &ldquo;as is&rdquo; and &ldquo;as available&rdquo;
+            basis. To the extent permitted by law, we do not promise uninterrupted, error-free or
+            secure operation, and we disclaim implied warranties not expressly stated in these
+            terms. Nothing in these terms limits any right you have under the Consumer Protection
+            Act, 2019 or any other law that cannot be excluded by agreement.
+          </p>
+
+          <h2>17. Limitation of liability</h2>
+          <p>
+            To the maximum extent permitted by law, we are not liable for indirect, incidental,
+            special or consequential loss, or for loss of profit, opportunity, reputation or data,
+            arising from your use of the service or from your dealings with another member. Our
+            total liability for any claim arising out of the service is limited to the amount you
+            paid us in the six months before the event giving rise to the claim. Nothing in these
+            terms excludes liability that cannot be excluded by law, including liability for
+            fraud or wilful misconduct.
+          </p>
+
+          <h2>18. Indemnity</h2>
+          <p>
+            You agree to hold us harmless from claims, losses and reasonable legal costs that
+            arise from your breach of these terms, from content you upload, or from your dealings
+            with another member, to the extent permitted by law.
+          </p>
+
+          <h2>19. Governing law and disputes</h2>
+          <p>
+            These terms are governed by the laws of India. If you have a concern, first write to
+            our Grievance Officer in section 21 so that we can try to resolve it. If a dispute is
+            not resolved within 30 days, the courts at the place of our registered office have
+            exclusive jurisdiction, subject to any right you have to approach a consumer forum or
+            another authority under applicable law.
+          </p>
+
+          <h2>20. Changes to these terms</h2>
+          <p>
+            We may update these terms from time to time. When we do, we change the effective date
+            at the top. For a material change, we will tell you in the app or by email or SMS
+            before it takes effect. If you keep using the service after the change takes effect,
+            you accept the updated terms. If you do not agree, you may delete your account.
+          </p>
+
+          <h2>21. Contact and grievances</h2>
+          <p>
+            Questions about these terms or your account can go to
+            <a href="mailto:founder@networthmatrimony.com">founder@networthmatrimony.com</a>.
+          </p>
+          <p>
+            Our <strong>Grievance Officer</strong>, appointed under the Information Technology Act,
+            2000 and the Information Technology (Intermediary Guidelines and Digital Media Ethics
+            Code) Rules, 2021, is:
+          </p>
+          <ul>
+            <li>Name: <span class="placeholder">[GRIEVANCE OFFICER NAME]</span></li>
+            <li>Email: <span class="placeholder">[GRIEVANCE OFFICER EMAIL]</span></li>
+            <li>Address: <span class="placeholder">[GRIEVANCE OFFICER ADDRESS]</span></li>
+          </ul>
+          <p>
+            We acknowledge every complaint within 24 hours and resolve it within 15 days, as those
+            rules require. A data request filed from the app is answered within 30 days.
+          </p>
+
+          <p class="note">
+            These terms are a draft prepared for professional legal review. The placeholders shown
+            above must be filled in, and the document reviewed and approved, before it is
+            published.
+          </p>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="wrap footer-inner">
+        <span>&copy; 2026 Networth Matrimony. All rights reserved.</span>
+        <span>
+          <a href="/">Home</a> &middot; <a href="/privacy">Privacy Policy</a> &middot;
+          <a href="/delete-account">Delete your account</a>
+        </span>
+      </div>
+    </footer>
+  </body>
+</html>

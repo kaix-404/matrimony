@@ -195,8 +195,10 @@ try {
         response.status === expected &&
         parsed !== null &&
         parsed.ok === hasApp &&
-        parsed.delete_account === 'ok',
-      detail: `status ${response.status}${parsed === null ? ' (not JSON)' : ` ok=${parsed.ok} delete_account=${parsed.delete_account}`}`,
+        parsed.delete_account === 'ok' &&
+        parsed.privacy === 'ok' &&
+        parsed.terms === 'ok',
+      detail: `status ${response.status}${parsed === null ? ' (not JSON)' : ` ok=${parsed.ok} delete_account=${parsed.delete_account} privacy=${parsed.privacy} terms=${parsed.terms}`}`,
     };
   });
 
@@ -214,12 +216,41 @@ try {
     };
   });
 
-  // The page is only reachable if something links to it; the footer is the only
-  // route from the landing page, and the store listing links to the path itself.
+  // The store listings publish the privacy policy URL, so it has to be its own
+  // page rather than the landing fallback.
+  await check('privacy policy page', async () => {
+    const response = await request(port, 'GET /privacy HTTP/1.1');
+    const isHtml = /content-type:\s*text\/html/i.test(response.head);
+    const isOwnPage = response.body.includes('Privacy Policy');
+    const isNotLanding = !response.body.includes('starts with who you are');
+    return {
+      ok: response.status === 200 && isHtml && isOwnPage && isNotLanding,
+      detail: `status ${response.status}${isHtml ? '' : ' (wrong content type)'}${isOwnPage ? '' : ' (page content missing)'}`,
+    };
+  });
+
+  await check('terms of service page', async () => {
+    const response = await request(port, 'GET /terms HTTP/1.1');
+    const isHtml = /content-type:\s*text\/html/i.test(response.head);
+    const isOwnPage = response.body.includes('Terms of Service');
+    const isNotLanding = !response.body.includes('starts with who you are');
+    return {
+      ok: response.status === 200 && isHtml && isOwnPage && isNotLanding,
+      detail: `status ${response.status}${isHtml ? '' : ' (wrong content type)'}${isOwnPage ? '' : ' (page content missing)'}`,
+    };
+  });
+
+  // The pages are only reachable if something links to them; the footer is the
+  // only route from the landing page, and the store listing links to the paths.
   await check('landing page links to the deletion page', async () => {
     const response = await request(port, 'GET / HTTP/1.1');
+    const body = response.body;
     return {
-      ok: response.status === 200 && response.body.includes('href="/delete-account"'),
+      ok:
+        response.status === 200 &&
+        body.includes('href="/delete-account"') &&
+        body.includes('href="/privacy"') &&
+        body.includes('href="/terms"'),
       detail: `status ${response.status}`,
     };
   });

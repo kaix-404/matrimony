@@ -17,9 +17,11 @@ const path = require('path');
  * Plus `/healthz` (and `/health`), the deploy's own check: it is the one path
  * here allowed to answer 503. See `serveHealth`.
  *
- * And `/delete-account`, the public data-deletion page. Both app stores require
- * a URL a person can reach without installing the app, so it is a real page at a
- * stable path rather than a line in the landing copy.
+ * And three public pages a person can reach without installing the app:
+ * `/delete-account` (required by both app stores), `/privacy` (the Privacy
+ * Policy, required by both stores as a public URL) and `/terms` (the Terms of
+ * Service). Each is its own file at a stable path rather than a line in the
+ * landing copy.
  *
  * The proxy is what removes CORS from the picture. The browser app calls
  * `/api/v1/...` relative to its own origin, so the API's `API_CORS_ORIGINS` can
@@ -46,6 +48,10 @@ const LANDING_FILE = path.join(__dirname, 'index.html');
  * way to start the same irreversible action with weaker proof of identity.
  */
 const DELETE_ACCOUNT_FILE = path.join(__dirname, 'delete-account.html');
+
+/** The Privacy Policy and Terms of Service, linked from the site footer and the stores. */
+const PRIVACY_FILE = path.join(__dirname, 'privacy.html');
+const TERMS_FILE = path.join(__dirname, 'terms.html');
 
 /**
  * The exported app. `app.json` sets `experiments.baseUrl: "/app"`, so the bundle
@@ -96,6 +102,16 @@ function serveLanding(res) {
 /** Serves the data-deletion page. */
 function serveDeleteAccount(res) {
   sendFile(res, DELETE_ACCOUNT_FILE, { cache: 'no-cache' });
+}
+
+/** Serves the Privacy Policy. */
+function servePrivacy(res) {
+  sendFile(res, PRIVACY_FILE, { cache: 'no-cache' });
+}
+
+/** Serves the Terms of Service. */
+function serveTerms(res) {
+  sendFile(res, TERMS_FILE, { cache: 'no-cache' });
 }
 
 /**
@@ -208,6 +224,14 @@ function checkDeployment() {
   const deleteAccountOk = isReadable(DELETE_ACCOUNT_FILE);
   if (!deleteAccountOk) problems.push(`data-deletion page is not readable: ${DELETE_ACCOUNT_FILE}`);
 
+  // The store listings link to both legal pages, so a deploy that cannot serve
+  // them is failing a published requirement too.
+  const privacyOk = isReadable(PRIVACY_FILE);
+  if (!privacyOk) problems.push(`privacy policy is not readable: ${PRIVACY_FILE}`);
+
+  const termsOk = isReadable(TERMS_FILE);
+  if (!termsOk) problems.push(`terms of service is not readable: ${TERMS_FILE}`);
+
   let appState = 'ok';
   let entry;
   try {
@@ -239,6 +263,8 @@ function checkDeployment() {
     ok: problems.length === 0,
     landing: landingOk ? 'ok' : 'missing',
     delete_account: deleteAccountOk ? 'ok' : 'missing',
+    privacy: privacyOk ? 'ok' : 'missing',
+    terms: termsOk ? 'ok' : 'missing',
     app: appState,
     app_assets_checked: checked,
     problems,
@@ -447,6 +473,8 @@ const server = http.createServer((req, res) => {
     if (pathname === '/api' || pathname.startsWith('/api/')) return proxyApi(req, res);
     if (pathname === '/delete-account' || pathname === '/delete-account/')
       return serveDeleteAccount(res);
+    if (pathname === '/privacy' || pathname === '/privacy/') return servePrivacy(res);
+    if (pathname === '/terms' || pathname === '/terms/') return serveTerms(res);
     if (pathname === '/app' || pathname.startsWith('/app/')) return serveApp(req, res, pathname);
     return serveLanding(res);
   } catch (err) {
