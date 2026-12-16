@@ -51,18 +51,20 @@ Controlled by one environment variable, read by the seed:
 | `remove`                      | Delete every user whose mobile starts `90000000`            |
 | unset, `false`, anything else | Nothing                                                     |
 
-`render.yaml` now sets it to `"false"` for the API service. It was `"true"` while
-the fixtures were being built; it was turned off because the seed runs inside the
-boot, and every wake of a sleeping free instance pays for the fixture writes.
-Because the value is part of the service definition, changing it triggers a
-redeploy, and the boot runs `migrate deploy` → `seed` → serve. No shell access is
-needed, which matters because this service is on the free plan and has no
-pre-deploy command.
+`render.yaml` now sets it to `remove` for the API service, so the twelve are
+deleted before real members join. It was `"true"` while the fixtures were being
+built, then `"false"`; the boot runs `migrate deploy` → `seed` → serve, so a
+value in the service definition takes effect on the next deploy and no shell
+access is needed — this service is on the free plan and has no pre-deploy
+command. A Blueprint sync, or setting the same value in the service's
+Environment page, applies it; a plain deploy of an unchanged service keeps the
+value the service already has.
 
-**Before real members use the product:** set the value to `remove` and redeploy
-once. That deploy deletes the fixtures, and `"false"` stops them coming back. On
-a database seeded while the value was `"true"`, the twelve stay until that
-`remove` deploy runs — turning the value off does not delete anything. Deleting the users cascades to their
+**Deletion happens once:** the first deploy with `remove` deletes the twelve,
+and every later boot reports `0 removed`, because the rows are already gone.
+Changing the value back to `"false"` afterwards only skips that empty delete
+query; it does not bring the fixtures back. `"true"` is what creates them again
+for a review window (`docs/ops/review-account.md`). Deleting the users cascades to their
 profiles, preferences and visibility rows. Unlocks that were bought against a
 fixture are deleted first, because `ContactUnlock.profile` is `onDelete:
 Restrict`; the payment rows that produced them are kept with `targetProfileId`
