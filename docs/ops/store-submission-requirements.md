@@ -29,7 +29,7 @@ Every screen sits behind three gates: an SMS one-time code, identity verificatio
 
 ### The backend must be awake and complete
 
-The API runs on Render's free tier and sleeps when idle, so a reviewer's first request can take 30 to 60 seconds and look like a hung app. Two other gaps are visible from the first screen: email is not configured, so no address can be added or changed, and the community list is empty, so one profile picker is hidden rather than complete.
+The API runs on Render's free tier and sleeps when idle, so a reviewer's first request can take 30 to 60 seconds and look like a hung app. The community list is empty, so one profile picker is hidden rather than complete. Email is now configured: readiness reports `email` and `emailTemplate` up (checked 17 December 2026), so adding or changing an email address works once one real email delivery is confirmed (A3 in `docs/client/launch-checklist-2026-11-30.md`).
 
 ### Data protection disclosures
 

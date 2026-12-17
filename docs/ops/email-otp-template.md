@@ -2,10 +2,11 @@
 
 **What this is:** the one email this app sends — the six-digit code that
 verifies an address when a member adds or moves it. The client asked us to write
-the template and to receive the API key; this is the text created in MSG91, and
-what is still to send back. The domain is purchased and set up, the sender is
-`noreply@networthmatrimony.com`, and the template is created with its id set in
-the dashboard; the authkey is what remains (§4).
+the template and to receive the API key; this is the text created in MSG91. The
+domain is purchased and set up, the sender is `noreply@networthmatrimony.com`,
+and both the template id and the authkey are set on production: readiness
+reports `email` and `emailTemplate` up (checked 17 December 2026). What remains
+is one real email delivery test (§5); the values are in §4.
 
 **Why it is a template rather than free text:** MSG91 sends an approved template,
 not an arbitrary body, and it bills the send even when the template's variable
@@ -116,10 +117,12 @@ Notes that are not decoration:
   link in it would be a second thing to secure.
 - In HTML, keep the code as text rather than an image, so it can be copied.
 
-## 4. What to send back
+## 4. What the email needs from the client
 
-1. `EMAIL_PROVIDER_API_KEY` — still to send: an MSG91 authkey that may send
-   email, not the SMS one unless the same key carries both.
+1. `EMAIL_PROVIDER_API_KEY` — set on production: an MSG91 authkey that may send
+   email, not the SMS one unless the same key carries both. Readiness reports
+   `email` and `emailTemplate` up (checked 17 December 2026). Keep this step
+   for rotating the key or setting up another deployment.
 2. `EMAIL_TEMPLATE_ID` — received, and set in the dashboard as MSG91 names it.
 3. `EMAIL_FROM_ADDRESS` — nothing, unless the sender should be a different
    mailbox on the verified domain: it already defaults to
@@ -140,10 +143,11 @@ into a chat stays in that chat's history. `EMAIL_FROM_NAME` already defaults to
 
 ## 5. How it gets proven
 
-Set the key, redeploy, and add an email address in the app.
-The code should arrive within a few seconds, and `GET /health/ready` should
-report email up — which means the credentials are present, not that MSG91
-accepted the template. The proof is the message that arrives with a code in it.
+The key is set, and `GET /health/ready` reports `email` and `emailTemplate` up
+(checked 17 December 2026) — which means the credentials are present, not that
+MSG91 accepted the template. The proof is still one real email: add an email
+address in the app and the code should arrive within a few seconds, with a code
+in it.
 
 `checks.emailTemplate` names which of the two values is missing while
 `checks.email` is `down`: `down` is the template id, and `up` means the authkey,

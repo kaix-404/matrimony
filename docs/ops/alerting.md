@@ -39,7 +39,7 @@ down. The alerted set is fixed in `apps/api/src/health/health-alerts.ts`:
 | `pushDispatch`     | queued pushes have waited longer than five dispatch intervals      |
 | `accountRetention` | a purge is past its deadline, or a deletion has no deadline at all |
 
-The provider checks are deliberately **not** alerted. `email: down` today means
+The provider checks are deliberately **not** alerted. `email: down` means
 the MSG91 credentials have not been entered, and `payments: off` means the build
 was asked not to sell; paging every half hour until someone signs a contract, or
 because a free-directory build is a free-directory build, teaches people to
