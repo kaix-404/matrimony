@@ -42,7 +42,7 @@ crash-reporting SDKs.
 - Do you provide a way to request data deletion? **Yes** — in-app `delete-account.tsx` plus the
   export/erasure request screen (`data-request.tsx`). The web URL Play asks for is
   `https://networthmatrimony.com/delete-account` (`landing/delete-account.html`), which
-  answers once the landing service deploys it.
+  answers on the live site (checked 17 December 2026).
 - Independent security review: **No**
 - Committed to the Play Families policy: **No** — the app is for adults
 
@@ -152,8 +152,8 @@ listing for that build, because none of it can happen.
 **Contact email:** **TODO** — the repository has no support address (`apps/mobile/src/app/help.tsx`
 still has `null` for the care number and WhatsApp link)
 **Website:** **TODO**
-**Privacy policy URL:** `https://networthmatrimony.com/privacy` — draft until the placeholders are filled and reviewed; the route is in `landing/server.js` and goes live on the next website deploy
-**Terms of Service URL:** `https://networthmatrimony.com/terms` — same draft status
+**Privacy policy URL:** `https://networthmatrimony.com/privacy` — live since 17 December 2026; draft until the placeholders are filled and reviewed
+**Terms of Service URL:** `https://networthmatrimony.com/terms` — live since 17 December 2026; same draft status
 
 **Graphics:** 512×512 icon (the project has `assets/icon.png`), 1024×500 feature graphic, at least
 two phone screenshots. The adaptive icon assets already exist under `apps/mobile/assets`.
