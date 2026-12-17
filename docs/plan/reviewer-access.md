@@ -41,11 +41,11 @@ Adds a server-side allowlist and a documented access code. This is the option th
 
 ### 3.1 Configuration
 
-| Env var                  | Default | Purpose                                                                                                         |
-| ------------------------ | ------- | --------------------------------------------------------------------------------------------------------------- |
-| `REVIEW_ACCOUNT_MOBILES` | empty   | Comma-separated 10-digit numbers. Empty means the feature is off; no other code path changes.                   |
-| `REVIEW_ACCOUNT_CODE`    | empty   | The code a reviewer types instead of an SMS code. Empty means the feature is off, even if the allowlist is set. |
-| `REVIEW_ACCOUNT_BANDS`   | empty   | Optional band keys the provisioned account is made visible in, defaulting to all four.                          |
+| Env var                  | Default | Purpose                                                                                                                                                                                  |
+| ------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `REVIEW_ACCOUNT_MOBILES` | empty   | Comma-separated 10-digit numbers. Empty means the feature is off; no other code path changes.                                                                                            |
+| `REVIEW_ACCOUNT_CODE`    | empty   | The code a reviewer types instead of an SMS code; exactly 6 digits, because the app and `VerifyOtpSchema` accept only six. Empty means the feature is off, even if the allowlist is set. |
+| `REVIEW_ACCOUNT_BANDS`   | empty   | Optional band keys the provisioned account is made visible in, defaulting to all four.                                                                                                   |
 
 Both are declared in `render.yaml` with `sync: false`, following every other secret, and read through `env.ts` with `.default('')` so no deployment breaks by omission. Neither is a member-facing value and neither is ever logged.
 

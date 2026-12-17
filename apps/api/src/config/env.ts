@@ -268,7 +268,9 @@ export function createEnvSchema(isProduction: boolean) {
     REVIEW_ACCOUNT_MOBILES: csv,
     /**
      * The code a reviewer types instead of an SMS code, for numbers in the list
-     * above. Empty means the feature is off even when the list is set.
+     * above. Empty means the feature is off even when the list is set. Must be
+     * exactly 6 digits: the app's code field and `VerifyOtpSchema` accept only
+     * six digits, so any other value would be rejected before the review branch.
      *
      * A fixed code is accepted only for an allowlisted number and only against a
      * live OTP request, so it is a substitute for one SMS — not a second way to

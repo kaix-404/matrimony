@@ -893,7 +893,7 @@ describe('OTP store-review code', () => {
   const reviewer = '9000000099';
   const reviewEnv = {
     REVIEW_ACCOUNT_MOBILES: [reviewer],
-    REVIEW_ACCOUNT_CODE: 'review-code-123',
+    REVIEW_ACCOUNT_CODE: '246810',
     REVIEW_ACCOUNT_BANDS: [],
   };
 
@@ -904,7 +904,7 @@ describe('OTP store-review code', () => {
     const verified = await service.verify({
       mobile: reviewer,
       purpose: 'LOGIN',
-      code: 'review-code-123',
+      code: '246810',
     });
 
     expect(typeof verified).toBe('string');
@@ -930,7 +930,7 @@ describe('OTP store-review code', () => {
     const verified = await service.verify({
       mobile: MOBILE,
       purpose: 'LOGIN',
-      code: 'review-code-123',
+      code: '246810',
     });
 
     expect(verified).toBeNull();

@@ -28,7 +28,7 @@ const REVIEW_MOBILE = '9000000099';
 
 const env = {
   REVIEW_ACCOUNT_MOBILES: [REVIEW_MOBILE],
-  REVIEW_ACCOUNT_CODE: 'review-code-123',
+  REVIEW_ACCOUNT_CODE: '246810',
   REVIEW_ACCOUNT_BANDS: [],
 } as unknown as Env;
 

@@ -17,8 +17,12 @@ On Render, service `matrimony-api` → Environment:
 | Key                      | Value                                                                                  |
 | ------------------------ | -------------------------------------------------------------------------------------- |
 | `REVIEW_ACCOUNT_MOBILES` | The reviewer's 10-digit mobile number, comma-separated if there is more than one       |
-| `REVIEW_ACCOUNT_CODE`    | The code the reviewer types instead of an SMS code; anything non-empty                 |
+| `REVIEW_ACCOUNT_CODE`    | The code the reviewer types instead of an SMS code; exactly 6 digits                   |
 | `REVIEW_ACCOUNT_BANDS`   | Optional. Empty means all four seeded bands, in both directions; set it only to narrow |
+
+`REVIEW_ACCOUNT_CODE` must be exactly 6 digits: the app's code field and
+`VerifyOtpSchema` accept only six digits, so any other value fails before the
+review branch is reached. `npm run review:readiness` rejects anything else.
 
 All three are declared in `render.yaml` with `sync: false`, so a Blueprint sync
 asks for values rather than carrying them in the repository.
@@ -114,6 +118,11 @@ rotating the code, after publishing a price, and the morning of submission.
    hold `review_account.sign_in` for the sign-in and one `review_account.provision`.
    Neither row carries the number or the code.
 
+For the review window, `render.yaml` sets `SEED_DEMO_PROFILES` to `'true'` so
+each band has its three fixtures; return it to `remove` after the review
+(section 5). A band with no approved, fee-paid profile fails readiness because
+the reviewer's feed would be empty.
+
 `GET /health/ready` has no field for this path — it is a sign-in route, not a
 provider — so the audit rows and the review's own `can_discover: true` are the
 proof. If `can_discover` is false, the usual cause is an entitlement already on
@@ -122,7 +131,8 @@ fails at verify, before anything is written.
 
 ## 4. Rotate the code
 
-1. Change `REVIEW_ACCOUNT_CODE` in the Render dashboard and redeploy.
+1. Change `REVIEW_ACCOUNT_CODE` to a new 6-digit code in the Render dashboard and
+   redeploy.
 2. The old code stops working immediately, because the comparison is against the
    running environment and not against anything stored on the row. A code request
    issued before the rotation still answers — to the **new** code — until it

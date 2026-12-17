@@ -54,7 +54,7 @@ one account and step 1 is the only credential.
 
 - `<REVIEWER_NUMBER>` — `REVIEW_ACCOUNT_MOBILES` on the `matrimony-api` service,
   one 10-digit Indian number.
-- `<REVIEW_CODE>` — `REVIEW_ACCOUNT_CODE` on the same service.
+- `<REVIEW_CODE>` — `REVIEW_ACCOUNT_CODE` on the same service; it must be exactly 6 digits, because the app's code field accepts only six.
 - Both settings must be non-empty for the path to work at all; one alone leaves
   it closed and the reviewer is stuck at the code screen.
 - Rotate the code for every cycle and update the App access field in the same

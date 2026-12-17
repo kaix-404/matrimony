@@ -51,14 +51,17 @@ Controlled by one environment variable, read by the seed:
 | `remove`                      | Delete every user whose mobile starts `90000000`            |
 | unset, `false`, anything else | Nothing                                                     |
 
-`render.yaml` now sets it to `remove` for the API service, so the twelve are
-deleted before real members join. It was `"true"` while the fixtures were being
-built, then `"false"`; the boot runs `migrate deploy` → `seed` → serve, so a
-value in the service definition takes effect on the next deploy and no shell
-access is needed — this service is on the free plan and has no pre-deploy
-command. A Blueprint sync, or setting the same value in the service's
-Environment page, applies it; a plain deploy of an unchanged service keeps the
-value the service already has.
+`render.yaml` sets it to `'true'` for the store review window, so each band has
+the three fixtures the reviewer's feed needs (`docs/ops/review-account.md`).
+Return it to `remove` after the review, before real members join: a boot with
+`remove` deletes all twelve. It was `'true'` while the fixtures were being
+built, then `'false'`, then `remove` after 16 December 2026. The boot runs
+`migrate deploy` → `seed` → serve, so a value in the service definition takes
+effect on the next deploy and no shell access is needed — this service is on
+the free plan and has no pre-deploy command. A Blueprint sync, or setting the
+same value in the service's Environment page, applies it; a plain deploy of an
+unchanged service keeps the value the service already has. A boot with `remove`
+deletes the fixtures even after they were created with `'true'`.
 
 **Deletion happens once:** the first deploy with `remove` deletes the twelve,
 and every later boot reports `0 removed`, because the rows are already gone.
@@ -112,5 +115,5 @@ administrator suspended, nor a user suspended for testing moderation.
 - The seed writes are exercised only through typechecking and the fixture
   assertions in `src/discovery/demo-profiles.test.ts`. The database round-trip
   itself has not been run against a live database from a development machine
-  (none is available here), so the first real execution is the deploy that ships
-  it. Watch that boot log line.
+  (none is available here), so the first real execution was against the production database for the review
+  window on 17 December 2026. Watch the boot log line.

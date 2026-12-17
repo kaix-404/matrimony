@@ -140,14 +140,14 @@ async function main(): Promise<number> {
       'REVIEW_ACCOUNT_CODE',
       'empty, so the review path is closed even with a number listed',
     );
-  } else if (code.length < 6) {
+  } else if (!/^\d{6}$/.test(code)) {
     add(
-      'warn',
+      'fail',
       'REVIEW_ACCOUNT_CODE',
-      `set, but only ${code.length} characters; rotate to a longer code`,
+      'must be exactly 6 digits; the app code field and VerifyOtpSchema reject anything else',
     );
   } else {
-    add('ok', 'REVIEW_ACCOUNT_CODE', `set (${code.length} characters)`);
+    add('ok', 'REVIEW_ACCOUNT_CODE', 'set (6 digits)');
   }
 
   add(
