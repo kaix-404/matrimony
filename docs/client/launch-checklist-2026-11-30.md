@@ -52,7 +52,7 @@
 
 - The `/privacy` and `/terms` routes are built in `landing/server.js` and live at https://networthmatrimony.com/privacy and https://networthmatrimony.com/terms (checked 17 December 2026). The pages are drafts until the A8 placeholders are filled and reviewed, so do not give Play Console the URLs as final yet.
 - The Privacy Policy and Terms of Service drafts are written. They wait on the entity details and legal review in A8.
-- Apply the pending database migration that the verification-code budget report depends on.
+- The database migration that the verification-code budget report depends on is applied. `prisma migrate status` against production reported "Database schema is up to date!" (29 migrations, checked 18 December 2026), and `/health/ready` returns the `otpBudget` counts. No action is needed.
 - Turn off the demo profiles before any real member sees the product.
 - Run real-device QA of the current build: checkout through whichever `BILLING_PROVIDER` the build sets, push delivery, secure-store restore and Android edge-to-edge.
 - Keep the admin console's system status page as the single source of truth for which integration is configured.
