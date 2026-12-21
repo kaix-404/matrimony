@@ -57,17 +57,24 @@ No `redirect_url` is sent when the session is created. The consent screen report
 back through this webhook and the app re-reads `GET /verification/status` when it
 regains focus, so there is no web page to return to.
 
-## 3a. The 2FA public key, instead of IP whitelisting
+## 3a. The 2FA public key, with IP whitelisting
 
-Secure ID wants one of two second factors on every call: the host's IPv4 address
-whitelisted in the dashboard, or a signature in `x-cf-signature`. Render's
-outbound addresses change, so the whitelist cannot be held there, and the
-signature is the one that fits this deployment — this is what made production
-answer `403 IP not allowed` while sandbox worked.
+Cashfree requires two checks on every Secure ID call: the caller's public IPv4
+address must be whitelisted in the dashboard, and, when Public Key is on, the
+call must also carry a signature in `x-cf-signature`. Cashfree's docs (checked
+21 December 2026) say IP whitelisting is mandatory in sandbox and production,
+and a valid signature does not replace it. Render's outbound addresses change,
+so Render calls need a fixed outbound IPv4 address (for example a NAT gateway
+or proxy) that is whitelisted; the signature alone will not make them pass.
 
-1. In the Secure ID dashboard: **Developers → Two-Factor Authentication**,
-   choose **Public Key** as the 2FA method and **Generate Public Key**. Only one
-   key can be active, and it downloads once.
+1. In the Secure ID dashboard: **Developers → Two-Factor Authentication**.
+   Click **Switch Method** and choose **Public Key** — this is the step that
+   changes the active method. The **Select 2FA Method** drop-down does not
+   change it: it only adds IP addresses or generates keys for the method that
+   is already active. Then select **Public Key** in the drop-down and click
+   **Generate Public Key**. Only one key can be active, and it downloads once.
+   Under **IP Whitelist**, add the public IPv4 address of every machine that
+   calls the API — IP whitelisting applies in both cases.
 2. Set `CASHFREE_2FA_PUBLIC_KEY` to the contents of that `.pem` file. It is the
    _public_ half: Cashfree keeps the private half, which is what decrypts the
    signature, so there is no private key to copy here.
@@ -78,8 +85,17 @@ answer `403 IP not allowed` while sandbox worked.
 
 Checked 14 December 2026: production answers `identityVerification` `up` and
 `identityVerificationSignature` `off`, and the sandbox refuses an unsigned call
-with `403 IP not whitelisted`. So the credentials are fine and the second factor
-is the fault. Nothing in the repository fixes it; this section does.
+with `403 IP not whitelisted`. On 21 December 2026 production answered
+`identityVerificationSignature` `up` early in the day. After the calling IPv4
+address was added to the sandbox IP whitelist and a new Public Key was generated,
+`npm run keys:check` from the operator machine passed: the sandbox host accepted
+the signed read and answered HTTP 404 because the test session id does not
+exist. The sandbox credentials and the 2FA key now work together. Later on
+21 December production answered `identityVerificationSignature` `down` — the key
+is set on Render but it does not parse, so calls are not signed. Re-paste the
+key into `CASHFREE_2FA_PUBLIC_KEY` on Render in the shape that parses locally;
+Base64 of the whole `.pem` file is the safest form. Production still needs its
+own key and whitelist from the production dashboard (section 3b).
 
 The value can be pasted three ways, all accepted: the PEM with real newlines, the
 same PEM as one line with `\n` escapes, or the whole file Base64-encoded.
@@ -87,8 +103,8 @@ same PEM as one line with `\n` escapes, or the whole file Base64-encoded.
 Each call encrypts `{client id}.{unix seconds}` with that key (RSA-OAEP, SHA-1)
 and sends the Base64 result as `x-cf-signature`, with `x-api-version`. A
 signature is valid for five minutes, so it is built per request rather than
-cached. Leaving the setting empty is the old behaviour: no signature, which
-works only while the dashboard has the host's IP whitelisted.
+cached. Leaving the setting empty means no signature is sent; the call succeeds
+only while the calling IPv4 address is whitelisted and Public Key is off.
 
 ## 3b. Moving to production once Cashfree approves
 
@@ -101,9 +117,9 @@ carry it — the dashboard is then the record of what is running, not the source
 it.
 
 The rest is section 2 with production values: the client id and secret from the
-production **Secure ID** app, and section 3a done again in that dashboard, since
-sandbox and production are separate dashboards and nothing generated in one is
-registered in the other.
+production **Secure ID** app, and section 3a done again in that dashboard,
+including a whitelisted calling address, since sandbox and production are
+separate dashboards and nothing generated in one is registered in the other.
 
 Re-register the webhook — this is not optional. Section 3's URL was registered
 in the sandbox dashboard, which production never reads, and the signature is an
@@ -134,9 +150,10 @@ quotes the vendor's answer. Read-only means no charge, no message and no record
 before any work starts.
 
 A line that says the key parsed and the call was signed, yet the account still
-asks for an IP whitelist, is section 3a not finished: the dashboard's second
-factor is still the whitelist. Exit code 1 means at least one credential was
-refused.
+asks for an IP whitelist, means the calling address is not whitelisted, the
+dashboard's Public Key check is not on, or both. Whitelist the calling IPv4
+address and confirm **Switch Method** is set to **Public Key**. Exit code 1
+means at least one credential was refused.
 
 ## 4. Prove it
 
@@ -170,9 +187,10 @@ The variable names are `CASHFREE_CLIENT_ID`, `CASHFREE_CLIENT_SECRET` and
 `checks.identityVerification` answers only whether the client id and secret are
 in the process. `checks.identityVerificationSignature` answers the other half,
 and it has three states because there are three deployments: `up` — a key is set
-and it parsed, so every call is signed; `off` — no key is set, so the dashboard's
-IP whitelist is the second factor; `down` — a key is set but cannot be read, and
-the vendor answers every call with `x-cf-signature missing`. On a host with
+and it parsed, so every call is signed, though Cashfree still requires the
+calling IPv4 address to be whitelisted; `off` — no key is set, so calls are not
+signed and succeed only from a whitelisted address; `down` — a key is set but
+cannot be read, and the vendor answers every call with `x-cf-signature missing`. On a host with
 changing outbound addresses, `off` is the state worth changing and `down` is the
 one to fix; the boot log names the variable in both.
 

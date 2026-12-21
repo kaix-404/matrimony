@@ -155,9 +155,9 @@ if (isSet('CASHFREE_CLIENT_ID') && isSet('CASHFREE_CLIENT_SECRET')) {
     'x-client-secret': value('CASHFREE_CLIENT_SECRET'),
     accept: 'application/json',
   };
-  // Signing is the whole point of the key: an unsigned call is refused by an
-  // address that is not whitelisted, so the check must send what a real session
-  // sends or it would report a failure the key had already fixed.
+  // The check sends what a real session sends: the signature when the key
+  // parsed, so an answer about the address whitelist is not caused by a missing
+  // header.
   if (cashfreeKey !== null) {
     // eslint-disable-next-line no-restricted-syntax -- the vendor's five-minute signature window
     const timestamp = Math.floor(Date.now() / 1000);
@@ -180,14 +180,14 @@ if (isSet('CASHFREE_CLIENT_ID') && isSet('CASHFREE_CLIENT_SECRET')) {
     detail = `CASHFREE_ENVIRONMENT=${environment} but the secret is a sandbox one; use sandbox`;
   } else if (result.status === 403 && /ip not whitelist/i.test(result.text)) {
     state = 'failed';
-    // A signed call refused for its address is not a key problem: the vendor
-    // checks the account's 2FA method before the signature, so the message has
-    // to name the switch or an operator regenerates a key that was already
-    // right. The same refusal unsigned only means neither factor is in place.
+    // A refusal for the address is never a key problem: IP whitelisting is
+    // mandatory in sandbox and production, and the Public Key signature is an
+    // added check, not a replacement. Name the whitelist first so nobody
+    // regenerates a key that was already right.
     detail =
       cashfreeKey !== null
-        ? 'the key parsed and the call was signed, but the account still asks for an IP whitelist: in the Secure ID dashboard open Developers, then Two-Factor Authentication, and switch the method to Public Key — that switch is what makes the signature the second factor'
-        : 'credentials accepted, but this address is not whitelisted; whitelist this address or set CASHFREE_2FA_PUBLIC_KEY';
+        ? 'the key parsed and the call was signed, but this address is not whitelisted: IP whitelisting is mandatory in sandbox and production, and the Public Key signature is an added check, not a replacement. Add this public IPv4 address under IP Whitelist in the Secure ID dashboard (Developers, then Two-Factor Authentication), and confirm Public Key is the active method — the Switch Method button changes it'
+        : 'credentials accepted, but this address is not whitelisted: IP whitelisting is mandatory in sandbox and production, and CASHFREE_2FA_PUBLIC_KEY only adds a signature on top of it. Add this public IPv4 address under IP Whitelist in the Secure ID dashboard';
   } else if (result.status === 0) {
     state = 'failed';
     detail = text;
@@ -197,8 +197,8 @@ if (isSet('CASHFREE_CLIENT_ID') && isSet('CASHFREE_CLIENT_SECRET')) {
   record('CASHFREE_CLIENT_ID / SECRET', 'check', 'not set, identity verification rejects');
 }
 
-// The 2FA key is the alternative to whitelisting an address. `off` is legal only
-// where the dashboard holds a fixed address, which a Render host does not.
+// The 2FA key adds a signature on top of the mandatory IP whitelist; it is not a
+// replacement for it. `off` still needs the calling address whitelisted.
 record(
   'CASHFREE_2FA_PUBLIC_KEY',
   cashfreeKey !== null ? 'ok' : isSet('CASHFREE_2FA_PUBLIC_KEY') ? 'failed' : 'check',
@@ -206,7 +206,7 @@ record(
     ? 'parsed, so every Secure ID call is signed'
     : isSet('CASHFREE_2FA_PUBLIC_KEY')
       ? 'set but does not parse as a public key; the vendor will reject every call'
-      : 'not set, so the dashboard must whitelist this host',
+      : 'not set, so calls are not signed; this host must still be whitelisted',
 );
 
 // --- MSG91 (one-time codes, by SMS and by email) ----------------------------
