@@ -33,7 +33,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const asJson = process.argv.slice(2).includes('--json');
 
 /**
- * The Secure ID public key, parsed the three ways the API accepts it.
+ * The Secure ID public key, parsed the ways the API accepts it.
  *
  * The dashboard issues only a public half, so the server signs nothing: every
  * call encrypts `{client id}.{unix seconds}` with this key and lets the vendor
@@ -45,7 +45,10 @@ function parseTwoFactorKey(raw) {
   if (text === '') return null;
   const candidates = [text, text.replace(/\\n/g, '\n')];
   if (!text.includes('-----BEGIN')) {
-    candidates.push(Buffer.from(text, 'base64').toString('utf8'));
+    const decoded = Buffer.from(text, 'base64');
+    candidates.push(decoded.toString('utf8'));
+    // The sandbox dashboard gives the bare Base64 DER body, without PEM lines.
+    candidates.push({ key: decoded, format: 'der', type: 'spki' });
   }
   for (const candidate of candidates) {
     try {

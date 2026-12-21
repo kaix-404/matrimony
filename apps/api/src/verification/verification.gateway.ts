@@ -21,6 +21,7 @@ import {
   publicEncrypt,
   timingSafeEqual,
   type KeyObject,
+  type PublicKeyInput,
 } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import type { Env } from '../config/env';
@@ -392,10 +393,12 @@ export function createVerificationGateway(env: Env): VerificationGateway {
 /**
  * The dashboard's public key, however it was pasted into the environment.
  *
- * Three shapes are accepted because each is what an operator actually ends up
+ * Four shapes are accepted because each is what an operator actually ends up
  * with: the PEM text with real newlines, the same text pasted as one line with
- * `\n` escapes, and the whole file Base64-encoded, which is what a secret
- * becomes when the file is copied through a shell.
+ * `\n` escapes, the whole file Base64-encoded, which is what a secret becomes
+ * when the file is copied through a shell, and the bare Base64 public key that
+ * the Cashfree sandbox dashboard shows, which is the DER structure without the
+ * PEM header lines.
  *
  * Null for an empty value or when none of them parse, so a bad key disables the
  * signature instead of failing every Secure ID call with an unrelated error.
@@ -404,13 +407,13 @@ function parseTwoFactorKey(value: string | undefined): KeyObject | null {
   const raw = typeof value === 'string' ? value.trim() : '';
   if (raw === '') return null;
 
-  const candidates = [raw, raw.replace(/\\n/g, '\n')];
+  const candidates: (string | PublicKeyInput)[] = [raw, raw.replace(/\\n/g, '\n')];
   if (!raw.includes('-----BEGIN')) {
-    try {
-      candidates.push(Buffer.from(raw, 'base64').toString('utf8'));
-    } catch {
-      // Not Base64: the two shapes above are all that is left to try.
-    }
+    const decoded = Buffer.from(raw, 'base64');
+    candidates.push(decoded.toString('utf8'));
+    // A bare Base64 public key decodes to DER bytes, not to PEM text, so the
+    // bytes themselves are tried as a SubjectPublicKeyInfo structure.
+    candidates.push({ key: decoded, format: 'der', type: 'spki' });
   }
 
   for (const candidate of candidates) {

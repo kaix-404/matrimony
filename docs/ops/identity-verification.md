@@ -97,8 +97,10 @@ key into `CASHFREE_2FA_PUBLIC_KEY` on Render in the shape that parses locally;
 Base64 of the whole `.pem` file is the safest form. Production still needs its
 own key and whitelist from the production dashboard (section 3b).
 
-The value can be pasted three ways, all accepted: the PEM with real newlines, the
-same PEM as one line with `\n` escapes, or the whole file Base64-encoded.
+The value can be pasted four ways, all accepted: the PEM with real newlines, the
+same PEM as one line with `\n` escapes, the whole file Base64-encoded, or the
+bare Base64 public key that the Cashfree sandbox dashboard shows (the DER body
+without the PEM header lines).
 
 Each call encrypts `{client id}.{unix seconds}` with that key (RSA-OAEP, SHA-1)
 and sends the Base64 result as `x-cf-signature`, with `x-api-version`. A

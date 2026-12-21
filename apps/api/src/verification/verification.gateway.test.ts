@@ -252,6 +252,23 @@ describe('CashfreeVerificationGateway 2FA request signatures', () => {
     expect(decrypt(signature)).toMatch(/^client-id\.\d+$/);
   });
 
+  it('accepts the bare Base64 public key the sandbox dashboard shows', async () => {
+    const fetchMock = jest.fn(async () =>
+      jsonResponse({ reference_id: 1, url: 'https://x.test/u' }),
+    );
+    setFetch(fetchMock);
+    // What the dashboard gives: the DER body in Base64, no PEM header lines.
+    const body = publicKey.replace(/-----(BEGIN|END) PUBLIC KEY-----/g, '').replace(/\s+/g, '');
+    expect(Buffer.from(body, 'base64').toString('utf8')).not.toContain('BEGIN');
+
+    await gateway({ key: body }).createDigiLockerSession({ verificationId: 'i1' });
+
+    const init = fetchMock.mock.calls[0][1] as unknown as RequestInit;
+    const signature = (init.headers as Record<string, string>)['x-cf-signature'];
+    expect(decrypt(signature)).toMatch(/^client-id\.\d+$/);
+    expect(gateway({ key: body }).twoFactorSigning).toBe('parsed');
+  });
+
   it('sends no signature when no key is configured, which is the whitelisted case', async () => {
     const fetchMock = jest.fn(async () =>
       jsonResponse({ reference_id: 1, url: 'https://x.test/u' }),
