@@ -328,11 +328,7 @@ export class CashfreeVerificationGateway extends VerificationGateway {
    */
   private call(url: string, init: RequestInit): Promise<Response> {
     if (this.proxyAgent === null) return fetch(url, init);
-    const proxied: RequestInit & { dispatcher: ProxyAgent } = {
-      ...init,
-      dispatcher: this.proxyAgent,
-    };
-    return fetch(url, proxied);
+    return fetch(url, { ...init, dispatcher: this.proxyAgent } as RequestInit);
   }
 
   /**

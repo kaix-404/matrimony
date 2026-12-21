@@ -167,8 +167,6 @@ export function createEnvSchema(isProduction: boolean) {
     // Cashfree Secure ID. Use the DigiLocker flow: consent-based, returns an
     // already-masked Aadhaar, and retains no document. We never store a raw
     // Aadhaar number, so the schema has no column able to hold one.
-    // CASHFREE_PROXY_URL (below) is optional; set it when Secure ID calls need
-    // a fixed outbound IPv4 address to be whitelisted.
     CASHFREE_ENVIRONMENT: z.enum(['sandbox', 'production']).default('sandbox'),
     CASHFREE_CLIENT_ID: z.string().default(''),
     CASHFREE_CLIENT_SECRET: z.string().default(''),
