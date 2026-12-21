@@ -1,4 +1,6 @@
 import { constants, createHmac, generateKeyPairSync, privateDecrypt } from 'node:crypto';
+import { Logger } from '@nestjs/common';
+import { ProxyAgent } from 'undici';
 import { CashfreeVerificationGateway } from './verification.gateway';
 
 /**
@@ -30,6 +32,7 @@ function gateway(
     secret?: string;
     env?: 'sandbox' | 'production';
     key?: string;
+    proxy?: string;
   } = {},
 ) {
   return new CashfreeVerificationGateway(
@@ -37,6 +40,7 @@ function gateway(
     overrides.secret ?? 'client-secret',
     overrides.env ?? 'sandbox',
     overrides.key ?? '',
+    overrides.proxy ?? '',
   );
 }
 
@@ -367,5 +371,61 @@ describe('CashfreeVerificationGateway.fetchDigiLockerStatus', () => {
       gateway({ secret: '' }).fetchDigiLockerStatus({ verificationId: 'i1' }),
     ).rejects.toThrow(/not configured/);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('CashfreeVerificationGateway proxy routing', () => {
+  it('routes every Secure ID call through the proxy when one is configured', async () => {
+    const log = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    const fetchMock = jest.fn(async (url: string) =>
+      url.includes('?')
+        ? jsonResponse({ status: 'PENDING', user_details: {} })
+        : jsonResponse({ reference_id: 1, url: 'https://x.test/u' }),
+    );
+    setFetch(fetchMock);
+
+    const client = gateway({ proxy: 'http://user:pass@proxy.test:8080' });
+    await client.createDigiLockerSession({ verificationId: 'i1' });
+    await client.fetchDigiLockerStatus({ verificationId: 'i1', providerReference: '1' });
+
+    // The gateway picked the proxy at construction, and never logs its URL:
+    // the URL can hold a username and password.
+    expect(log).toHaveBeenCalledWith('Cashfree Secure ID calls go through CASHFREE_PROXY_URL.');
+    expect(JSON.stringify(log.mock.calls)).not.toContain('user:pass');
+    log.mockRestore();
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    for (const call of fetchMock.mock.calls as unknown as [string, { dispatcher?: unknown }][]) {
+      expect(call[1].dispatcher).toBeInstanceOf(ProxyAgent);
+    }
+  });
+
+  it('calls Cashfree direct when no proxy is configured', async () => {
+    const fetchMock = jest.fn(async () =>
+      jsonResponse({ reference_id: 1, url: 'https://x.test/u' }),
+    );
+    setFetch(fetchMock);
+
+    await gateway().createDigiLockerSession({ verificationId: 'i1' });
+
+    const init = fetchMock.mock.calls[0][1] as unknown as { dispatcher?: unknown };
+    expect(init.dispatcher).toBeUndefined();
+  });
+
+  it('falls back to a direct call when the proxy URL is not usable', async () => {
+    const error = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    const fetchMock = jest.fn(async () =>
+      jsonResponse({ reference_id: 1, url: 'https://x.test/u' }),
+    );
+    setFetch(fetchMock);
+
+    await gateway({ proxy: 'not a url' }).createDigiLockerSession({ verificationId: 'i1' });
+
+    expect(error).toHaveBeenCalledWith(
+      'CASHFREE_PROXY_URL is not a usable http(s) proxy URL — Cashfree calls will go direct.',
+    );
+    error.mockRestore();
+    const init = fetchMock.mock.calls[0][1] as unknown as { dispatcher?: unknown };
+    expect(init.dispatcher).toBeUndefined();
   });
 });

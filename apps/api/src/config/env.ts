@@ -167,16 +167,38 @@ export function createEnvSchema(isProduction: boolean) {
     // Cashfree Secure ID. Use the DigiLocker flow: consent-based, returns an
     // already-masked Aadhaar, and retains no document. We never store a raw
     // Aadhaar number, so the schema has no column able to hold one.
+    // CASHFREE_PROXY_URL (below) is optional; set it when Secure ID calls need
+    // a fixed outbound IPv4 address to be whitelisted.
     CASHFREE_ENVIRONMENT: z.enum(['sandbox', 'production']).default('sandbox'),
     CASHFREE_CLIENT_ID: z.string().default(''),
     CASHFREE_CLIENT_SECRET: z.string().default(''),
     // The *public* half of the Secure ID 2FA key pair, downloaded from the
     // dashboard. Cashfree's second factor is an RSA-OAEP encryption with this
     // key, not a signature with a private one: the pair is generated in their
-    // dashboard, and this side only ever holds the public half. Set it when the
-    // deployment's outbound IPs change, as they do on Render, because the
-    // alternative — whitelisting the host — cannot be kept up to date there.
+    // dashboard, and this side only ever holds the public half. It is an added
+    // check: the calling public IPv4 address must still be on Cashfree's
+    // whitelist, which is mandatory in both environments.
     CASHFREE_2FA_PUBLIC_KEY: z.string().default(''),
+    // Optional HTTP(S) proxy for Secure ID calls, used to give them one fixed
+    // public IPv4 address that can be whitelisted at Cashfree. Empty means a
+    // direct call from this host. A URL with credentials (http://user:pass@host)
+    // is accepted, and the value is never logged.
+    CASHFREE_PROXY_URL: z
+      .string()
+      .default('')
+      .refine(
+        (value) => {
+          const trimmed = value.trim();
+          if (trimmed === '') return true;
+          try {
+            const parsed = new URL(trimmed);
+            return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+          } catch {
+            return false;
+          }
+        },
+        { message: 'CASHFREE_PROXY_URL must be an http:// or https:// URL' },
+      ),
 
     // -- notifications (section 42) ---------------------------------------
     // Firebase HTTP v1. The legacy FCM server key is deliberately not supported:

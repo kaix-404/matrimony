@@ -185,6 +185,29 @@ describe('supplier decisions of 2026-10-01', () => {
     expect(env.CASHFREE_CLIENT_SECRET).toBe('');
   });
 
+  it('defaults the Cashfree proxy URL to empty, which means a direct call', () => {
+    expect(loadEnv(VALID).CASHFREE_PROXY_URL).toBe('');
+  });
+
+  it('accepts an http(s) proxy URL for Cashfree calls, with or without credentials', () => {
+    const schema = createEnvSchema(false);
+    expect(
+      schema.parse({ ...VALID, CASHFREE_PROXY_URL: 'http://user:pass@proxy.test:8080' })
+        .CASHFREE_PROXY_URL,
+    ).toBe('http://user:pass@proxy.test:8080');
+    expect(
+      schema.parse({ ...VALID, CASHFREE_PROXY_URL: 'https://proxy.test:8443' }).CASHFREE_PROXY_URL,
+    ).toBe('https://proxy.test:8443');
+  });
+
+  it('rejects a Cashfree proxy URL that is not an http(s) URL', () => {
+    const schema = createEnvSchema(false);
+    expect(schema.safeParse({ ...VALID, CASHFREE_PROXY_URL: 'not a url' }).success).toBe(false);
+    expect(
+      schema.safeParse({ ...VALID, CASHFREE_PROXY_URL: 'socks5://proxy.test:1080' }).success,
+    ).toBe(false);
+  });
+
   it('carries the SMS DLT identifiers required for transactional delivery', () => {
     // MSG91 is now the chosen provider (resolving GAP-12), but DLT registration
     // remains mandatory for transactional SMS in India regardless of provider.

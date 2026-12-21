@@ -30,6 +30,7 @@ On Render, service `matrimony-api` → Environment:
 | `CASHFREE_CLIENT_SECRET`  | client secret                                          |
 | `CASHFREE_ENVIRONMENT`    | `sandbox`, then `production` once Cashfree approves it |
 | `CASHFREE_2FA_PUBLIC_KEY` | optional, the public key from section 3a               |
+| `CASHFREE_PROXY_URL`      | optional, HTTP(S) proxy with a fixed IPv4 (section 3a) |
 
 They are declared as secrets in `render.yaml`, so a Blueprint sync asks for them
 rather than carrying values in the repository. Leaving them empty is not a crash:
@@ -63,9 +64,10 @@ Cashfree requires two checks on every Secure ID call: the caller's public IPv4
 address must be whitelisted in the dashboard, and, when Public Key is on, the
 call must also carry a signature in `x-cf-signature`. Cashfree's docs (checked
 21 December 2026) say IP whitelisting is mandatory in sandbox and production,
-and a valid signature does not replace it. Render's outbound addresses change,
-so Render calls need a fixed outbound IPv4 address (for example a NAT gateway
-or proxy) that is whitelisted; the signature alone will not make them pass.
+and a valid signature does not replace it. Render's outbound addresses are
+shared and can change, so Render calls need a fixed outbound IPv4 address (for
+example a NAT gateway or proxy) that is whitelisted; the signature alone will
+not make them pass.
 
 1. In the Secure ID dashboard: **Developers → Two-Factor Authentication**.
    Click **Switch Method** and choose **Public Key** — this is the step that
@@ -82,6 +84,17 @@ or proxy) that is whitelisted; the signature alone will not make them pass.
    when the key parsed, and names `CASHFREE_2FA_PUBLIC_KEY` as unusable when it
    did not. `GET /health/ready` answers the same as
    `checks.identityVerificationSignature`: `up`, `off` or `down`.
+4. When the API host's outbound IPv4 address can change, set
+   `CASHFREE_PROXY_URL` to an HTTP(S) proxy that has a fixed public IPv4 address,
+   for example `http://user:pass@proxy-host:port` or `https://proxy-host:port`.
+   Every Secure ID call then goes through that proxy; the rest of the API stays
+   on its own network path. Whitelist the proxy's IPv4 address at Cashfree, not
+   the API host's. The boot log says `Cashfree Secure ID calls go through
+CASHFREE_PROXY_URL.` when it is in use, and names the variable as unusable
+   when it is not. A URL that is not `http://` or `https://` is rejected at
+   boot; an unusable value passed directly to the gateway logs an error and
+   calls Cashfree direct. The value is never logged, because it can hold a
+   username and password. Leave it empty to call Cashfree directly.
 
 Checked 14 December 2026: production answers `identityVerification` `up` and
 `identityVerificationSignature` `off`, and the sandbox refuses an unsigned call
@@ -102,8 +115,9 @@ outbound address, `74.220.52.69`. After that address was added to the sandbox IP
 whitelist, the API created a session and the app redirected to DigiLocker. That
 address is one of Render's shared region addresses and can change; if a later
 attempt fails with 403, the log names the new address and it must be added to
-the whitelist too. A fixed outbound IPv4 address avoids that. Production still
-needs its own key and whitelist from the production dashboard (section 3b).
+the whitelist too. `CASHFREE_PROXY_URL` (step 4) gives the calls one fixed
+address instead. Production still needs its own key and whitelist from the
+production dashboard (section 3b).
 
 The value can be pasted four ways, all accepted: the PEM with real newlines, the
 same PEM as one line with `\n` escapes, the whole file Base64-encoded, or the
@@ -190,9 +204,10 @@ rejected them. If readiness says `down`, the values are not in the running
 container; if it says `up` and initiate still fails, the vendor refused the
 request and the API log names the reason.
 
-The variable names are `CASHFREE_CLIENT_ID`, `CASHFREE_CLIENT_SECRET` and
-`CASHFREE_ENVIRONMENT`, and a value wrapped in quotes is sent with the quotes
-(surrounding whitespace is trimmed, quotes are not).
+The variable names are `CASHFREE_CLIENT_ID`, `CASHFREE_CLIENT_SECRET`,
+`CASHFREE_ENVIRONMENT`, `CASHFREE_2FA_PUBLIC_KEY` and `CASHFREE_PROXY_URL`, and a
+value wrapped in quotes is sent with the quotes (surrounding whitespace is
+trimmed, quotes are not).
 
 `checks.identityVerification` answers only whether the client id and secret are
 in the process. `checks.identityVerificationSignature` answers the other half,

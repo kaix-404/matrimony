@@ -24,6 +24,7 @@ import {
   type PublicKeyInput,
 } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
+import { ProxyAgent } from 'undici';
 import type { Env } from '../config/env';
 
 /** A DigiLocker consent session, as the supplier created it. */
@@ -142,12 +143,15 @@ export class CashfreeVerificationGateway extends VerificationGateway {
   /** The public key 2FA signatures are encrypted with; null when unset. */
   private readonly signatureKey: KeyObject | null;
   readonly twoFactorSigning: TwoFactorSigning;
+  /** Routes calls through a fixed IPv4 address; null means a direct call. */
+  private readonly proxyAgent: ProxyAgent | null;
 
   constructor(
     private readonly clientId: string,
     private readonly clientSecret: string,
     environment: 'sandbox' | 'production',
     twoFactorPublicKey: string | undefined = '',
+    proxyUrl: string | undefined = '',
   ) {
     super();
     this.baseUrl =
@@ -160,6 +164,11 @@ export class CashfreeVerificationGateway extends VerificationGateway {
       this.clientId.trim() !== '' &&
       typeof this.clientSecret === 'string' &&
       this.clientSecret.trim() !== '';
+
+    // Cashfree requires the calling public IPv4 address on its whitelist in
+    // both environments. Render's outbound addresses are shared and can
+    // change, so calls can go through an HTTP(S) proxy with one fixed address.
+    this.proxyAgent = buildProxyAgent(proxyUrl, this.logger);
 
     // Parsed once, because the key is static and a call has a 15-second
     // budget: re-reading a PEM per request would be work for no reason.
@@ -210,7 +219,7 @@ export class CashfreeVerificationGateway extends VerificationGateway {
     //
     // Only AADHAAR is requested: it is the one document D9 asks for, and asking
     // for PAN or a driving licence would collect identity data with no purpose.
-    const response = await fetch(`${this.baseUrl}/digilocker`, {
+    const response = await this.call(`${this.baseUrl}/digilocker`, {
       method: 'POST',
       headers: {
         ...this.requestHeaders(),
@@ -271,7 +280,7 @@ export class CashfreeVerificationGateway extends VerificationGateway {
     // minted for the attempt, so a supplier that recycled a reference could
     // never hand us someone else's result.
     const query = new URLSearchParams({ verification_id: input.verificationId });
-    const response = await fetch(`${this.baseUrl}/digilocker?${query.toString()}`, {
+    const response = await this.call(`${this.baseUrl}/digilocker?${query.toString()}`, {
       method: 'GET',
       headers: this.requestHeaders(),
       signal: AbortSignal.timeout(VENDOR_TIMEOUT_MS),
@@ -308,6 +317,22 @@ export class CashfreeVerificationGateway extends VerificationGateway {
     if (typeof details.dob === 'string') userDetails.dob = details.dob;
 
     return { status: payload.status.toUpperCase(), userDetails };
+  }
+
+  /**
+   * One Secure ID call, through the proxy when one is configured.
+   *
+   * `dispatcher` is undici's per-request option on Node's global `fetch`.
+   * Passing it only on these calls keeps the rest of the API on its own
+   * network path: the proxy exists for Cashfree's IPv4 whitelist alone.
+   */
+  private call(url: string, init: RequestInit): Promise<Response> {
+    if (this.proxyAgent === null) return fetch(url, init);
+    const proxied: RequestInit & { dispatcher: ProxyAgent } = {
+      ...init,
+      dispatcher: this.proxyAgent,
+    };
+    return fetch(url, proxied);
   }
 
   /**
@@ -387,7 +412,31 @@ export function createVerificationGateway(env: Env): VerificationGateway {
     env.CASHFREE_CLIENT_SECRET,
     env.CASHFREE_ENVIRONMENT,
     env.CASHFREE_2FA_PUBLIC_KEY,
+    env.CASHFREE_PROXY_URL,
   );
+}
+
+/**
+ * Builds the proxy agent for Secure ID calls, or null for a direct call.
+ *
+ * An unusable value is an error in the log, not a crash: identity verification
+ * then behaves as it did before the setting existed, and a deployment that runs
+ * without a proxy keeps booting. The value is never echoed, because a proxy URL
+ * can carry a username and password.
+ */
+function buildProxyAgent(proxyUrl: string | undefined, logger: Logger): ProxyAgent | null {
+  const url = typeof proxyUrl === 'string' ? proxyUrl.trim() : '';
+  if (url === '') return null;
+  try {
+    const agent = new ProxyAgent(url);
+    logger.log('Cashfree Secure ID calls go through CASHFREE_PROXY_URL.');
+    return agent;
+  } catch {
+    logger.error(
+      'CASHFREE_PROXY_URL is not a usable http(s) proxy URL — Cashfree calls will go direct.',
+    );
+    return null;
+  }
 }
 
 /**

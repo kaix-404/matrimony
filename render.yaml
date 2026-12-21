@@ -115,6 +115,11 @@ services:
       # outbound addresses are shared and can change.
       - key: CASHFREE_2FA_PUBLIC_KEY
         sync: false
+      # Optional HTTP(S) proxy with a fixed IPv4 address for Secure ID calls.
+      # Cashfree requires the calling IPv4 on its whitelist; whitelisting the
+      # proxy's address works while this service's outbound IP may change.
+      - key: CASHFREE_PROXY_URL
+        sync: false
       # - key: FCM_SERVICE_ACCOUNT_JSON
       #   sync: false
       # - key: SMS_PROVIDER_API_KEY
