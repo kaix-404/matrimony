@@ -92,10 +92,18 @@ address was added to the sandbox IP whitelist and a new Public Key was generated
 the signed read and answered HTTP 404 because the test session id does not
 exist. The sandbox credentials and the 2FA key now work together. Later on
 21 December production answered `identityVerificationSignature` `down` — the key
-is set on Render but it does not parse, so calls are not signed. Re-paste the
-key into `CASHFREE_2FA_PUBLIC_KEY` on Render in the shape that parses locally;
-Base64 of the whole `.pem` file is the safest form. Production still needs its
-own key and whitelist from the production dashboard (section 3b).
+set on Render is the bare Base64 public key that the sandbox dashboard shows,
+and the parser did not accept that shape. The parser now accepts it too, and
+production readiness answered `up` again.
+
+On 21 December the full sandbox DigiLocker flow worked from Render. The first
+attempts failed with HTTP 403 `IP not whitelisted` and named the service's
+outbound address, `74.220.52.69`. After that address was added to the sandbox IP
+whitelist, the API created a session and the app redirected to DigiLocker. That
+address is one of Render's shared region addresses and can change; if a later
+attempt fails with 403, the log names the new address and it must be added to
+the whitelist too. A fixed outbound IPv4 address avoids that. Production still
+needs its own key and whitelist from the production dashboard (section 3b).
 
 The value can be pasted four ways, all accepted: the PEM with real newlines, the
 same PEM as one line with `\n` escapes, the whole file Base64-encoded, or the
