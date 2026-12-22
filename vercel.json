@@ -1,0 +1,26 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci --workspace=@matrimony/shared --workspace=@matrimony/mobile --include-workspace-root --include=dev",
+  "buildCommand": "npm run build -w @matrimony/shared && NODE_OPTIONS=--max-old-space-size=6144 npm run export:web -w @matrimony/mobile && node scripts/build-vercel-site.mjs",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/privacy", "destination": "/privacy.html" },
+    { "source": "/terms", "destination": "/terms.html" },
+    { "source": "/delete-account", "destination": "/delete-account.html" },
+    { "source": "/health", "destination": "/healthz.json" },
+    { "source": "/healthz", "destination": "/healthz.json" },
+    { "source": "/app", "destination": "/app/index.html" },
+    { "source": "/app/:path*", "destination": "/app/index.html" },
+    {
+      "source": "/api/v1/:path*",
+      "destination": "https://matrimony-api-2bmy.onrender.com/api/v1/:path*"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/api/v1/:path*",
+      "headers": [{ "key": "x-vercel-enable-rewrite-caching", "value": "0" }]
+    }
+  ]
+}
