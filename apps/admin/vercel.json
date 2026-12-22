@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "installCommand": "cd ../.. && npm ci --workspace=@matrimony/shared --workspace=@matrimony/admin --include-workspace-root --include=dev",
+  "buildCommand": "cd ../.. && npm run build -w @matrimony/shared && npm run build -w @matrimony/admin"
+}
