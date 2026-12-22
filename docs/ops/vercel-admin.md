@@ -1,8 +1,7 @@
 # Admin console on Vercel
 
 The console is a Next.js app. It holds no data and reaches the API by
-`ADMIN_API_BASE_URL`. It can run on Vercel while the API and the website stay
-on Render.
+`ADMIN_API_BASE_URL`. It runs on Vercel while the API stays on Render.
 
 `apps/admin/vercel.json` sets the monorepo install and build commands. Vercel
 runs them from `apps/admin`, so `cd ../..` returns to the repository root,
@@ -25,21 +24,24 @@ builds `@matrimony/shared` first, then builds the console.
 
 ## Custom domain
 
-Do not change DNS until the Vercel deploy passes the checks above. Render still
-answers on `admin.networthmatrimony.com` until then.
+Done on 22 December 2026. `admin.networthmatrimony.com` is added to the Vercel
+project `matrimony-admin` and answers through it:
 
-1. In the Vercel project, **Settings → Domains → Add** `admin.networthmatrimony.com`.
-   Vercel shows the record to create.
-2. In hPanel, change the `admin` CNAME from `matrimony-admin-o9o2.onrender.com`
-   to the target Vercel shows (usually `cname.vercel-dns.com`).
-3. Wait for the certificate, then check:
-   `curl -sS -o /dev/null -w "%{http_code}\n" https://admin.networthmatrimony.com/login`
-   and `/healthz` on the same name.
-4. Keep `https://matrimony-admin-o9o2.onrender.com` in `API_CORS_ORIGINS` for
-   one more deploy after the switch. Drop it when nothing loads from it.
-5. Only after the domain works on Vercel, remove the `matrimony-admin-o9o2`
-   service from `render.yaml` and the admin DNS note in
-   `docs/ops/custom-domain.md`.
+- hPanel `admin` CNAME → `11aa0efcfc7331e.vercel-dns-017.com`.
+
+Checked on 22 December 2026 after the certificate was issued:
+
+- `/healthz` answers 200 with `"ok":true`, `"api":"ok"` and
+  `"upstream_status":200`;
+- `/login` answers 200 with the sign-in form (`email` and `password` fields);
+- `/` answers 307 to `https://admin.networthmatrimony.com/login`;
+- the certificate covers `admin.networthmatrimony.com`.
+
+The Render admin service `matrimony-admin-o9o2` was removed on 22 December 2026
+after these checks passed. Keep `https://matrimony-admin-o9o2.onrender.com` in
+`API_CORS_ORIGINS` for one more deploy for browsers that loaded the console from
+the old address, then drop it. See `docs/ops/custom-domain.md` for the DNS
+records and how to change them.
 
 ## Notes
 

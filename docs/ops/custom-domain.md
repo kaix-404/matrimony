@@ -4,33 +4,35 @@ The client owns `networthmatrimony.com`. This page records which name each
 service answers on and how the DNS records are set.
 
 Checked 22 December 2026: the website and member app answer on
-`networthmatrimony.com` and `www.networthmatrimony.com` through Vercel. The
-admin console answers on `admin.networthmatrimony.com` through Render. The API
+`networthmatrimony.com` and `www.networthmatrimony.com` through Vercel, and the
+admin console answers on `admin.networthmatrimony.com` through Vercel. The API
 has no name on this domain: it answers on
 `matrimony-api-2bmy.onrender.com`, and the site proxy, the mobile app and the CI
 checks use that address.
 
-The Render website service `networth-matrimony` was removed on 22 December 2026
-after both names passed on Vercel. `matrimony-website` is the Vercel project
-for the website.
+`matrimony-website` is the Vercel project for the website and
+`matrimony-admin` is the Vercel project for the admin console. The Render
+website service `networth-matrimony` and the Render admin service
+`matrimony-admin-o9o2` were removed on 22 December 2026 after their domains
+passed on Vercel.
 
 ## Which name serves what
 
-| Name                            | Service                   | Where                         |
-| ------------------------------- | ------------------------- | ----------------------------- |
-| networthmatrimony.com           | Website and member app    | Vercel `matrimony-website`    |
-| www.networthmatrimony.com       | The same site, same pages | Vercel `matrimony-website`    |
-| admin.networthmatrimony.com     | Admin console             | Render `matrimony-admin-o9o2` |
-| matrimony-api-2bmy.onrender.com | NestJS API                | Render `matrimony-api-2bmy`   |
+| Name                            | Service                   | Where                       |
+| ------------------------------- | ------------------------- | --------------------------- |
+| networthmatrimony.com           | Website and member app    | Vercel `matrimony-website`  |
+| www.networthmatrimony.com       | The same site, same pages | Vercel `matrimony-website`  |
+| admin.networthmatrimony.com     | Admin console             | Vercel `matrimony-admin`    |
+| matrimony-api-2bmy.onrender.com | NestJS API                | Render `matrimony-api-2bmy` |
 
 The website DNS records in hPanel are:
 
 - root `networthmatrimony.com`: **A record `@` to `216.198.79.1`**;
 - `www`: **CNAME to `20e52352f815b7a0.vercel-dns-017.com`**.
 
-The admin console record is:
+The admin console record in hPanel is:
 
-- `admin`: **CNAME to `matrimony-admin-o9o2.onrender.com`**.
+- `admin`: **CNAME to `11aa0efcfc7331e.vercel-dns-017.com`**.
 
 The apex does not redirect to `www`. Both names serve the same pages directly.
 Vercel shows the current DNS targets in the project under **Settings →
@@ -40,8 +42,9 @@ Domains**. Use the values Vercel shows if they differ from the values above.
 zone. Do not add it back without changing the site proxy, the app and the CI
 checks in the same commit: while it does not resolve, the site's `/api` answers 502.
 
-`API_CORS_ORIGINS` names both the console's domain and its Render name, because
-a browser that has the console open from either one calls the API.
+`API_CORS_ORIGINS` still names both the console's domain and its old Render name,
+for one more deploy, because a browser that has the console open from the old
+address still calls the API. Drop the Render name when nothing loads from it.
 
 Email is not part of the website switch: `noreply@` and
 `founder@networthmatrimony.com` are already the sending and reply addresses, and
@@ -83,16 +86,14 @@ The old Render values `216.24.57.1` (root A),
 `networth-matrimony.onrender.com` (`www` CNAME) and `2.57.91.91` (Hostinger
 parking) must not be used for the website.
 
-## Admin console on Render
+## Admin console on Vercel
 
-The admin console still runs on Render. In Render, the service
-`matrimony-admin-o9o2` has the custom domain `admin.networthmatrimony.com`,
-and hPanel has a CNAME from `admin` to `matrimony-admin-o9o2.onrender.com`.
-Render keeps the `onrender.com` name as an alias.
+The admin console runs on Vercel in the project `matrimony-admin`. In hPanel,
+the `admin` CNAME points to `11aa0efcfc7331e.vercel-dns-017.com`.
 
-When the admin console moves to Vercel later, add the domain in that Vercel
-project, replace only the `admin` CNAME with the Vercel value, and wait for the
-certificate.
+To change the admin DNS record later, add or check `admin.networthmatrimony.com`
+in that Vercel project under **Settings → Domains**, then replace only the
+`admin` CNAME with the value Vercel shows and wait for the certificate.
 
 ## Check the names
 
@@ -110,7 +111,7 @@ Expected DNS answers:
 
 - `networthmatrimony.com` A `216.198.79.1`;
 - `www.networthmatrimony.com` CNAME `20e52352f815b7a0.vercel-dns-017.com`;
-- `admin.networthmatrimony.com` CNAME `matrimony-admin-o9o2.onrender.com`.
+- `admin.networthmatrimony.com` CNAME `11aa0efcfc7331e.vercel-dns-017.com`.
 
 Vercel can issue one certificate for the apex and a second certificate for
 `www`. If `www` fails the certificate check right after DNS changes, wait and
@@ -208,6 +209,7 @@ and `dmarc=pass`. After two weeks of reports in which SPF and DKIM pass, change
   Check `https://matrimony-api-2bmy.onrender.com/api/v1/health/live` directly.
   A free API sleeps after 15 idle minutes and takes about a minute to wake, so
   one 502 is not a fault; a 502 that repeats is.
-- **An old address stops working.** `networth-matrimony.onrender.com` and
-  `216.24.57.1` no longer serve the website. Use `networthmatrimony.com` or
-  `www.networthmatrimony.com`.
+- **An old address stops working.** `networth-matrimony.onrender.com`,
+  `matrimony-admin-o9o2.onrender.com` and `216.24.57.1` no longer serve the
+  site or console. Use `networthmatrimony.com`, `www.networthmatrimony.com` or
+  `admin.networthmatrimony.com`.
