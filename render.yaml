@@ -283,77 +283,10 @@ services:
         - '**/*.test.ts'
         - '**/*.md'
 
-  # --- Website (landing page + the member app on web) -----------------------
-  # One origin, three paths: `/` is the landing page, `/app` is the Expo web
-  # build of the mobile app, and `/api` is proxied to the Nest service so the
-  # browser app never needs a CORS entry (the API's origin list stays limited to
-  # the admin console). See landing/server.js for the routing.
-  #
-  # The build is `npm ci` plus the export because the app is built from source
-  # here, exactly as the mobile build does — same screens, same API calls.
-  #
-  # The name is the one the live service already has, not a nicer one. A
-  # blueprint matches an existing service by name and takes over its
-  # configuration on the next sync; a name it has never seen would instead
-  # provision a second service and leave the real one unmanaged, which is how
-  # this entry came to exist as `matrimony-landing` while the running service was
-  # called `networth-matrimony` — so the build command and health check below
-  # never reached it. Renaming the service instead would move the URL people
-  # already have.
-  - type: web
-    name: networth-matrimony
-    env: node
-    region: singapore
-    plan: free
-    runtime: node
-    # The root and `www` serve the same pages. `www` is its own CNAME to this
-    # service, not to the root, or Render cannot verify it.
-    domains:
-      - networthmatrimony.com
-      - www.networthmatrimony.com
-    # Same reasoning as the console: install the app and shared only, not the
-    # Nest and Next trees it never loads. `--include=dev` keeps @babel/core and
-    # typescript, which the export path can reach through babel-preset-expo.
-    # NODE_OPTIONS: Metro is the memory-hungry step, and its default heap ran out
-    # locally during the export (`Fatal process out of memory: Zone`). The
-    # Starter pipeline has 8 GB, so giving Node 6 GB of it is a ceiling, not a
-    # reservation; without it the build dies after minutes of bundling.
-    buildCommand: >-
-      npm ci --workspace @matrimony/shared --workspace @matrimony/mobile
-      --include-workspace-root --include=dev
-      && NODE_OPTIONS=--max-old-space-size=6144 npm run export:web -w @matrimony/mobile
-    startCommand: node landing/server.js
-    envVars:
-      - key: NODE_ENV
-        value: production
-      # Where `/api/*` is forwarded. Declared here so a replaced service still
-      # knows it, and so a preview host can be pointed elsewhere.
-      - key: API_ORIGIN
-        value: 'https://matrimony-api-2bmy.onrender.com'
-    # `/healthz`, not `/` or `/app`. Both of those answer 200 from memory: the
-    # landing page is the fallback for every path that is not `/app` or `/api`,
-    # and `/app/...` falls back to the app's `index.html` for any file that is not
-    # on disk — so a deploy with no bundles at all, or with a landing page
-    # missing from the image, still reported itself as healthy. `/healthz`
-    # requires the landing file to be readable and every asset the app's
-    # entrypoint references to exist, and answers 503 naming what is missing.
-    # See `serveHealth` in landing/server.js.
-    healthCheckPath: /healthz
-    autoDeploy: true
-    rootDirectory: .
-    # The export is the slow part; only rebuild when something it contains or
-    # serves has changed.
-    buildFilter:
-      paths:
-        - apps/mobile/**
-        - packages/shared/**
-        - landing/**
-        - package.json
-        - package-lock.json
-        - render.yaml
-      ignoredPaths:
-        - '**/*.test.ts'
-        - '**/*.md'
+  # --- Website on Vercel ----------------------------------------------------
+  # The website and member app moved to Vercel on 22 December 2026. See
+  # vercel.json and docs/ops/vercel-website.md. The Render website service
+  # `networth-matrimony` is retired; the API and admin console stay here.
 
   # --- Mobile App (Expo) ----------------------------------------------------
   # The mobile app is an Expo/React Native app. It is NOT deployed as a

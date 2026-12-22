@@ -2,11 +2,11 @@
 /**
  * Assembles the static output Vercel serves for the website.
  *
- * The Render service (`landing/server.js`) reads the landing files from
- * `landing/` and the exported app from `apps/mobile/dist` and maps `/` and `/app`
- * onto them at request time. Vercel has no such server in front of the static
- * files: it serves one output directory. So this script copies both into
- * `dist/` in the layout the rewrites in `vercel.json` point at:
+ * The retired Render service read the landing files from `landing/` and the
+ * exported app from `apps/mobile/dist` and mapped `/` and `/app` onto them at
+ * request time. Vercel has no such server in front of the static files: it
+ * serves one output directory. So this script copies both into `dist/` in the
+ * layout the rewrites in `vercel.json` point at:
  *
  *   dist/index.html, privacy.html, terms.html, delete-account.html   the pages
  *   dist/app/...                                                     the Expo web export
@@ -14,7 +14,7 @@
  *
  * It fails the build when the export, a landing page or a bundle its entrypoint
  * names is missing. A deploy that cannot serve the site must not go out as a
- * success; on Render the same check is `/healthz` at runtime.
+ * success.
  *
  * `healthz.json` is written only after those checks pass. Vercel serves one
  * immutable build output, so a deployment that reaches the CDN has every file
@@ -77,7 +77,7 @@ for (const page of LANDING_PAGES) {
 }
 fs.cpSync(exportDir, path.join(outDir, 'app'), { recursive: true });
 
-// The same payload `landing/server.js` serves from `/healthz`, minus the
+// The same payload the retired landing server served from `/healthz`, minus the
 // runtime failure states it cannot have once the build has passed.
 const health = {
   status: 'ok',

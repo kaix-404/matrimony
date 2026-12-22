@@ -39,8 +39,8 @@ export class ApiError extends Error {
 /**
  * The proxy's own failure code.
  *
- * `landing/server.js` answers 502 with this code when it could not reach the API
- * at all — a free-tier instance that has spun down, most of the time. It is
+ * The website's `/api` proxy answers 502 with this code when it could not reach
+ * the API at all — a free-tier instance that has spun down, most of the time. It is
  * distinct from the API's errors, which always carry a code of their own, and
  * from the edge's HTML error page, which carries none.
  */

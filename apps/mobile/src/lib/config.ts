@@ -27,7 +27,7 @@ export function resolveApiBaseUrl(
 
 function getApiBaseUrl(): string {
   // A browser build is served from the same origin as the landing page, and that
-  // origin proxies `/api` to the API (`landing/server.js`). Asking for the API
+  // origin proxies `/api` to the API (the Vercel site's external rewrite). Asking for the API
   // relatively means the web app needs no CORS entry of its own, and it keeps
   // working on whatever hostname the site is deployed to. An explicit
   // `EXPO_PUBLIC_API_BASE_URL` still wins, which is what points `expo start

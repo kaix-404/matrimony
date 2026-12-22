@@ -50,7 +50,7 @@
 
 ## D. What we are doing meanwhile
 
-- The `/privacy` and `/terms` routes are built in `landing/server.js` and live at https://networthmatrimony.com/privacy and https://networthmatrimony.com/terms (checked 17 December 2026). The pages are drafts until the A8 placeholders are filled and reviewed, so do not give Play Console the URLs as final yet.
+- The `/privacy` and `/terms` routes are served by the Vercel site and live at https://networthmatrimony.com/privacy and https://networthmatrimony.com/terms (checked 17 December 2026). The pages are drafts until the A8 placeholders are filled and reviewed, so do not give Play Console the URLs as final yet.
 - The Privacy Policy and Terms of Service drafts are written. They wait on the entity details and legal review in A8.
 - The database migration that the verification-code budget report depends on is applied. `prisma migrate status` against production reported "Database schema is up to date!" (29 migrations, checked 18 December 2026), and `/health/ready` returns the `otpBudget` counts. No action is needed.
 - The plain `npm run review:readiness` command can fail on the operator machine with "Can't reach database server" before it reaches Neon. The cause is local, not Render or Neon: the router's DNS server (`192.168.31.1`) refuses queries for `neon.tech` (`Query refused`), while public DNS resolves the Neon host and production is healthy. Use another DNS server on the machine, or retry with a resolver that can look up `neon.tech`. The check passed on 20 December 2026 this way.

@@ -63,39 +63,31 @@ needs no new CORS entry for the site.
 
 ## Custom domain
 
-Do not change DNS until the checks above pass. Render still answers on
-`networthmatrimony.com` and `www.networthmatrimony.com` until then.
+Done on 22 December 2026. Both names answer through this Vercel project:
 
-1. In the Vercel project, **Settings → Domains → Add** `networthmatrimony.com`
-   and `www.networthmatrimony.com`. Vercel shows the records to create.
-2. In hPanel, change only the website records:
-   - the root `networthmatrimony.com`: the A record from Render's `216.24.57.1`
-     to the A record Vercel shows (usually `76.76.21.21`);
-   - `www`: the CNAME from `networth-matrimony.onrender.com` to the target
-     Vercel shows (usually `cname.vercel-dns.com`).
-     Do not change MX, SPF, DKIM, DMARC or any `mail.` record: they belong to
-     email. Do not add an AAAA record.
-3. Wait for the certificate, then check both names:
-   - `https://networthmatrimony.com/` and `https://www.networthmatrimony.com/`
-     show the landing page;
-   - `/app/auth` loads the member app;
-   - `/healthz` answers 200 with `"ok":true`;
-   - `/api/v1/health/live` answers 200 with `{"status":"ok"}`.
-4. Keep the Render website service for one more deploy. After the domain works
-   on Vercel, remove `networth-matrimony` from `render.yaml`, update
-   `docs/ops/custom-domain.md`, and retire `landing/server.js`,
-   `scripts/test-landing-server.mjs` and the `test:landing` script together with
-   the Render service.
+- root `networthmatrimony.com`: A record `@` → `216.198.79.1`;
+- `www`: CNAME → `20e52352f815b7a0.vercel-dns-017.com`.
+
+Both domains show **Production** in Vercel. The apex does not redirect to
+`www`, so both names serve the same pages. Checked on 22 December 2026:
+`/`, `/privacy`, `/terms`, `/delete-account`, `/app/auth`, the app entry bundle,
+`/healthz` and `/api/v1/health/live` all answer 200 on both names, and
+`/healthz` reports `"ok":true` with `app_assets_checked: 2`.
+
+The Render website service `networth-matrimony`, `landing/server.js`,
+`scripts/test-landing-server.mjs` and the `test:landing` script were retired on
+22 December 2026 after these checks passed. `docs/ops/custom-domain.md` has the
+DNS records and the steps to change them.
 
 ## Notes
 
 - `/healthz` on Vercel reports the state of the build, not a live probe: it
   answers 200 while the deployment serves its files and cannot answer 503 from
-  a runtime fault. Render's `/healthz` still checks disk at runtime and retires
-  with the Render service.
-- An unknown path now answers 404. The Render server answered the landing page
-  for every path that was not `/app` or `/api`; no page links to such a path.
-- The Render proxy replayed one request when its pooled connection to a
+  a runtime fault. The retired Render server checked disk at runtime.
+- An unknown path now answers 404. The retired Render server answered the
+  landing page for every path that was not `/app` or `/api`; no page links to
+  such a path.
+- The retired Render proxy replayed one request when its pooled connection to a
   sleeping API was stale. Vercel's proxy has no such replay. If the first
   request after the free API sleeps fails, the app's own retry is what recovers
   it; a failure repeats only when the API is really down.
