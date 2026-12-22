@@ -5,7 +5,7 @@
   "description": "Matrimony platform — React Native app, NestJS API, Next.js admin dashboard",
   "license": "UNLICENSED",
   "engines": {
-    "node": ">=22.6.0"
+    "node": "22.x"
   },
   "workspaces": [
     "packages/*",

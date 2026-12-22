@@ -46,7 +46,7 @@ docs/decisions      Client answers and the questions still open
 
 ## Requirements
 
-- Node.js 22.6 or newer (see `.nvmrc`)
+- Node.js 22.x (see `.nvmrc`)
 - Docker Desktop, for the local services
 
 ## Setup
