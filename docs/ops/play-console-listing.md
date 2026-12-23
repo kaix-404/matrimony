@@ -154,16 +154,17 @@ listing for that build, because none of it can happen.
 **Privacy policy URL:** `https://networthmatrimony.com/privacy` — live since 17 December 2026; draft until the placeholders are filled and reviewed
 **Terms of Service URL:** `https://networthmatrimony.com/terms` — live since 17 December 2026; same draft status
 
-**Graphics:** the Play listing icon must be 512×512, 32-bit PNG with alpha, sRGB, no larger than
-1024 KB, as a full square with no baked corners or shadow. **The current icon assets are Expo
-starter blueprint “A” placeholders, not Networth Matrimony branding:** `apps/mobile/assets/icon.png`
-is 1024×1024 RGB, and `android-icon-foreground.png`, `android-icon-background.png`,
-`android-icon-monochrome.png`, `favicon.png` and `splash-icon.png` are the same starter set. Replace
-them before submission; `store-assets/play/feature-graphic-1024x500.png` uses the coral NM monogram
-from the welcome screen as a draft reference. Draft feature graphic and phone screenshots are in
-`store-assets/play/`: `feature-graphic-1024x500.png`, `phone-welcome.png` and `phone-signin.png`.
-The phone shots are drafts from the web build; final phone screenshots should come from the Android
-build.
+**Graphics:** the icon set is replaced with coral NM branding in `apps/mobile/assets/`: `icon.png`
+(1024×1024 RGB app icon), `android-icon-foreground.png` (512×512 transparent), `android-icon-background.png`
+(512×512 opaque gradient), `android-icon-monochrome.png` (432×432 transparent), `favicon.png` (48×48)
+and `splash-icon.png` (1024×1024 transparent badge). `apps/mobile/app.json` uses the coral fallback
+`#FF5A43` for the adaptive icon, and the `expo-splash-screen` plugin uses `./assets/splash-icon.png`
+(width 200, white background), so prebuild generates the new badge splash instead of the old Expo
+placeholder. The Play listing icon draft is `store-assets/play/icon-512x512.png`
+(512×512, 32-bit RGBA with alpha, sRGB, under 1024 KB, full square with no baked corners or
+shadow); it waits for client approval. Other drafts in `store-assets/play/`:
+`feature-graphic-1024x500.png`, `phone-welcome.png` and `phone-signin.png`. The phone shots are
+drafts from the web build; final phone screenshots should come from the Android build.
 
 ## Content rating questionnaire — expected answers
 
