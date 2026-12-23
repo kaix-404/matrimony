@@ -3,10 +3,16 @@
 **What this is:** the one email this app sends — the six-digit code that
 verifies an address when a member adds or moves it. The client asked us to write
 the template and to receive the API key; this is the text created in MSG91. The
-domain is purchased and set up, the sender is `noreply@networthmatrimony.com`,
-and both the template id and the authkey are set on production: readiness
-reports `email` and `emailTemplate` up (checked 17 December 2026). What remains
-is one real email delivery test (§5); the values are in §4.
+domain is purchased and set up, and the authkey is set on production: readiness
+reports `email` and `emailTemplate` up (checked 23 December 2026). On 23
+December 2026 the template below was created in MSG91 (numeric id `84706`, slug
+`networth_matrimony_verification_code`), approved, and proved by a real send to
+a Gmail inbox: the subject and body matched §2 and §3 and the code rendered in
+the `otp` slot. The delivered sender was
+`Networth Matrimony <noreply@mail.networthmatrimony.com>`. `EMAIL_TEMPLATE_ID`
+on Render now holds the template slug, but Render could not deploy the change
+because its build minutes are exhausted, so the running API still sends
+MSG91's generic `global_otp` template until the next successful deploy (§5).
 
 **Why it is a template rather than free text:** MSG91 sends an approved template,
 not an arbitrary body, and it bills the send even when the template's variable
@@ -18,12 +24,12 @@ and nothing reports an error.
 
 1. **Subscribe to an Email plan.** Until the account has one, the Email section
    stays disabled.
-2. **Email → Domains → Add Domain.** Enter `networthmatrimony.com`: this
-   sender is on the root domain, `noreply@networthmatrimony.com`, not on a
-   subdomain such as `mail.`, which is what MSG91 recommends when nothing else
-   sends from the root. You do not have to create it at your registrar first —
-   entering it in MSG91 is enough. What matters is that the sender in §4 sits on
-   the domain whose records are verified.
+2. **Email → Domains → Add Domain.** The delivered test email came from
+   `noreply@mail.networthmatrimony.com`, on the `mail.` subdomain; a subdomain
+   such as `mail.` is what MSG91 recommends. You do not have to create it at
+   your registrar first — entering it in MSG91 is enough. What matters is that
+   the sender in `EMAIL_FROM_ADDRESS` sits on the domain whose records are
+   verified.
 3. **Click Verify → Domain Settings** lists the records to copy into your
    domain's DNS: two TXT records (SPF and DKIM) and one MX record. Add all three.
    The MX is for bounced mail; receivers may refuse a domain that has none.
@@ -69,10 +75,12 @@ empty. The API sends this:
 
 The sender address has to sit on a domain verified in MSG91 — its SPF, DKIM and
 MX records in place, and a DMARC record published — because an unverified
-sender is refused, not merely deprioritised. The sender is
-`noreply@networthmatrimony.com`, on the domain those records cover, and that
-is also the default of `EMAIL_FROM_ADDRESS`; another mailbox on that domain
-would work, but this one is what the deployment sends from.
+sender is refused, not merely deprioritised. The delivered test email showed
+`Networth Matrimony <noreply@mail.networthmatrimony.com>`, on the verified
+`mail.` subdomain; set `EMAIL_FROM_ADDRESS` to a mailbox on the domain those
+records cover. The send API takes the template **slug**, not MSG91's numeric
+template id: the numeric id `84706` returned HTTP 422 "The given data is
+invalid", while the slug `networth_matrimony_verification_code` returned HTTP 200.
 
 ## 2. Subject
 
@@ -123,10 +131,15 @@ Notes that are not decoration:
    email, not the SMS one unless the same key carries both. Readiness reports
    `email` and `emailTemplate` up (checked 17 December 2026). Keep this step
    for rotating the key or setting up another deployment.
-2. `EMAIL_TEMPLATE_ID` — received, and set in the dashboard as MSG91 names it.
-3. `EMAIL_FROM_ADDRESS` — nothing, unless the sender should be a different
-   mailbox on the verified domain: it already defaults to
-   `noreply@networthmatrimony.com`.
+2. `EMAIL_TEMPLATE_ID` — set in Render to the template slug
+   `networth_matrimony_verification_code` (MSG91 numeric id `84706`), not the
+   numeric id. Render accepted the change on 23 December 2026 at 9:40 PM and
+   started a deploy, which failed in 1.2 s because the workspace has no build
+   minutes left; the running API (revision `f35e0cf`) still sends `global_otp`
+   until a deploy succeeds.
+3. `EMAIL_FROM_ADDRESS` — let it match the verified sender; the 23 December
+   2026 test email was delivered from
+   `Networth Matrimony <noreply@mail.networthmatrimony.com>`.
 4. If the variable could not be named `otp`, say what it is called; the API reads
    the name from `EMAIL_OTP_TEMPLATE_VAR` and logs the one it sends.
 5. If `OTP_TTL_SECONDS` or `OTP_RESEND_COOLDOWN_SECONDS` is not left at its
@@ -143,11 +156,21 @@ into a chat stays in that chat's history. `EMAIL_FROM_NAME` already defaults to
 
 ## 5. How it gets proven
 
-The key is set, and `GET /health/ready` reports `email` and `emailTemplate` up
-(checked 17 December 2026) — which means the credentials are present, not that
-MSG91 accepted the template. The proof is still one real email: add an email
-address in the app and the code should arrive within a few seconds, with a code
-in it.
+Proven on 23 December 2026. A test send with template
+`networth_matrimony_verification_code` and variable `otp` reached a Gmail inbox
+at 9:22 PM from `Networth Matrimony <noreply@mail.networthmatrimony.com>` with
+subject "Your Networth Matrimony verification code" and the body in §3, with
+the code in the `otp` slot. An earlier send using `global_otp` had reached Gmail
+with the code in place but with MSG91's generic copy (subject "Your OTP", body
+"Hi,. Welcome to ! ...").
+
+`GET /health/ready` reports `email` and `emailTemplate` up (checked 23 December
+2026), which means the credentials are present. The template is approved and the
+test send is correct. What remains is to apply
+`EMAIL_TEMPLATE_ID=networth_matrimony_verification_code` in the running
+production service through a successful Render deploy (blocked by the build
+minutes until the end-of-month reset, or by a plan or spend-limit change), then
+confirm that one email from the app uses the new template.
 
 `checks.emailTemplate` names which of the two values is missing while
 `checks.email` is `down`: `down` is the template id, and `up` means the authkey,
