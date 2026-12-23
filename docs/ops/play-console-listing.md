@@ -154,11 +154,16 @@ listing for that build, because none of it can happen.
 **Privacy policy URL:** `https://networthmatrimony.com/privacy` — live since 17 December 2026; draft until the placeholders are filled and reviewed
 **Terms of Service URL:** `https://networthmatrimony.com/terms` — live since 17 December 2026; same draft status
 
-**Graphics:** 512×512 icon (the project has `apps/mobile/assets/icon.png`), 1024×500 feature graphic, and at least
-two phone screenshots. Drafts are in `store-assets/play/`: `feature-graphic-1024x500.png`,
-`phone-welcome.png` and `phone-signin.png`. The phone shots are drafts from the web build;
-final phone screenshots should come from the Android build. The adaptive icon assets exist under
-`apps/mobile/assets`.
+**Graphics:** the Play listing icon must be 512×512, 32-bit PNG with alpha, sRGB, no larger than
+1024 KB, as a full square with no baked corners or shadow. **The current icon assets are Expo
+starter blueprint “A” placeholders, not Networth Matrimony branding:** `apps/mobile/assets/icon.png`
+is 1024×1024 RGB, and `android-icon-foreground.png`, `android-icon-background.png`,
+`android-icon-monochrome.png`, `favicon.png` and `splash-icon.png` are the same starter set. Replace
+them before submission; `store-assets/play/feature-graphic-1024x500.png` uses the coral NM monogram
+from the welcome screen as a draft reference. Draft feature graphic and phone screenshots are in
+`store-assets/play/`: `feature-graphic-1024x500.png`, `phone-welcome.png` and `phone-signin.png`.
+The phone shots are drafts from the web build; final phone screenshots should come from the Android
+build.
 
 ## Content rating questionnaire — expected answers
 
