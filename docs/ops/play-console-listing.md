@@ -149,14 +149,16 @@ listing for that build, because none of it can happen.
 
 **Category:** Dating (Play's closest match; Lifestyle is the alternative if the client prefers)
 **Tags:** matrimony, marriage, verified profiles, Indian families
-**Contact email:** **TODO** — the repository has no support address (`apps/mobile/src/app/help.tsx`
-still has `null` for the care number and WhatsApp link)
-**Website:** **TODO**
+**Contact email:** `founder@networthmatrimony.com`
+**Website:** `https://networthmatrimony.com`
 **Privacy policy URL:** `https://networthmatrimony.com/privacy` — live since 17 December 2026; draft until the placeholders are filled and reviewed
 **Terms of Service URL:** `https://networthmatrimony.com/terms` — live since 17 December 2026; same draft status
 
-**Graphics:** 512×512 icon (the project has `assets/icon.png`), 1024×500 feature graphic, at least
-two phone screenshots. The adaptive icon assets already exist under `apps/mobile/assets`.
+**Graphics:** 512×512 icon (the project has `apps/mobile/assets/icon.png`), 1024×500 feature graphic, and at least
+two phone screenshots. Drafts are in `store-assets/play/`: `feature-graphic-1024x500.png`,
+`phone-welcome.png` and `phone-signin.png`. The phone shots are drafts from the web build;
+final phone screenshots should come from the Android build. The adaptive icon assets exist under
+`apps/mobile/assets`.
 
 ## Content rating questionnaire — expected answers
 
@@ -169,10 +171,10 @@ two phone screenshots. The adaptive icon assets already exist under `apps/mobile
 ## Before the review
 
 The reviewer needs a path through three gates the app enforces: the one-time code, identity
-verification, and the setup fee. Without a review account that skips all three, the app is
-unreviewable and will be rejected under the same rule that applies to any login-walled app.
-**TODO** — decide whether the demo account is a production account with waivers or a seeded
-environment.
+verification, and the setup fee. The review path is built: an allowlisted number signs in with a
+configured code, and its first sign-in grants identity verification and the setup fee
+(`docs/ops/review-account.md`). The two Render settings wait on a deploy, and the App access text
+is in `docs/client/play-review-notes.md`.
 
 The payment rule follows the build, not the app. A `RAZORPAY` build sells digital
 access through Razorpay, which is acceptable for internal and closed testing but

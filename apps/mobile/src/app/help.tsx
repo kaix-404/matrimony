@@ -14,12 +14,14 @@ import { colors, spacing, typography } from '../theme/tokens';
 
 /** The address the team answers from. Kept in one place so no surface drifts. */
 const SUPPORT_EMAIL = 'founder@networthmatrimony.com';
+/** The public site, for members who want to read more before they write. */
+const SUPPORT_WEBSITE = 'https://networthmatrimony.com';
 
 /**
  * No phone line, by the client's answer on 3 December 2026: the page shows the
- * email alone. Digits only, without the country code — `9876543210` — and while
- * a value is null its row is absent, so the page never offers a link that goes
- * nowhere.
+ * email and the public website. Digits only, without the country code —
+ * `9876543210` — and while a value is null its row is absent, so the page
+ * never offers a link that goes nowhere.
  */
 const SUPPORT_WHATSAPP: string | null = null;
 const SUPPORT_CARE_NUMBER: string | null = null;
@@ -54,6 +56,7 @@ const SUPPORT_CHANNELS: Channel[] = [
       ]
     : []),
   { label: 'Write to us', value: SUPPORT_EMAIL, url: `mailto:${SUPPORT_EMAIL}` },
+  { label: 'Website', value: 'networthmatrimony.com', url: SUPPORT_WEBSITE, chevron: true },
 ];
 
 export default function HelpScreen() {
