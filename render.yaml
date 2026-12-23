@@ -56,21 +56,20 @@ services:
       # the preflight is refused and uploads fail only on the website. The API
       # applies this to the bucket at boot, idempotently, because it is the one
       # process holding the bucket's credentials.
-      # The Render hostname stays in the list for one more deploy: a browser
-      # that loaded the site before the switch still uploads from that origin,
-      # and its preflight would be refused if the rule no longer named it. Drop
-      # it once nothing has loaded from it for a day.
+      # The old Render hostname was dropped on 23 December 2026: the site has
+      # answered on Vercel for more than a day, so no browser still uploads
+      # from it.
       - key: S3_CORS_ORIGINS
-        value: 'https://networthmatrimony.com,https://www.networthmatrimony.com,https://networth-matrimony.onrender.com'
+        value: 'https://networthmatrimony.com,https://www.networthmatrimony.com'
       - key: S3_SIGNED_URL_TTL
         value: '300'
       - key: ADMIN_API_BASE_URL
         value: 'https://matrimony-api-2bmy.onrender.com/api/v1'
-      # Both of the console's names: it answers on `admin.networthmatrimony.com`
-      # and on its Render name, and a browser using either one sends that origin
-      # with every call. Drop the Render one when nothing has loaded from it.
+      # The old Render name was dropped on 23 December 2026: the console has
+      # answered on `admin.networthmatrimony.com` for more than a day, so no
+      # browser still calls the API from the Render origin.
       - key: API_CORS_ORIGINS
-        value: 'https://admin.networthmatrimony.com,https://matrimony-admin-o9o2.onrender.com'
+        value: 'https://admin.networthmatrimony.com'
       # Payments (section 14). These were left commented out until the account
       # existed, and the live readiness report showed both halves configured —
       # which meant the only record of them was the dashboard. Declared here with

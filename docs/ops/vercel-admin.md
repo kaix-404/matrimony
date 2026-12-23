@@ -38,10 +38,9 @@ Checked on 22 December 2026 after the certificate was issued:
 - the certificate covers `admin.networthmatrimony.com`.
 
 The Render admin service `matrimony-admin-o9o2` was removed on 22 December 2026
-after these checks passed. Keep `https://matrimony-admin-o9o2.onrender.com` in
-`API_CORS_ORIGINS` for one more deploy for browsers that loaded the console from
-the old address, then drop it. See `docs/ops/custom-domain.md` for the DNS
-records and how to change them.
+after these checks passed. `https://matrimony-admin-o9o2.onrender.com` was
+dropped from `API_CORS_ORIGINS` on 23 December 2026. See
+`docs/ops/custom-domain.md` for the DNS records and how to change them.
 
 ## Notes
 

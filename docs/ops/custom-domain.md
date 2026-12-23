@@ -42,9 +42,9 @@ Domains**. Use the values Vercel shows if they differ from the values above.
 zone. Do not add it back without changing the site proxy, the app and the CI
 checks in the same commit: while it does not resolve, the site's `/api` answers 502.
 
-`API_CORS_ORIGINS` still names both the console's domain and its old Render name,
-for one more deploy, because a browser that has the console open from the old
-address still calls the API. Drop the Render name when nothing loads from it.
+`API_CORS_ORIGINS` names only `https://admin.networthmatrimony.com` now. The old
+Render name was dropped on 23 December 2026, and so was the old website name in
+`S3_CORS_ORIGINS`. Both old services were removed on 22 December 2026.
 
 Email is not part of the website switch: `noreply@` and
 `founder@networthmatrimony.com` are already the sending and reply addresses, and
