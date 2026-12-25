@@ -166,7 +166,9 @@ shadow); it waits for client approval. Other drafts in `store-assets/play/`:
 `feature-graphic-1024x500.png`, `phone-welcome.png` and `phone-signin.png`. The two phone
 screenshots are final captures from the Android debug build on a local Android 16 emulator
 (`matrimony_api36`), 1080×1920 (9:16) with no transparency: the welcome screen and the sign-in
-screen. They replace the earlier web-build drafts.
+screen. They replace the earlier web-build drafts. `phone-signin.png` was taken again after the app
+was fixed to set dark status bar icons on light screens (`AppShell`), so the clock and system icons
+are visible on the white sign-in screen; the welcome screen keeps light icons on its coral hero.
 
 Checked on a local Android 16 emulator (`matrimony_api36`) with a debug build: the launcher showed
 the circular coral-to-berry adaptive icon with the white NM monogram, first start showed the white

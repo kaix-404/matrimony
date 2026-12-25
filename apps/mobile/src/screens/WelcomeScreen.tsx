@@ -23,7 +23,7 @@ export function WelcomeScreen() {
   const insets = useSafeAreaInsets();
 
   return (
-    <AppShell>
+    <AppShell statusBarStyle="light">
       <View style={styles.root}>
         <LinearGradient
           colors={gradients.ring}
