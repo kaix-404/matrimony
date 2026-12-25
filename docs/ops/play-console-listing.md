@@ -166,6 +166,11 @@ shadow); it waits for client approval. Other drafts in `store-assets/play/`:
 `feature-graphic-1024x500.png`, `phone-welcome.png` and `phone-signin.png`. The phone shots are
 drafts from the web build; final phone screenshots should come from the Android build.
 
+Checked on a local Android 16 emulator (`matrimony_api36`) with a debug build: the launcher showed
+the circular coral-to-berry adaptive icon with the white NM monogram, first start showed the white
+splash with the centered coral NM badge, and the app then reached the welcome screen. This check
+used a debug build, not a release build.
+
 ## Content rating questionnaire — expected answers
 
 - User-generated content, sharing of personal information, and a way to report/block: **yes**
