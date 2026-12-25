@@ -163,8 +163,10 @@ and `splash-icon.png` (1024×1024 transparent badge). `apps/mobile/app.json` use
 placeholder. The Play listing icon draft is `store-assets/play/icon-512x512.png`
 (512×512, 32-bit RGBA with alpha, sRGB, under 1024 KB, full square with no baked corners or
 shadow); it waits for client approval. Other drafts in `store-assets/play/`:
-`feature-graphic-1024x500.png`, `phone-welcome.png` and `phone-signin.png`. The phone shots are
-drafts from the web build; final phone screenshots should come from the Android build.
+`feature-graphic-1024x500.png`, `phone-welcome.png` and `phone-signin.png`. The two phone
+screenshots are final captures from the Android debug build on a local Android 16 emulator
+(`matrimony_api36`), 1080×1920 (9:16) with no transparency: the welcome screen and the sign-in
+screen. They replace the earlier web-build drafts.
 
 Checked on a local Android 16 emulator (`matrimony_api36`) with a debug build: the launcher showed
 the circular coral-to-berry adaptive icon with the white NM monogram, first start showed the white
