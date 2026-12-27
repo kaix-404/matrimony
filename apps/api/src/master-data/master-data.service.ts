@@ -255,6 +255,30 @@ export class MasterDataService {
 
     return out;
   }
+
+  /**
+   * Finds the active COMMUNITY value whose label matches, preferring the row
+   * for the member's religion so a label repeated in the shared block still
+   * resolves to the own-religion entry. Used when only `sub_caste` arrives, so
+   * `community_id` and `sub_caste` stay in step.
+   */
+  async findCommunityValue(
+    label: string,
+    religion: string | null,
+  ): Promise<{ id: string; value: string } | null> {
+    const matches = await this.prisma.masterListValue.findMany({
+      where: {
+        listKey: 'COMMUNITY',
+        isActive: true,
+        value: { equals: label, mode: 'insensitive' },
+      },
+      select: { id: true, value: true, groupLabel: true },
+    });
+    if (matches.length === 0) return null;
+    const group = religion?.trim() ?? '';
+    const match = matches.find((row) => row.groupLabel === group) ?? matches[0]!;
+    return { id: match.id, value: match.value };
+  }
 }
 
 /** Resolved labels are returned so a save response can echo what it stored. */

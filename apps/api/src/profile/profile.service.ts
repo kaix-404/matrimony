@@ -69,6 +69,7 @@ export class ProfileService {
     }
 
     const resolved = await this.resolveMasterLists(input);
+    const community = await this.communityFields(input, resolved, null);
 
     await this.prisma.profile.create({
       data: {
@@ -86,8 +87,8 @@ export class ProfileService {
         maritalStatus: (input.marital_status ?? null) as MaritalStatus | null,
 
         religion: input.religion ?? null,
-        subCaste: input.sub_caste ?? null,
-        communityId: resolved.communityId ?? null,
+        subCaste: community.subCaste,
+        communityId: community.communityId,
         motherTongue: input.mother_tongue ?? null,
         swagotra: input.swagotra ?? null,
         maternalGothra: input.maternal_gothra ?? null,
@@ -223,8 +224,15 @@ export class ProfileService {
     }
 
     set('religion', input.religion);
-    set('subCaste', input.sub_caste);
-    set('communityId', resolved.communityId);
+    // `community_id` and `sub_caste` are two views of one choice: the profile
+    // picker stores both, biodata import sends the id, and the admin can send
+    // the label. Writing either one derives the other, so a save can never
+    // leave them disagreeing.
+    if (input.community_id !== undefined || input.sub_caste !== undefined) {
+      const community = await this.communityFields(input, resolved, current);
+      data['communityId'] = community.communityId;
+      data['subCaste'] = community.subCaste;
+    }
     set('motherTongue', input.mother_tongue);
     set('swagotra', input.swagotra);
     set('maternalGothra', input.maternal_gothra);
@@ -437,6 +445,45 @@ export class ProfileService {
     if (status === 'DELETED' || status === 'SUSPENDED') {
       throw new ConflictException(`Account is ${status.toLowerCase()}; profile cannot be edited`);
     }
+  }
+
+  /**
+   * Derives the matching `community_id` and `sub_caste` pair from a save.
+   *
+   * `community_id` wins as the structured source: its resolved label replaces
+   * whatever `sub_caste` text the caller sent, and an explicit null clears both.
+   * When only `sub_caste` arrives, a matching active COMMUNITY value supplies
+   * the id so partner-preference matching by `sub_caste` and display by
+   * community cannot drift apart. An unmatched label keeps the text but clears
+   * the id, because no picker row can represent it.
+   */
+  private async communityFields(
+    input: {
+      religion?: string | null;
+      sub_caste?: string | null;
+      community_id?: string | null;
+    },
+    resolved: { communityId?: string; communityValue?: string },
+    current: { religion: string | null } | null,
+  ): Promise<{ communityId: string | null; subCaste: string | null }> {
+    if (input.community_id !== undefined) {
+      if (input.community_id === null) return { communityId: null, subCaste: null };
+      return {
+        communityId: resolved.communityId ?? null,
+        subCaste: resolved.communityValue ?? null,
+      };
+    }
+    if (input.sub_caste !== undefined) {
+      const label = (input.sub_caste ?? '').trim();
+      if (label === '') return { communityId: null, subCaste: null };
+      const religion =
+        input.religion !== undefined ? (input.religion ?? '') : (current?.religion ?? '');
+      const match = await this.masterData.findCommunityValue(label, religion);
+      return match
+        ? { communityId: match.id, subCaste: match.value }
+        : { communityId: null, subCaste: label };
+    }
+    return { communityId: null, subCaste: null };
   }
 
   private async resolveMasterLists(input: {

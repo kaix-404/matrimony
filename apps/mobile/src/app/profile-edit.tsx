@@ -30,10 +30,11 @@ import { TextField } from '../components/TextField';
 import { apiClient } from '../lib/api-client';
 import { useAuth } from '../lib/auth-context';
 import {
+  communityIdForLabel,
   districtOptions,
   idOptions,
   listFor,
-  subCasteOptions,
+  subCasteIdOptions,
   textOptions,
   withCurrent,
 } from '../lib/master-list-options';
@@ -175,18 +176,24 @@ export default function ProfileEditScreen() {
   }
 
   /**
-   * Changing religion drops a sub-caste that does not belong to the new one.
-   * The sub-caste lists are religion-scoped, so keeping a value across a change
-   * would either hide it from the picker or store a caste under the wrong faith.
+   * Changing religion drops a community that does not belong to the new one.
+   * The community options come from the religion-scoped sub-caste list, so
+   * keeping a value across a change would either hide it from the picker or
+   * store a caste under the wrong faith.
    */
   function changeReligion(next: string) {
-    setForm((prev) => ({
-      ...prev,
-      religion: next,
-      subCaste: subCasteOptions(caste, next).some((option) => option.value === prev.subCaste)
-        ? (prev.subCaste ?? '')
-        : '',
-    }));
+    setForm((prev) => {
+      const options = subCasteIdOptions(listFor(lists, 'COMMUNITY'), next);
+      const keep =
+        options.find((option) => option.value === prev.communityId) ??
+        options.find((option) => option.label === prev.subCaste);
+      return {
+        ...prev,
+        religion: next,
+        communityId: keep?.value ?? '',
+        subCaste: keep?.label ?? '',
+      };
+    });
   }
 
   const dobValid = /^\d{4}-\d{2}-\d{2}$/.test(form.dateOfBirth ?? '');
@@ -237,15 +244,15 @@ export default function ProfileEditScreen() {
   const profession = listFor(lists, 'PROFESSION');
   const religionList = listFor(lists, 'RELIGION');
   const motherTongueList = listFor(lists, 'MOTHER_TONGUE');
-  const caste = listFor(lists, 'CASTE');
   const stateList = listFor(lists, 'STATE');
   const districtList = listFor(lists, 'DISTRICT');
 
-  // Religion, sub-caste, mother tongue and state are stored as the label rather
-  // than as a master-list id (religion is compared as text by the discovery
-  // filters, and the sub-caste is scoped by it), so their options carry the
-  // label as the value.
-  const subCastes = subCasteOptions(caste, form.religion ?? '');
+  // Religion, mother tongue and state are stored as the label rather than as a
+  // master-list id (religion is compared as text by the discovery filters), so
+  // their options carry the label as the value. Community keeps the id, and its
+  // options are the religion-scoped sub-caste list (client decision, 26 Dec
+  // 2026).
+  const communityOptions = subCasteIdOptions(community, form.religion ?? '');
 
   return (
     <Screen
@@ -334,28 +341,25 @@ export default function ProfileEditScreen() {
       </Section>
 
       <Section title="Community and beliefs">
-        {/* The client has not sent a community list yet, so the API serves none.
-            A picker over an empty list opens on a sheet with no answers, so the
-            question is asked only once there is something to choose from. */}
-        {(community?.values.length ?? 0) > 0 ? (
-          <SelectField
-            label="Community"
-            options={idOptions(community)}
-            value={form.communityId || null}
-            onChange={(v) => set('communityId', v ?? '')}
-          />
-        ) : null}
         <SelectField
           label="Religion"
           options={textOptions(religionList)}
           value={form.religion || null}
           onChange={(v) => changeReligion(v ?? '')}
         />
+        {/* Client decision 26 December 2026: the Community field uses the
+            sub-caste list, scoped to the chosen religion. Choosing a value also
+            stores its label in sub_caste, which partner-preference matching
+            reads. */}
         <SelectField
-          label="Sub-caste"
-          options={subCastes}
-          value={form.subCaste || null}
-          onChange={(v) => set('subCaste', v ?? '')}
+          label="Community"
+          options={communityOptions}
+          value={form.communityId || null}
+          onChange={(v) => {
+            const option = communityOptions.find((each) => each.value === (v ?? ''));
+            set('communityId', v ?? '');
+            set('subCaste', option?.label ?? '');
+          }}
           placeholder={form.religion ? 'Not set' : 'Choose a religion first'}
         />
         <SelectField
@@ -665,7 +669,9 @@ function toForm(profile: MyProfile, lists: MasterList[]): Record<string, string>
     employedIn: profile.employed_in ?? '',
     maritalStatus: profile.marital_status ?? '',
     religion: profile.religion ?? '',
-    subCaste: profile.sub_caste ?? '',
+    // Keep the snapshot in step with the Community picker: the resolved label
+    // is whichever side the profile holds, preferring the linked community.
+    subCaste: profile.community ?? profile.sub_caste ?? '',
     motherTongue: profile.mother_tongue ?? '',
     swagotra: profile.swagotra ?? '',
     maternalGothra: profile.maternal_gothra ?? '',
@@ -696,7 +702,11 @@ function toForm(profile: MyProfile, lists: MasterList[]): Record<string, string>
     state: profile.state ?? '',
     district: profile.district ?? '',
     country: profile.country ?? '',
-    communityId: idForLabel(listFor(lists, 'COMMUNITY'), profile.community),
+    communityId: communityIdForLabel(
+      listFor(lists, 'COMMUNITY'),
+      profile.religion ?? '',
+      profile.community ?? profile.sub_caste ?? '',
+    ),
     educationId: idForLabel(listFor(lists, 'EDUCATION'), profile.education),
     professionId: idForLabel(listFor(lists, 'PROFESSION'), profile.profession),
   };

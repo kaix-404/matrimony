@@ -23,10 +23,20 @@ export function biodataValuesToPatch(values: BiodataValue[]): UpdateProfileInput
   const masterList: Partial<Record<BiodataValue['field'], string>> = {
     education: 'education_id',
     profession: 'profession_id',
-    community: 'community_id',
   };
 
   for (const value of values) {
+    // Community is stored as an id and as its label in sub_caste. Sending only
+    // the id would leave sub_caste empty until another save, and partner
+    // preferences match on sub_caste, so both go in the same patch.
+    if (value.field === 'community') {
+      if (value.master_list_id) {
+        payload.community_id = value.master_list_id;
+        payload.sub_caste = value.value;
+      }
+      continue;
+    }
+
     const listKey = masterList[value.field];
     if (listKey) {
       // A master-list value is only usable with the id the API resolved; without

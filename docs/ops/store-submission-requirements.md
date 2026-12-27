@@ -144,13 +144,13 @@ TestFlight is the equivalent of Play's closed track. Internal testers need no re
 | Android permissions | Remove unused `RECORD_AUDIO`                                       | Done    | Us     |
 | iOS build           | EAS iOS build and Apple account                                    | Blocker | Client |
 | iOS push            | APNs key in Firebase                                               | Blocker | Client |
-| Payments            | Choose what the build sells; Play Billing verification if it sells | Open    | Client |
+| Payments            | Choose what the build sells; Play Billing verification if it sells | Decided | Client |
 | Review access       | Number and code set on the API, readiness run before submitting    | Config  | Client |
-| Backend             | Paid instance or keep-alive during review                          | Work    | Client |
-| Backend             | Email credentials                                                  | Work    | Client |
+| Backend             | Paid instance or keep-alive during review                          | Ready   | Us     |
+| Backend             | Email credentials                                                  | Done    | Us     |
 | Backend             | Community list values                                              | Work    | Client |
 | Listing             | Privacy policy and terms drafts at `/privacy` and `/terms`         | Draft   | Both   |
-| Listing             | Screenshots and feature graphic                                    | Work    | Client |
+| Listing             | Screenshots and feature graphic                                    | Done    | Client |
 | Play testing        | Closed test, 12 testers over 14 days                               | Gate    | Client |
 | Apple testing       | TestFlight build and external review                               | Gate    | Client |
 | Documentation       | Status report and this document state SDK 57 / RN 0.86.3           | Done    | Us     |

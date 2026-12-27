@@ -64,6 +64,9 @@ export default function HelpScreen() {
     <Screen title="Contact support" back>
       <View style={styles.support}>
         <Text style={styles.heading}>We’re here to help.</Text>
+        {/* Client answer, 26 December 2026: one person watches the inbox and
+            replies within one working day. */}
+        <Text style={styles.response}>We reply within 1 working day.</Text>
         {SUPPORT_CHANNELS.map((channel) => (
           <View key={channel.label} style={styles.channel}>
             <Text style={styles.label}>{channel.label}</Text>
@@ -94,6 +97,10 @@ const styles = StyleSheet.create({
   heading: {
     color: colors.textPrimary,
     ...typography.display,
+  },
+  response: {
+    color: colors.textMuted,
+    ...typography.body,
   },
   channel: {
     gap: spacing.md,

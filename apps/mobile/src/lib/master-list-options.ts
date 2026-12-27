@@ -64,6 +64,34 @@ export function subCasteOptions(list: MasterList | undefined, religion: string):
 }
 
 /**
+ * The same religion-scoped sub-castes as `subCasteOptions`, carried as
+ * master-list ids. The Community drop-down stores an id, and since 26 December
+ * 2026 it offers the sub-caste list from the COMMUNITY master list.
+ */
+export function subCasteIdOptions(list: MasterList | undefined, religion: string): LabelOption[] {
+  if (religion === '') return [];
+  return (list?.values ?? [])
+    .filter((value) => value.group === religion || value.group === SHARED_SUB_CASTE_GROUP)
+    .map((value) => ({ value: value.id, label: value.value }));
+}
+
+/**
+ * Matches a stored community label back to its id in the religion-scoped
+ * options. Profiles saved before the change hold only sub_caste, so callers
+ * pass that label as the fallback. The religion's own block comes first in the
+ * seeded list, so a label repeated in the shared block still picks the row for
+ * the member's own religion.
+ */
+export function communityIdForLabel(
+  list: MasterList | undefined,
+  religion: string,
+  label: string | null,
+): string {
+  if (!label) return '';
+  return subCasteIdOptions(list, religion).find((option) => option.label === label)?.value ?? '';
+}
+
+/**
  * Keeps a stored value selectable when the admin has since retired it.
  *
  * Without this the field would render as "Not set" while the profile still

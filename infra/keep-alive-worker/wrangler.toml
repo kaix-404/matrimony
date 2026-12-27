@@ -1,0 +1,19 @@
+# Cloudflare Worker that pings the free Render API during the Play review
+# window so it does not sleep between reviewer requests. Setup, cost and
+# shutdown steps: docs/ops/keep-alive.md.
+
+name = "networth-matrimony-keep-alive"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+[triggers]
+# Every 10 minutes, comfortably inside Render's 15-minute idle timeout.
+crons = ["*/10 * * * *"]
+
+[vars]
+KEEP_ALIVE_URL = "https://matrimony-api-2bmy.onrender.com/api/v1/health/ready"
+
+# KEEP_ALIVE_UNTIL is a secret, set with `wrangler secret put KEEP_ALIVE_UNTIL`
+# to an ISO-8601 date. While it is missing or has passed, the Worker skips
+# every ping, so the free Render hours are only spent during the review window.

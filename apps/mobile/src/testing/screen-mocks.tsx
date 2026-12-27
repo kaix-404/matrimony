@@ -18,12 +18,24 @@ export const mockVerifyOtp = jest.fn();
 export const mockRequestEmailOtp = jest.fn();
 export const mockChangeEmail = jest.fn();
 export const mockChangeMobile = jest.fn();
+export const mockGetMyProfile = jest.fn();
+export const mockGetMasterLists = jest.fn();
+export const mockUpdateProfile = jest.fn();
 
 export const mockSignIn = jest.fn();
 export const mockReplaceSession = jest.fn();
 export const mockRefreshUser = jest.fn();
 
-jest.mock('expo-router', () => ({ router: mockRouter }));
+jest.mock('expo-router', () => {
+  const React = jest.requireActual<typeof import('react')>('react');
+  return {
+    router: mockRouter,
+    // Screens load their data on focus; one mount is one focus in a test.
+    useFocusEffect: (callback: () => void | (() => void)) => {
+      React.useEffect(callback, [callback]);
+    },
+  };
+});
 
 // The frame reads its safe-area insets from the native provider, which no screen
 // test renders; overriding the hook is all the screens need.
@@ -57,6 +69,9 @@ jest.mock('../lib/api-client', () => ({
     requestEmailOtp: (...args: unknown[]) => mockRequestEmailOtp(...args),
     changeEmail: (...args: unknown[]) => mockChangeEmail(...args),
     changeMobile: (...args: unknown[]) => mockChangeMobile(...args),
+    getMyProfile: (...args: unknown[]) => mockGetMyProfile(...args),
+    getMasterLists: (...args: unknown[]) => mockGetMasterLists(...args),
+    updateProfile: (...args: unknown[]) => mockUpdateProfile(...args),
   },
 }));
 
@@ -69,6 +84,9 @@ const ALL_MOCKS = [
   mockRequestEmailOtp,
   mockChangeEmail,
   mockChangeMobile,
+  mockGetMyProfile,
+  mockGetMasterLists,
+  mockUpdateProfile,
   mockSignIn,
   mockReplaceSession,
   mockRefreshUser,

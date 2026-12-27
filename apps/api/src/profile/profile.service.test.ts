@@ -179,7 +179,10 @@ class FakePrisma {
 }
 
 class FakeMasterData {
-  values = new Map<string, { id: string; listKey: string; isActive: boolean; value: string }>();
+  values = new Map<
+    string,
+    { id: string; listKey: string; isActive: boolean; value: string; groupLabel?: string }
+  >();
   calls: unknown[] = [];
 
   resolveForProfile = async (input: {
@@ -201,8 +204,21 @@ class FakeMasterData {
         throw new BadMasterListValueError(field, id);
       }
       out[`${field.replace('_id', '')}Id`] = row.id;
+      out[`${field.replace('_id', '')}Value`] = row.value;
     }
     return out;
+  };
+
+  findCommunityValue = async (label: string, religion: string | null) => {
+    const group = religion?.trim() ?? '';
+    const matches = [...this.values.values()].filter(
+      (row) =>
+        row.listKey === 'COMMUNITY' &&
+        row.isActive &&
+        row.value.toLowerCase() === label.toLowerCase(),
+    );
+    const hit = matches.find((row) => (row.groupLabel ?? '') === group) ?? matches[0];
+    return hit ? { id: hit.id, value: hit.value } : null;
   };
 }
 
@@ -348,6 +364,80 @@ describe('ProfileService', () => {
       prisma.lastUpdateData = null;
       await service.update('u1', { city: 'Mumbai' });
       expect(Object.keys(prisma.lastUpdateData ?? {})).not.toContain('educationId');
+    });
+  });
+
+  describe('community and sub-caste stay in step', () => {
+    beforeEach(async () => {
+      masterData.values.set('c1', {
+        id: 'c1',
+        listKey: 'COMMUNITY',
+        isActive: true,
+        value: 'Brahmin - Iyer',
+        groupLabel: 'Hindu',
+      });
+      masterData.values.set('cs', {
+        id: 'cs',
+        listKey: 'COMMUNITY',
+        isActive: true,
+        value: 'Vokkaliga',
+        groupLabel: 'Other Sub Cast',
+      });
+      await service.create('u1', base);
+    });
+
+    it('writes sub_caste from community_id on create', async () => {
+      prisma.profileRow = null;
+      await service.create('u1', { ...base, community_id: 'c1' });
+
+      expect(prisma.profileRow!['communityId']).toBe('c1');
+      expect(prisma.profileRow!['subCaste']).toBe('Brahmin - Iyer');
+    });
+
+    it('writes both fields when an import sends only community_id', async () => {
+      await service.update('u1', { community_id: 'c1' });
+
+      expect(prisma.profileRow!['communityId']).toBe('c1');
+      expect(prisma.profileRow!['subCaste']).toBe('Brahmin - Iyer');
+    });
+
+    it('resolves community_id when only sub_caste is sent', async () => {
+      prisma.profileRow!['religion'] = 'Hindu';
+      await service.update('u1', { sub_caste: 'brahmin - iyer' });
+
+      expect(prisma.profileRow!['communityId']).toBe('c1');
+      expect(prisma.profileRow!['subCaste']).toBe('Brahmin - Iyer');
+    });
+
+    it('prefers the own-religion row when a label is also in the shared block', async () => {
+      masterData.values.set('cs2', {
+        id: 'cs2',
+        listKey: 'COMMUNITY',
+        isActive: true,
+        value: 'Vokkaliga',
+        groupLabel: 'Hindu',
+      });
+      prisma.profileRow!['religion'] = 'Hindu';
+      await service.update('u1', { sub_caste: 'Vokkaliga' });
+
+      expect(prisma.profileRow!['communityId']).toBe('cs2');
+      expect(prisma.profileRow!['subCaste']).toBe('Vokkaliga');
+    });
+
+    it('clears both when community_id is cleared', async () => {
+      await service.update('u1', { community_id: 'c1' });
+      await service.update('u1', { community_id: null });
+
+      expect(prisma.profileRow!['communityId']).toBeNull();
+      expect(prisma.profileRow!['subCaste']).toBeNull();
+    });
+
+    it('clears the old id when sub_caste does not match any community value', async () => {
+      await service.update('u1', { community_id: 'c1' });
+      await service.update('u1', { sub_caste: 'Unlisted caste' });
+
+      expect(prisma.profileRow!['communityId']).toBeNull();
+      expect(prisma.profileRow!['subCaste']).toBe('Unlisted caste');
     });
   });
 

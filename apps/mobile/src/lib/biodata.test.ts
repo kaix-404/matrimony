@@ -43,6 +43,22 @@ describe('biodataValuesToPatch', () => {
     expect(biodataValuesToPatch(values)).toEqual({ profession_id: 'prof-1' });
   });
 
+  it('sends a community as both its id and its sub_caste label', () => {
+    const values: BiodataValue[] = [
+      {
+        field: 'community',
+        value: 'Brahmin - Iyer',
+        confidence: 'high',
+        master_list_id: 'comm-1',
+      },
+    ];
+
+    expect(biodataValuesToPatch(values)).toEqual({
+      community_id: 'comm-1',
+      sub_caste: 'Brahmin - Iyer',
+    });
+  });
+
   it('drops a master-list field with no resolved id', () => {
     const values: BiodataValue[] = [
       { field: 'community', value: 'Some Caste', confidence: 'high' },

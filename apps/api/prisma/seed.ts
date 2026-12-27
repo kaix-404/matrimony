@@ -216,10 +216,9 @@ const MASTER_LISTS = [
  * admin so a fresh environment comes up with usable pickers instead of seven
  * empty dropdowns.
  *
- * The list containers are seeded for every key above even when no values exist
- * yet: `COMMUNITY` is still waiting on the client, and an empty list is honest
- * about that (the app shows no options) whereas a missing list would look like a
- * broken endpoint.
+ * Client decision 26 December 2026 (item B3 in the launch checklist): the
+ * Community field uses the sub-caste list, so `COMMUNITY` is seeded with the
+ * same religion-scoped values as `CASTE`.
  */
 const MASTER_LIST_VALUES: Record<string, MasterListValueSeed[]> = {
   RELIGION: RELIGION_VALUES,
@@ -227,9 +226,42 @@ const MASTER_LIST_VALUES: Record<string, MasterListValueSeed[]> = {
   EDUCATION: EDUCATION_VALUES,
   PROFESSION: PROFESSION_VALUES,
   CASTE: CASTE_VALUES,
+  COMMUNITY: CASTE_VALUES,
   STATE: STATE_VALUES,
   DISTRICT: DISTRICT_VALUES,
 };
+
+/**
+ * Profiles saved before the Community field used the sub-caste list hold only
+ * `subCaste`. Match each one to its row in the COMMUNITY list so the unlocked
+ * profile shows the community without asking the member to pick it again.
+ * A no-op on later boots: rows already filled are skipped.
+ */
+async function backfillCommunitiesFromSubCaste(): Promise<void> {
+  await prisma.$executeRaw`
+    UPDATE "Profile" AS p
+    SET "communityId" = (
+      SELECT v.id
+      FROM "MasterListValue" AS v
+      WHERE v."listKey" = 'COMMUNITY'
+        AND v."isActive" = true
+        AND v.value = p."subCaste"
+        AND (v."groupLabel" = p.religion OR v."groupLabel" = 'Other Sub Cast')
+      ORDER BY (v."groupLabel" = p.religion) DESC, v."sortOrder" ASC
+      LIMIT 1
+    )
+    WHERE p."communityId" IS NULL
+      AND p."subCaste" IS NOT NULL
+      AND EXISTS (
+        SELECT 1
+        FROM "MasterListValue" AS v
+        WHERE v."listKey" = 'COMMUNITY'
+          AND v."isActive" = true
+          AND v.value = p."subCaste"
+          AND (v."groupLabel" = p.religion OR v."groupLabel" = 'Other Sub Cast')
+      )
+  `;
+}
 
 async function seedMasterLists(): Promise<void> {
   for (const list of MASTER_LISTS) {
@@ -560,6 +592,7 @@ async function main(): Promise<void> {
   await seedNetWorthCategories();
   await seedPricing();
   await seedMasterLists();
+  await backfillCommunitiesFromSubCaste();
   await seedReportReasons();
   await seedInterests();
   await seedRolesAndPermissions();

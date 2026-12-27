@@ -8,10 +8,10 @@ import { MasterListsEditor } from './master-lists-editor';
  * mother tongue, state and community (client decision D3).
  *
  * This page exists because those values are the client's to maintain, not ours:
- * the community list has no values at all yet because they have not sent one, and
- * state names they consider wrong are their spelling to correct. Both were
- * previously only fixable by editing the seed and redeploying, which made a
- * missing picker option look like a bug in the app.
+ * state names they consider wrong are their spelling to correct, and the
+ * community list was seeded from the sub-caste list on 26 December 2026 and can
+ * be refined here. Both were previously only fixable by editing the seed and
+ * redeploying, which made a missing picker option look like a bug in the app.
  *
  * Loaded fresh on every request: an administrator who retires a value must not be
  * shown a cached page that still lists it as offered.

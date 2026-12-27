@@ -149,7 +149,7 @@ listing for that build, because none of it can happen.
 
 **Category:** Dating (Play's closest match; Lifestyle is the alternative if the client prefers)
 **Tags:** matrimony, marriage, verified profiles, Indian families
-**Contact email:** `founder@networthmatrimony.com`
+**Contact email:** `founder@networthmatrimony.com` — one person monitors this inbox and replies within 1 working day (client answer, 26 December 2026)
 **Website:** `https://networthmatrimony.com`
 **Privacy policy URL:** `https://networthmatrimony.com/privacy` — live since 17 December 2026; draft until the placeholders are filled and reviewed
 **Terms of Service URL:** `https://networthmatrimony.com/terms` — live since 17 December 2026; same draft status
@@ -162,7 +162,7 @@ and `splash-icon.png` (1024×1024 transparent badge). `apps/mobile/app.json` use
 (width 200, white background), so prebuild generates the new badge splash instead of the old Expo
 placeholder. The Play listing icon draft is `store-assets/play/icon-512x512.png`
 (512×512, 32-bit RGBA with alpha, sRGB, under 1024 KB, full square with no baked corners or
-shadow); it waits for client approval. Other drafts in `store-assets/play/`:
+shadow); approved by the client on 26 December 2026. Other drafts in `store-assets/play/`:
 `feature-graphic-1024x500.png`, `phone-welcome.png` and `phone-signin.png`. The two phone
 screenshots are final captures from the Android debug build on a local Android 16 emulator
 (`matrimony_api36`), 1080×1920 (9:16) with no transparency: the welcome screen and the sign-in
