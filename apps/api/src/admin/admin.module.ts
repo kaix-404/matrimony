@@ -6,6 +6,7 @@ import { StorageModule } from '../storage/storage.module';
 import { HealthModule } from '../health/health.module';
 import { SmsModule } from '../sms/sms.module';
 import { VerificationModule } from '../verification/verification.module';
+import { MasterDataModule } from '../master-data/master-data.module';
 import { AdminService } from './admin.service';
 import { AdminController } from './admin.controller';
 import { AdminMasterDataController } from './master-data.admin.controller';
@@ -45,6 +46,9 @@ import { PermissionsGuard } from './rbac/permissions.guard';
     HealthModule,
     SmsModule,
     VerificationModule,
+    // The community sync needs the active COMMUNITY list, the same one the
+    // member profile save reads, so both paths apply one rule.
+    MasterDataModule,
   ],
   providers: [
     AdminService,

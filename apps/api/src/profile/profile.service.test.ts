@@ -220,6 +220,27 @@ class FakeMasterData {
     const hit = matches.find((row) => (row.groupLabel ?? '') === group) ?? matches[0];
     return hit ? { id: hit.id, value: hit.value } : null;
   };
+
+  resolveCommunityForReligion = async (
+    choice: { id?: string | null; label?: string | null },
+    religion: string | null,
+  ) => {
+    const group = religion?.trim() ?? '';
+    const id = choice.id?.trim() ?? '';
+    const label = choice.label?.trim() ?? '';
+    if (group === '' || (id === '' && label === '')) return null;
+    const rows = [...this.values.values()].filter(
+      (row) =>
+        row.listKey === 'COMMUNITY' &&
+        row.isActive &&
+        ((row.groupLabel ?? '') === group || (row.groupLabel ?? '') === 'Other Sub Cast'),
+    );
+    const byId = id === '' ? null : (rows.find((row) => row.id === id) ?? null);
+    const byLabel =
+      label === '' ? [] : rows.filter((row) => row.value.toLowerCase() === label.toLowerCase());
+    const hit = byId ?? byLabel.find((row) => (row.groupLabel ?? '') === group) ?? byLabel[0];
+    return hit ? { id: hit.id, value: hit.value } : null;
+  };
 }
 
 class FakeStorage {
@@ -438,6 +459,26 @@ describe('ProfileService', () => {
 
       expect(prisma.profileRow!['communityId']).toBeNull();
       expect(prisma.profileRow!['subCaste']).toBe('Unlisted caste');
+    });
+
+    it('clears both when only the religion changes and the community does not fit', async () => {
+      prisma.profileRow!['religion'] = 'Hindu';
+      await service.update('u1', { community_id: 'c1' });
+      await service.update('u1', { religion: 'Muslim' });
+
+      expect(prisma.profileRow!['religion']).toBe('Muslim');
+      expect(prisma.profileRow!['communityId']).toBeNull();
+      expect(prisma.profileRow!['subCaste']).toBeNull();
+    });
+
+    it('keeps both when only the religion changes and the community fits', async () => {
+      prisma.profileRow!['religion'] = 'Hindu';
+      await service.update('u1', { community_id: 'cs' });
+      await service.update('u1', { religion: 'Sikh' });
+
+      expect(prisma.profileRow!['religion']).toBe('Sikh');
+      expect(prisma.profileRow!['communityId']).toBe('cs');
+      expect(prisma.profileRow!['subCaste']).toBe('Vokkaliga');
     });
   });
 

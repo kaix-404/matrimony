@@ -14,6 +14,12 @@ import {
 } from '@matrimony/shared';
 
 /**
+ * The shared sub-caste block every religion's picker offers beside its own.
+ * Kept in step with the mobile picker (`SHARED_SUB_CASTE_GROUP`).
+ */
+export const SHARED_COMMUNITY_GROUP = 'Other Sub Cast';
+
+/**
  * Admin-managed reference data — client decision D3.
  *
  * The client maintains education levels, professions, castes and communities
@@ -278,6 +284,41 @@ export class MasterDataService {
     const group = religion?.trim() ?? '';
     const match = matches.find((row) => row.groupLabel === group) ?? matches[0]!;
     return { id: match.id, value: match.value };
+  }
+
+  /**
+   * The community value to keep for a religion, matched by id first and then by
+   * label, from the religion's own block or the shared block. Returns null when
+   * the choice does not fit that religion, so a religion change clears both
+   * fields instead of leaving a value from the old faith behind.
+   */
+  async resolveCommunityForReligion(
+    choice: { id?: string | null; label?: string | null },
+    religion: string | null,
+  ): Promise<{ id: string; value: string } | null> {
+    const group = religion?.trim() ?? '';
+    const id = choice.id?.trim() ?? '';
+    const label = choice.label?.trim() ?? '';
+    if (group === '' || (id === '' && label === '')) return null;
+
+    const rows = await this.prisma.masterListValue.findMany({
+      where: {
+        listKey: 'COMMUNITY',
+        isActive: true,
+        groupLabel: { in: [group, SHARED_COMMUNITY_GROUP] },
+        OR: [
+          ...(id !== '' ? [{ id }] : []),
+          ...(label !== '' ? [{ value: { equals: label, mode: 'insensitive' as const } }] : []),
+        ],
+      },
+      select: { id: true, value: true, groupLabel: true },
+    });
+
+    const byId = id === '' ? null : (rows.find((row) => row.id === id) ?? null);
+    const byLabel =
+      label === '' ? [] : rows.filter((row) => row.value.toLowerCase() === label.toLowerCase());
+    const match = byId ?? byLabel.find((row) => row.groupLabel === group) ?? byLabel[0] ?? null;
+    return match ? { id: match.id, value: match.value } : null;
   }
 }
 

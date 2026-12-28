@@ -37,7 +37,12 @@ class FakePrisma {
       label: 'Community',
       isSensitive: true,
       sortOrder: 4,
-      values: [{ id: 'c1', value: 'Aggarwal', isActive: true, sortOrder: 1 }],
+      values: [
+        { id: 'c1', value: 'Aggarwal', isActive: true, sortOrder: 1, groupLabel: 'Other Sub Cast' },
+        { id: 'c2', value: 'Brahmin - Iyer', isActive: true, sortOrder: 2, groupLabel: 'Hindu' },
+        { id: 'c3', value: 'Ansari', isActive: true, sortOrder: 3, groupLabel: 'Muslim' },
+        { id: 'c4', value: 'Retired', isActive: false, sortOrder: 4, groupLabel: 'Hindu' },
+      ],
     },
   ];
 
@@ -132,6 +137,30 @@ class FakePrisma {
         return where.isActive === false || value['isActive'] === false ? null : value;
       }
       return null;
+    },
+    findMany: async ({
+      where,
+    }: {
+      where: {
+        listKey: string;
+        isActive: boolean;
+        groupLabel: { in: string[] };
+        OR: Array<{ id?: string; value?: { equals: string; mode: string } }>;
+      };
+    }) => {
+      const list = this.lists.find((l) => l['key'] === where.listKey);
+      if (!list) return [];
+      return (list['values'] as Row[]).filter((row) => {
+        if (row['isActive'] !== where.isActive) return false;
+        if (!where.groupLabel.in.includes(row['groupLabel'] as string)) return false;
+        return where.OR.some((clause) => {
+          if (clause.id !== undefined) return row['id'] === clause.id;
+          if (clause.value !== undefined) {
+            return (row['value'] as string).toLowerCase() === clause.value.equals.toLowerCase();
+          }
+          return false;
+        });
+      });
     },
   };
 }
@@ -283,6 +312,38 @@ describe('MasterDataService', () => {
       const bands = await service.netWorthCategories();
       const pending = bands.find((b) => b.key === 'PENDING_REVIEW')!;
       expect(pending.is_discoverable).toBe(false);
+    });
+  });
+
+  describe('resolveCommunityForReligion', () => {
+    it('keeps a value from the religion own block', async () => {
+      expect(await service.resolveCommunityForReligion({ id: 'c2' }, 'Hindu')).toEqual({
+        id: 'c2',
+        value: 'Brahmin - Iyer',
+      });
+    });
+
+    it('keeps a value from the shared block for any religion', async () => {
+      expect(await service.resolveCommunityForReligion({ id: 'c1' }, 'Sikh')).toEqual({
+        id: 'c1',
+        value: 'Aggarwal',
+      });
+    });
+
+    it('returns null for a value from another religion', async () => {
+      expect(await service.resolveCommunityForReligion({ id: 'c3' }, 'Hindu')).toBeNull();
+      expect(await service.resolveCommunityForReligion({ label: 'Ansari' }, 'Hindu')).toBeNull();
+    });
+
+    it('resolves by label when the id is missing', async () => {
+      expect(
+        await service.resolveCommunityForReligion({ label: 'brahmin - iyer' }, 'Hindu'),
+      ).toEqual({ id: 'c2', value: 'Brahmin - Iyer' });
+    });
+
+    it('skips a retired value and a blank religion', async () => {
+      expect(await service.resolveCommunityForReligion({ id: 'c4' }, 'Hindu')).toBeNull();
+      expect(await service.resolveCommunityForReligion({ id: 'c1' }, '')).toBeNull();
     });
   });
 });

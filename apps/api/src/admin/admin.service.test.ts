@@ -467,14 +467,25 @@ function setup() {
         ),
     },
     profile: {
-      findUnique: async ({ where }: { where: { id: string } }) => {
+      findUnique: async ({ where }: { where: { id?: string; userId?: string } }) => {
         if (where.id === 'profile_1') return { id: 'profile_1', userId: 'user_1' };
+        if (where.userId !== undefined) {
+          return profiles.find((p) => p.userId === where.userId) ?? null;
+        }
         return profiles.find((p) => p.id === where.id) ?? null;
       },
       findMany: async (options: PageQuery = {}) => pageOf(profiles, options),
       update: jest.fn(
-        async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => {
-          const row = profiles.find((p) => p.id === where.id)!;
+        async ({
+          where,
+          data,
+        }: {
+          where: { id?: string; userId?: string };
+          data: Record<string, unknown>;
+        }) => {
+          const row = profiles.find((p) =>
+            where.id !== undefined ? p.id === where.id : p.userId === where.userId,
+          )!;
           Object.assign(row, data);
           return row;
         },
@@ -623,6 +634,55 @@ function setup() {
     },
   };
 
+  const communityValues = [
+    {
+      id: 'cv_hindu',
+      listKey: 'COMMUNITY',
+      isActive: true,
+      value: 'Brahmin - Iyer',
+      groupLabel: 'Hindu',
+    },
+    {
+      id: 'cv_shared',
+      listKey: 'COMMUNITY',
+      isActive: true,
+      value: 'Vokkaliga',
+      groupLabel: 'Other Sub Cast',
+    },
+    {
+      id: 'cv_muslim',
+      listKey: 'COMMUNITY',
+      isActive: true,
+      value: 'Ansari',
+      groupLabel: 'Muslim',
+    },
+  ];
+  /**
+   * Mirrors the COMMUNITY lookup in `MasterDataService`: a value fits only its
+   * own religion block or the shared block, so a foreign value returns null.
+   */
+  const masterData = {
+    resolveCommunityForReligion: jest.fn(
+      async (choice: { id?: string | null; label?: string | null }, religion: string | null) => {
+        const group = religion?.trim() ?? '';
+        const id = choice.id?.trim() ?? '';
+        const label = choice.label?.trim() ?? '';
+        if (group === '' || (id === '' && label === '')) return null;
+        const rows = communityValues.filter(
+          (row) =>
+            row.listKey === 'COMMUNITY' &&
+            row.isActive &&
+            (row.groupLabel === group || row.groupLabel === 'Other Sub Cast'),
+        );
+        const byId = id === '' ? undefined : rows.find((row) => row.id === id);
+        const byLabel =
+          label === '' ? [] : rows.filter((row) => row.value.toLowerCase() === label.toLowerCase());
+        const hit = byId ?? byLabel.find((row) => row.groupLabel === group) ?? byLabel[0];
+        return hit ? { id: hit.id, value: hit.value } : null;
+      },
+    ),
+  };
+
   const audit = { record: jest.fn(async () => undefined) };
   const clock = new FrozenClock(new Date('2026-10-14T12:00:00.000Z'));
   // Recorded rather than queried: what these tests care about is which member
@@ -662,6 +722,7 @@ function setup() {
       storage as never,
       identityService as never,
       { ...sms, configured: overrides.smsConfigured ?? true } as never,
+      masterData as never,
       { NODE_ENV: overrides.nodeEnv ?? 'test' } as never,
     );
   const service = build();
@@ -683,6 +744,7 @@ function setup() {
     reports,
     verifications,
     verificationDecisions,
+    communityValues,
   };
 }
 
@@ -2222,5 +2284,139 @@ describe('AdminService.setAdminPhone', () => {
 
     // The way back must never depend on the thing that is broken.
     expect(view.phone).toBeNull();
+  });
+});
+
+/**
+ * The console edits religion and the sub-caste label, never the community id.
+ * Both community columns must still move together: a religion change re-checks
+ * the stored value against the new religion's list, and a label edit resolves
+ * its matching id.
+ */
+describe('AdminService.updateProfileDetail community sync', () => {
+  function profileRow(overrides: Record<string, unknown> = {}) {
+    return {
+      id: 'profile_9',
+      userId: 'user_3',
+      status: 'APPROVED',
+      visibility: 'ACTIVE',
+      photos: [],
+      firstName: 'Asha',
+      lastName: null,
+      gender: 'FEMALE',
+      dateOfBirth: new Date('1992-03-04T00:00:00.000Z'),
+      timeOfBirth: null,
+      placeOfBirth: null,
+      heightCm: null,
+      weightKg: null,
+      maritalStatus: null,
+      physicalStatus: null,
+      religion: 'Hindu',
+      subCaste: 'Brahmin - Iyer',
+      communityId: 'cv_hindu',
+      communityValue: { value: 'Brahmin - Iyer' } as { value: string } | null,
+      motherTongue: null,
+      languagesKnown: [],
+      swagotra: null,
+      maternalGothra: null,
+      rashi: null,
+      nakshatra: null,
+      gan: null,
+      manglikStatus: null,
+      educationValue: null,
+      professionValue: null,
+      employedIn: null,
+      company: null,
+      annualIncome: null,
+      workLocation: null,
+      fathersOccupation: null,
+      mothersOccupation: null,
+      siblings: null,
+      familyLocation: null,
+      familyDescription: null,
+      familyValue: null,
+      familyType: null,
+      familyStatus: null,
+      nativePlace: null,
+      brothersCount: null,
+      brothersMarriedCount: null,
+      sistersCount: null,
+      sistersMarriedCount: null,
+      foodPreference: null,
+      smoking: null,
+      drinking: null,
+      aboutMe: null,
+      hobbies: [],
+      favouriteMusic: [],
+      sports: [],
+      favouriteFood: [],
+      country: null,
+      state: null,
+      district: null,
+      city: null,
+      createdAt: new Date('2026-01-01T00:00:00.000Z'),
+      approvedAt: null,
+      rejectedAt: null,
+      rejectionReason: null,
+      updatedAt: new Date('2026-01-02T00:00:00.000Z'),
+      ...overrides,
+    };
+  }
+
+  it('clears both community fields when only the religion changes and the community does not fit', async () => {
+    const { service, profiles, prisma } = setup();
+    (profiles as unknown as Array<Record<string, unknown>>).push(profileRow());
+    prisma.profile.update.mockClear();
+
+    await service.updateProfileDetail(
+      'user_3',
+      { reason: 'Corrected faith', religion: 'Muslim' },
+      'admin_actor',
+    );
+
+    const data = prisma.profile.update.mock.calls[0]![0].data as Record<string, unknown>;
+    expect(data['religion']).toBe('Muslim');
+    expect(data['communityId']).toBeNull();
+    expect(data['subCaste']).toBeNull();
+  });
+
+  it('keeps both community fields when only the religion changes and the community fits', async () => {
+    const { service, profiles, prisma } = setup();
+    (profiles as unknown as Array<Record<string, unknown>>).push(
+      profileRow({
+        subCaste: 'Vokkaliga',
+        communityId: 'cv_shared',
+        communityValue: { value: 'Vokkaliga' },
+      }),
+    );
+    prisma.profile.update.mockClear();
+
+    await service.updateProfileDetail(
+      'user_3',
+      { reason: 'Corrected faith', religion: 'Sikh' },
+      'admin_actor',
+    );
+
+    const data = prisma.profile.update.mock.calls[0]![0].data as Record<string, unknown>;
+    expect(data['communityId']).toBe('cv_shared');
+    expect(data['subCaste']).toBe('Vokkaliga');
+  });
+
+  it('resolves the community id when the console edits the sub-caste', async () => {
+    const { service, profiles, prisma } = setup();
+    (profiles as unknown as Array<Record<string, unknown>>).push(
+      profileRow({ subCaste: null, communityId: null, communityValue: null }),
+    );
+    prisma.profile.update.mockClear();
+
+    await service.updateProfileDetail(
+      'user_3',
+      { reason: 'Fixed spelling', sub_caste: 'brahmin - iyer' },
+      'admin_actor',
+    );
+
+    const data = prisma.profile.update.mock.calls[0]![0].data as Record<string, unknown>;
+    expect(data['communityId']).toBe('cv_hindu');
+    expect(data['subCaste']).toBe('Brahmin - Iyer');
   });
 });

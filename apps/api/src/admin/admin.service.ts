@@ -73,6 +73,7 @@ import { AuditService } from './audit.service';
 import { resolvePermissionsForRoles } from './rbac/resolve-permissions';
 import { hashPassword } from '../common/crypto/password';
 import { VerificationService } from '../verification/verification.service';
+import { MasterDataService } from '../master-data/master-data.service';
 
 /** The row shape every administrator read selects, so one mapper covers them all. */
 interface AdminRow {
@@ -475,6 +476,7 @@ const PROFILE_DETAIL_SELECT = {
   physicalStatus: true,
   religion: true,
   subCaste: true,
+  communityId: true,
   communityValue: { select: { value: true } },
   motherTongue: true,
   languagesKnown: true,
@@ -565,6 +567,7 @@ export class AdminService {
      */
     private readonly verifications: VerificationService,
     private readonly sms: SmsGateway,
+    private readonly masterData: MasterDataService,
     @Inject('ENV') env: Env,
   ) {
     this.env = env;
@@ -1480,7 +1483,28 @@ export class AdminService {
     set('maritalStatus', input.marital_status);
     set('physicalStatus', input.physical_status);
     set('religion', input.religion);
-    set('subCaste', input.sub_caste);
+    // The console edits the sub-caste label and the religion, never the
+    // community id directly. Both community columns are derived together so the
+    // stored id can never point at a value from another religion.
+    if (input.sub_caste !== undefined) {
+      const label = (input.sub_caste ?? '').trim();
+      if (label === '') {
+        data['communityId'] = null;
+        data['subCaste'] = null;
+      } else {
+        const religion = input.religion !== undefined ? input.religion : row.religion;
+        const fit = await this.masterData.resolveCommunityForReligion({ label }, religion);
+        data['communityId'] = fit ? fit.id : null;
+        data['subCaste'] = fit ? fit.value : label;
+      }
+    } else if (input.religion !== undefined) {
+      const fit = await this.masterData.resolveCommunityForReligion(
+        { id: row.communityId, label: row.subCaste },
+        input.religion,
+      );
+      data['communityId'] = fit ? fit.id : null;
+      data['subCaste'] = fit ? fit.value : null;
+    }
     set('motherTongue', input.mother_tongue);
     set('languagesKnown', input.languages_known);
     set('swagotra', input.swagotra);

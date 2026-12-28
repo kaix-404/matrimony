@@ -227,9 +227,15 @@ export class ProfileService {
     // `community_id` and `sub_caste` are two views of one choice: the profile
     // picker stores both, biodata import sends the id, and the admin can send
     // the label. Writing either one derives the other, so a save can never
-    // leave them disagreeing.
+    // leave them disagreeing. A save that changes only the religion re-checks
+    // the stored community the same way: kept when it fits the new religion,
+    // cleared when it does not.
     if (input.community_id !== undefined || input.sub_caste !== undefined) {
       const community = await this.communityFields(input, resolved, current);
+      data['communityId'] = community.communityId;
+      data['subCaste'] = community.subCaste;
+    } else if (input.religion !== undefined) {
+      const community = await this.communityFields({ religion: input.religion }, resolved, current);
       data['communityId'] = community.communityId;
       data['subCaste'] = community.subCaste;
     }
@@ -464,7 +470,11 @@ export class ProfileService {
       community_id?: string | null;
     },
     resolved: { communityId?: string; communityValue?: string },
-    current: { religion: string | null } | null,
+    current: {
+      religion: string | null;
+      communityId?: string | null;
+      subCaste?: string | null;
+    } | null,
   ): Promise<{ communityId: string | null; subCaste: string | null }> {
     if (input.community_id !== undefined) {
       if (input.community_id === null) return { communityId: null, subCaste: null };
@@ -482,6 +492,18 @@ export class ProfileService {
       return match
         ? { communityId: match.id, subCaste: match.value }
         : { communityId: null, subCaste: label };
+    }
+    // Only the religion arrived: keep the stored community when it still fits
+    // the new religion, and clear both when it does not, so the id and the
+    // label cannot stay paired with the wrong faith.
+    if (input.religion !== undefined) {
+      const fit = await this.masterData.resolveCommunityForReligion(
+        { id: current?.communityId ?? null, label: current?.subCaste ?? null },
+        input.religion,
+      );
+      return fit
+        ? { communityId: fit.id, subCaste: fit.value }
+        : { communityId: null, subCaste: null };
     }
     return { communityId: null, subCaste: null };
   }
