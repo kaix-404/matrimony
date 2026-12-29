@@ -1,6 +1,6 @@
 # Client Answers 2026-10-15
 
-Source: verbal answers to docs/client/client-questions-2026-10-15.html.
+Source: verbal answers to the client questions of 2026-10-15. That question list is not kept in the repository.
 
 Re-confirmed 2026-10-23: the client re-stated the same answers and this time
 answered #5 (net-worth boundaries) with "go with recommendation", which is our
