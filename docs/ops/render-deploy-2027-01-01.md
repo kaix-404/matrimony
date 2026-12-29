@@ -80,7 +80,7 @@ The checklist that these steps close is
 10. Open the admin console **System status** page. It must show the same up
     states as step 1.
 11. Send one SMS OTP again for A4, after you check the MSG91 delivery report
-    and the template `var1` mapping.
+    and the template `var1` mapping (`docs/ops/sms-a4-msg91-checks.md`).
 12. If the keep-alive Worker is deployed later: run
     `npx wrangler secret put KEEP_ALIVE_UNTIL` with a date after the review
     window. Then check the Worker logs and that `/health/ready` answers with no
