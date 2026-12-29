@@ -31,7 +31,7 @@ and its recovery details (2FA and backup codes).
 3. Keep the owner account and recovery details. Do not share the password.
 4. Create the app entry in Play Console, or invite us first so we can do it.
 5. Invite our team as a user with release-manager access (section 3).
-6. Fill App access with the review notes (section 4).
+6. Fill the Sign-in details declaration with the review notes (section 4).
 7. Fill the Data safety and content-rating answers from
    `docs/ops/store-submission-requirements.md` and `docs/ops/play-console-listing.md`.
 8. Approve the release and submit it, unless you ask us to do it with the
@@ -54,20 +54,25 @@ and its recovery details (2FA and backup codes).
    **Networth Matrimony**, default language English (India), type **App**, and
    **Free**. The package name `com.networth.matrimony` is read from the first
    AAB upload; it is not typed here.
-3. Open **Settings → Users and permissions → Invite new users**.
+3. Open **Users and permissions** in the main navigation menu, then click
+   **Invite user**.
 4. Enter the Google account email our team gave you. Do not use a shared
    account.
-5. Set the app access for this app, or all apps for now.
-6. Choose the role **Release manager** (app level by default, after the app
-   exists). This lets us upload builds to testing tracks and prepare releases.
-   If you want us to fill App content for you, choose **Admin** for this app
-   instead. Keep the owner account on **Owner**.
-7. Select the app and the permissions, then send the invite. We accept it from
-   our own Google account.
-8. Keep the owner account for payments, agreements, developer profile and
-   account recovery.
+5. In the **App permissions** section, select this app. If the app does not
+   exist yet, send the invite after you create it.
+6. Tick these permissions in **App permissions**:
+   - **Release apps to testing tracks** — upload builds to testing tracks and
+     prepare releases.
+   - **Release to production, exclude devices, and use Play App Signing** — only
+     if we should also submit the production release.
+   - **View app information (read-only)** and **Manage policy declarations** —
+     only if we should fill App content for you.
+7. Click **Invite user**. We accept it from our own Google account.
+8. Keep the owner account as the account owner, for payments, agreements,
+   developer profile and account recovery. Do not make our user an admin
+   unless you want us to manage permissions.
 
-## 4. Fill App access with the review notes
+## 4. Fill the Sign-in details declaration with the review notes
 
 Do this after the review account works on production (`docs/ops/review-account.md`)
 and after `npm run review:readiness` passes.
@@ -83,12 +88,17 @@ and after `npm run review:readiness` passes.
      them.
    - `NONE`: leave step 6 out and say the build does not disclose contact
      details.
-3. In Play Console open the app → **App content → App access**.
-4. Select **All or some functionality is restricted**, then add the filled
-   instructions from `docs/client/play-review-notes.md`.
-5. Save.
+3. In Play Console open the app → **Monitor and improve → Policy and programs
+   → App content**. Find **Sign-in details**.
+4. Click **Start declaration** (or **Manage** if instructions already exist),
+   then **+ Add new instructions**. Paste the filled block from
+   `docs/client/play-review-notes.md`.
+5. If Play shows an **Any other instructions** field, write that the app uses a
+   one-time code, no SMS is sent to the review number, and the reviewer types
+   the code above instead. Click **Save your changes**.
 6. For each review cycle: change `REVIEW_ACCOUNT_CODE` on Render, redeploy,
-   update the App access text with the new code, and run `npm run review:readiness`.
+   update the Sign-in details instructions with the new code, and run
+   `npm run review:readiness`.
    Notes with an old code fail review.
 7. After the review ends, switch the review path off and clean up the reviewer
    account (`docs/ops/review-account.md`, section 5).

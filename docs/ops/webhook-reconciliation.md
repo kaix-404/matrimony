@@ -192,9 +192,10 @@ row dated at the sweep. For an identity check, `IdentityVerification.status` is
 
 ## The health payload
 
-The sweep reports itself on `GET /health/ready`, and on the console's
-`system/health` route, so "it died at boot" is a fact in the payload rather than
-something only the log knows:
+The sweep reports itself on `GET /health/ready`, and on the admin API's
+`/api/v1/admin/system/health` route (shown on the console's System status page),
+so "it died at boot" is a fact in the payload rather than something only the log
+knows:
 
 ```json
 "checks": { "…": "…", "reconciliation": "up" },

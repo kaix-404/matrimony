@@ -46,7 +46,7 @@ is `play.purchases.ts`. Nothing outside those files names a vendor.
 
 ## 2. Set it
 
-On Render, service `matrimony-api` → Environment:
+On Render, service `matrimony-api-2bmy` → Environment:
 
 - `BILLING_PROVIDER` — `RAZORPAY`, `NONE` or `PLAY`.
 - `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` — still

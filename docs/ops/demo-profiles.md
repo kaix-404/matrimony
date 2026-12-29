@@ -5,7 +5,7 @@ flow can be exercised in a deployment whose only real accounts are the client's
 own test members.
 
 They are defined in `apps/api/prisma/demo-profiles.ts` and created by
-`prisma/seed.ts` on boot, which is the only moment the API image writes them.
+`apps/api/prisma/seed.ts` on boot, which is the only moment the API image writes them.
 
 ## What they are
 
@@ -113,7 +113,7 @@ administrator suspended, nor a user suspended for testing moderation.
   master lists are seeded as empty containers awaiting the client's values;
   inventing entries would create data the business never approved.
 - The seed writes are exercised only through typechecking and the fixture
-  assertions in `src/discovery/demo-profiles.test.ts`. The database round-trip
+  assertions in `apps/api/src/discovery/demo-profiles.test.ts`. The database round-trip
   itself has not been run against a live database from a development machine
   (none is available here), so the first real execution was against the production database for the review
   window on 17 December 2026. Watch the boot log line.

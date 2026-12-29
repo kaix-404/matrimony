@@ -1,14 +1,19 @@
 # Play Console — App access instructions
 
-**What this is:** the text that goes in Play Console → **App content** → **App
-access**, for the reviewer path in `docs/plan/reviewer-access.md` and its
-switch-on in `docs/ops/review-account.md`. The number and the code are blanks
+**What this is:** the text that goes in Play Console → **Monitor and improve**
+→ **Policy and programs** → **App content** → **Sign-in details**, for the
+reviewer path in `docs/plan/reviewer-access.md` and its switch-on in
+`docs/ops/review-account.md`. The number and the code are blanks
 here on purpose: the values live in Render's environment and in the review notes,
 never in the repository, and they change every review cycle.
 
-**In the console:** choose **All or some functionality is restricted**, because
-every screen sits behind sign-in. Paste the block below into the instructions
-field after filling the two blanks.
+**In the console:** on the **App content** page, find **Sign-in details**. Click
+**Start declaration** (or **Manage** if instructions already exist), then click
+**+ Add new instructions**. Fill the two blanks in the block below and paste it
+into the instructions field. Play allows up to five sets of instructions. If
+Play shows an **Any other instructions** field for extra login notes, write
+that the app uses a one-time code, no SMS is sent to the review number, and the
+reviewer types the code above instead. Click **Save your changes**.
 
 ## The text to paste
 
@@ -52,12 +57,12 @@ one account and step 1 is the only credential.
 
 ## Filling the blanks
 
-- `<REVIEWER_NUMBER>` — `REVIEW_ACCOUNT_MOBILES` on the `matrimony-api` service,
+- `<REVIEWER_NUMBER>` — `REVIEW_ACCOUNT_MOBILES` on the `matrimony-api-2bmy` service,
   one 10-digit Indian number.
 - `<REVIEW_CODE>` — `REVIEW_ACCOUNT_CODE` on the same service; it must be exactly 6 digits, because the app's code field accepts only six.
 - Both settings must be non-empty for the path to work at all; one alone leaves
   it closed and the reviewer is stuck at the code screen.
-- Rotate the code for every cycle and update the App access field in the same
+- Rotate the code for every cycle and update the Sign-in details instructions in the same
   cycle. A submission whose notes carry the previous code is a rejected review.
 - The reviewer account is created by the first sign-in, so the number does not
   need an account before submission — but the bands do need something in them.
@@ -77,5 +82,5 @@ one account and step 1 is the only credential.
   money. That is the item Play's own billing policy decides (A1); if the app
   ships with Play Billing, add the review account as a licence tester, which makes
   the purchase free and lets the reviewer see a revealed contact. If it ships as
-  `NONE`, there is no unlock to demonstrate — that is why the App access text must
+  `NONE`, there is no unlock to demonstrate — that is why the Sign-in details text must
   say so, and why the listing cannot promise contact disclosure.

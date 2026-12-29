@@ -12,7 +12,7 @@ notes and nowhere public, and it is rotated after every review cycle.
 
 ## 1. Set the environment variables
 
-On Render, service `matrimony-api` → Environment:
+On Render, service `matrimony-api-2bmy` → Environment:
 
 | Key                      | Value                                                                                  |
 | ------------------------ | -------------------------------------------------------------------------------------- |

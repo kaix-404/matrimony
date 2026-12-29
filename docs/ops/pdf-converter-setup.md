@@ -106,7 +106,7 @@ repository root, such as `README.md`. Name the code commit, or pass
 `--last-code`.
 
 Both commands must finish inside the shared 30 second deadline
-(`PDF_TIMEOUT_MS`). On a machine where the cache is already warm they take about
+(`PDF_TIMEOUT_MS` in `scripts/lib/markdown-doc.mjs`). On a machine where the cache is already warm they take about
 three seconds each.
 
 ## When it does not print

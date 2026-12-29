@@ -117,8 +117,8 @@ The checklist that these steps close is
     `/api/v1/health/ready` answers with no 30 to 60 second wake delay
     (`docs/ops/keep-alive.md`).
 13. Fill `docs/client/play-review-notes.md` with the number and code, then
-    paste it into Play Console → App content → App access
-    (`docs/ops/play-console-account-setup.md`).
+    paste it into Play Console → Monitor and improve → Policy and programs →
+    App content → Sign-in details (`docs/ops/play-console-account-setup.md`).
 
 ## 4. If a check fails
 

@@ -22,7 +22,7 @@ Aadhaar number is ever stored — the schema has no column that could hold one.
 
 ## 2. Set the environment variables
 
-On Render, service `matrimony-api` → Environment:
+On Render, service `matrimony-api-2bmy` → Environment:
 
 | Key                       | Value                                                  |
 | ------------------------- | ------------------------------------------------------ |
