@@ -3,9 +3,10 @@
 **What this is:** the text that goes in Play Console → **Monitor and improve**
 → **Policy and programs** → **App content** → **Sign-in details**, for the
 reviewer path in `docs/plan/reviewer-access.md` and its switch-on in
-`docs/ops/review-account.md`. The number and the code are blanks
-here on purpose: the values live in Render's environment and in the review notes,
-never in the repository, and they change every review cycle.
+`docs/ops/review-account.md`. A ready-to-paste copy with clear slots is
+`docs/client/play-sign-in-details-template.md`. The number and the code are
+blanks here on purpose: the values live in Render's environment and in the
+review notes, never in the repository, and they change every review cycle.
 
 **In the console:** on the **App content** page, find **Sign-in details**. Click
 **Start declaration** (or **Manage** if instructions already exist), then click
