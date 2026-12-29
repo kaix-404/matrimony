@@ -1,5 +1,7 @@
 # Render deploy runbook — 1 January 2027
 
+**Short checklist:** `docs/ops/render-deploy-2027-01-01-checklist.md`.
+
 **Why this deploy:** the Render Hobby workspace used its 500 build
 minutes for December 2026 (501 used, $0 spend limit, no card on file). Newer
 commits failed to deploy, so the live `matrimony-api-2bmy` service runs revision
