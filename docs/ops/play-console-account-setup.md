@@ -42,8 +42,9 @@ and its recovery details (2FA and backup codes).
 1. Send the Google account email that should get the invite.
 2. Prepare the signed AAB and upload it to a testing track (blocked until the
    upload keystore settings exist).
-3. Set the review account on Render, run `npm run review:readiness` and give you
-   the filled review notes (`docs/ops/review-account.md`).
+3. Set the review account on Render, run `npm run review:readiness` with the
+   production `DATABASE_URL` and the Render review values set in the shell, and
+   give you the filled review notes (`docs/ops/review-account.md`).
 4. Tell you when it is time to rotate the review code.
 
 ## 3. Give us release-manager access
@@ -72,8 +73,8 @@ Do this after the review account works on production (`docs/ops/review-account.m
 and after `npm run review:readiness` passes.
 
 1. Get the review mobile number (`REVIEW_ACCOUNT_MOBILES`) and the 6-digit code
-   (`REVIEW_ACCOUNT_CODE`) from the Render `matrimony-api` environment. Do not
-   put them in the repository or in chat.
+   (`REVIEW_ACCOUNT_CODE`) from the Render `matrimony-api-2bmy` service
+   environment. Do not put them in the repository or in chat.
 2. Open `docs/client/play-review-notes.md`. Fill the two blanks in the paste
    block with the number and code. Choose the step 6 wording for the build's
    `BILLING_PROVIDER`:
