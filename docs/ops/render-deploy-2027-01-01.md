@@ -31,7 +31,9 @@ The checklist that these steps close is
 ## 1. Before the deploy
 
 1. Check **Render dashboard → Usage**. Confirm the build minutes have reset.
-2. Check the `matrimony-api-2bmy` service **Environment** values:
+2. Check the `matrimony-api-2bmy` service **Environment** values. The
+   dashboard does not list the review values yet (row A5 of
+   `docs/client/launch-checklist-2026-11-30.md`), so add them now:
    - `REVIEW_ACCOUNT_MOBILES` = the review number.
    - `REVIEW_ACCOUNT_CODE` = the 6-digit code from the local root `.env`.
    - `EMAIL_TEMPLATE_ID` = `networth_matrimony_verification_code`.
@@ -41,15 +43,22 @@ The checklist that these steps close is
      members join; read `docs/ops/demo-profiles.md` first. Any other value
      leaves the database alone. This change also needs the deploy.
    - `REVIEW_ACCOUNT_BANDS` is optional. Empty means all four bands.
-3. Confirm `main` on origin has the commits you want: at least `e6a1847`.
-4. Do not change any other environment value during the build, so a failed
+3. Confirm `main` on origin has the commits you want: at least `b653f47`.
+   The deploy runs the latest commit, so note its short hash now for the
+   revision check in section 3.
+4. Add or change all values in one save. On Render, saving an environment
+   value starts a new deploy. That save is the deploy in section 2. Do not
+   change any other environment value while the build runs, so a failed
    deploy cannot start a second build.
 
 ## 2. Deploy
 
-1. In **Render → `matrimony-api-2bmy` → Manual Deploy**, choose **Deploy latest
-   commit**. A push that changes API paths also starts a deploy. A docs-only
-   push does not, because `render.yaml` ignores `**/*.md`.
+1. Save the Environment change from section 1.4. Render starts a build of the
+   latest commit. If the values are already set and unchanged, use **Render →
+   `matrimony-api-2bmy` → Manual Deploy → Deploy latest commit** instead. Do
+   not do both: each one starts its own build. A push that changes API paths
+   also starts a deploy. A docs-only push does not, because `render.yaml`
+   ignores `**/*.md`.
 2. Watch the build log until the deploy is live. If it fails, read the error
    before trying again. An environment change takes effect in the running
    service only after a successful deploy.
@@ -81,10 +90,11 @@ The checklist that these steps close is
    data: the `COMMUNITY` list has the religion-scoped sub-caste values, and
    profiles that had only a sub-caste now have a matching `community_id` (the
    backfill is in `apps/api/prisma/seed.ts` and skips rows already filled).
-3. From the operator machine, run `npm run review:readiness`. It needs the
-   production `DATABASE_URL` set in your shell and the same
-   `REVIEW_ACCOUNT_MOBILES` and `REVIEW_ACCOUNT_CODE` that Render runs, because
-   it reads the root `.env` otherwise (`docs/ops/review-account.md`, section 3).
+3. From the operator machine, run this in Git Bash on Windows. Root `.env`
+   values do not override exported ones, so pass all three on the same line,
+   with the same `REVIEW_ACCOUNT_MOBILES` and `REVIEW_ACCOUNT_CODE` that Render
+   runs (`docs/ops/review-account.md`, section 3):
+   `DATABASE_URL='<production DATABASE_URL>' REVIEW_ACCOUNT_MOBILES='<review number>' REVIEW_ACCOUNT_CODE='<6-digit code>' npm run review:readiness`.
    If it fails with "Can't reach database server", use the DNS workaround in
    section D of the checklist.
 4. Sign in with the review number and code. A fresh number answers
@@ -119,6 +129,14 @@ The checklist that these steps close is
 12. Fill `docs/client/play-review-notes.md` with the number and code, then
     paste it into Play Console → Monitor and improve → Policy and programs →
     App content → Sign-in details (`docs/ops/play-console-account-setup.md`).
+    This step is blocked until the review number and code are chosen and the
+    Play Console account exists (A6).
+13. Update the live revision in the docs. Change `f35e0cf` to the new short
+    hash in the header of `docs/client/launch-checklist-2026-11-30.md` and in
+    `docs/ops/email-otp-template.md`. Then run
+    `npm run report:build -- --last-code` to refresh
+    `docs/reports/PROJECT_STATUS_TILL_NOW.md`. These are docs-only changes, so
+    commit them with the docs-only check.
 
 ## 4. If a check fails
 
