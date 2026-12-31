@@ -44,8 +44,6 @@ Use this with the full runbook: `docs/ops/render-deploy-2027-01-01.md`.
 - [ ] State names show the renamed rows.
 - [ ] Razorpay real payment test (if due).
 - [ ] Admin console **System status** page agrees with `/health/ready`.
-- [ ] SMS OTP retest and MSG91 checks (A4,
-      `docs/ops/sms-a4-msg91-checks.md`).
 - [ ] `docs/client/play-review-notes.md` is filled and pasted into Play Console →
       Monitor and improve → Policy and programs → App content → Sign-in details.
 - [ ] If the keep-alive Worker is deployed: from `infra/keep-alive-worker/`, run

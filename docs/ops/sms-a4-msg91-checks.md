@@ -1,9 +1,13 @@
 # A4 — MSG91 dashboard checks for the SMS OTP
 
 These are the checks for A4 in `docs/client/launch-checklist-2026-11-30.md`.
-The client said on 26 December 2026 that the test SMS did not arrive on the
-handset. The 23 December send was accepted by MSG91, so the cause is either the
-delivery or the template mapping.
+
+**Status: closed on 30 December 2026.** The client said on 26 December 2026
+that the test SMS of 23 December did not arrive on the handset; MSG91 had
+accepted that send. On 30 December 2026 a new real OTP request reached the
+handset with the code in the right place. A delivered SMS proves the sender,
+the DLT template and the `var1` mapping. Keep sections 2 and 3 for reference
+or an optional log check.
 
 The API sends codes through MSG91's Flow API with:
 
@@ -69,9 +73,11 @@ in the same account, or a sub-account that holds the sender.
    Render value changes, redeploy the API after 1 January (see
    `docs/ops/render-deploy-2027-01-01.md`).
 
-## 4. Send one more test and close A4
+## 4. Recheck a send
 
-1. Send one more OTP from the app to the review number.
+Use these steps if a later send is in question.
+
+1. Send one OTP from the app to the test number.
 2. Check **SMS → Logs** again for the new Request ID. It must turn **Blue =
    Delivered** with a delivery time.
 3. Check

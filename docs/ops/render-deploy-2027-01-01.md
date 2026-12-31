@@ -111,14 +111,12 @@ The checklist that these steps close is
 10. Open the admin console **System status** page (`/status`; the
     `system:read` permission is needed, Super Admin has it by default). It must
     show the same up states as step 1.
-11. Send one SMS OTP again for A4, after you check the MSG91 delivery report
-    and the template `var1` mapping (`docs/ops/sms-a4-msg91-checks.md`).
-12. If the keep-alive Worker is deployed later: from `infra/keep-alive-worker/`,
+11. If the keep-alive Worker is deployed later: from `infra/keep-alive-worker/`,
     run `npx wrangler deploy`, then `npx wrangler secret put KEEP_ALIVE_UNTIL`
     with a date after the review window. Then check the Worker logs and that
     `/api/v1/health/ready` answers with no 30 to 60 second wake delay
     (`docs/ops/keep-alive.md`).
-13. Fill `docs/client/play-review-notes.md` with the number and code, then
+12. Fill `docs/client/play-review-notes.md` with the number and code, then
     paste it into Play Console → Monitor and improve → Policy and programs →
     App content → Sign-in details (`docs/ops/play-console-account-setup.md`).
 
